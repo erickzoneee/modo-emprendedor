@@ -1278,3 +1278,82 @@ html[data-theme="dark"] .exp { background: rgba(255, 255, 255, .07); }
   padding: var(--s6);
   text-align: center;
 }
+
+/* =========================================================
+   AJUSTES — su propia pantalla
+
+   Grupos con nombre, uno debajo de otro. Dentro de cada grupo siguen las
+   tarjetas de siempre; lo nuevo son los títulos y las filas de «Tu cuenta»
+   y de borrar, que van juntas en una tarjeta, separadas por una raya.
+   ========================================================= */
+
+/* La puerta, arriba del Perfil. Una fila y nada más: se ve sin bajar y no
+   le quita protagonismo a la cabecera. */
+.ajustes-entrada {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; min-height: 56px;
+  text-align: left;
+  transition: background .15s;
+}
+.ajustes-entrada:active { background: var(--line-2); }
+.ajustes-entrada > .ajustes-fila__t { flex: 1; min-width: 0; }
+
+.ajustes { display: flex; flex-direction: column; gap: var(--s5); min-width: 0; }
+
+.ajustes-grupo { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+/* Mismo tono que el resto de rótulos, un punto más oscuro: es lo que se lee
+   para orientarse, no un adorno. */
+.ajustes-grupo__t {
+  padding: 0 4px;
+  font-size: 12px; font-weight: 900;
+  letter-spacing: .6px; text-transform: uppercase;
+  color: var(--ink-2);
+}
+.ajustes-grupo__cuerpo { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+/* Filas dentro de una misma tarjeta. La tarjeta pone el borde y la sombra;
+   cada fila, su propio relleno, para que el toque ocupe el ancho entero. */
+.card.ajustes-filas { padding: 0; overflow: hidden; }
+.ajustes-fila {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; min-height: 56px;
+  padding: 12px var(--s4);
+  text-align: left;
+}
+.ajustes-fila + .ajustes-fila { border-top: 2px solid var(--line-2); }
+button.ajustes-fila { transition: background .15s; }
+button.ajustes-fila:active { background: var(--line-2); }
+.ajustes-fila__ico { flex: none; width: 26px; font-size: 22px; line-height: 1; text-align: center; }
+/* Sin icono, el texto se alinea con el de la fila de arriba. */
+.ajustes-fila--sin-ico .ajustes-fila__txt { padding-left: 38px; }
+.ajustes-fila__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ajustes-fila__t {
+  font-size: var(--fs-md); font-weight: 900; line-height: 1.3;
+  color: var(--ink); overflow-wrap: anywhere;
+}
+.ajustes-fila__p {
+  font-size: var(--fs-sm); font-weight: 700; line-height: 1.4;
+  color: var(--ink-2);
+}
+.ajustes-fila__ir { flex: none; font-size: 18px; font-weight: 900; color: var(--ink-3); }
+
+/* Lo que no se deshace, en rojo y con palabra: el color solo nunca basta. */
+.ajustes-fila--peligro .ajustes-fila__t { color: var(--red-dark); }
+html[data-theme="dark"] .ajustes-fila--peligro .ajustes-fila__t { color: var(--red); }
+
+/* El anillo de foco, por dentro de la fila. Por fuera —como en el resto de
+   la app— lo cortaba el overflow:hidden de la tarjeta, y con el teclado no
+   se veía en qué fila se estaba.
+   Radio 0 entre filas: con los 6 px de base.css, la raya que separa una
+   fila de otra se doblaba en las puntas al enfocarla. Y en las esquinas de
+   la tarjeta, su mismo radio por dentro (el de .card menos su borde de
+   2 px): con uno más chico, la curva se comía las puntas del anillo. */
+.ajustes-fila:focus-visible { outline-offset: -3px; border-radius: 0; }
+.ajustes-fila:first-child:focus-visible {
+  border-top-left-radius: calc(var(--r-lg) - 2px);
+  border-top-right-radius: calc(var(--r-lg) - 2px);
+}
+.ajustes-fila:last-child:focus-visible {
+  border-bottom-left-radius: calc(var(--r-lg) - 2px);
+  border-bottom-right-radius: calc(var(--r-lg) - 2px);
+}

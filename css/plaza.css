@@ -742,3 +742,105 @@ html[data-theme="dark"] .camino {
   border-color: var(--brand-soft);
   color: var(--brand-dark);
 }
+
+/* La cabecera de la conversación. El nombre es de otra persona y puede ser
+   largo, o una sola palabra kilométrica: se parte donde haga falta. Y si no
+   cabe junto a «Más opciones», el botón baja a su propia línea en vez de
+   aplastar el nombre hasta dejarlo en tres letras por renglón. */
+.pz-cabecera { flex-wrap: wrap; }
+.pz-cabecera__t { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
+.pz-cabecera .pz-mas { margin-left: auto; }
+
+/* ------------------------- Más opciones -------------------------
+
+   Bloquear, denunciar y ocultar, a un toque de cualquier cosa de otra
+   persona que se vea en la Plaza: su puesto, su acercamiento y su
+   conversación.
+
+   Va con su nombre escrito y no como tres puntos sueltos. Un icono solo se
+   adivina; «Más opciones» se lee. Mide 44 px de alto como mínimo, que es lo
+   que pide un dedo, aunque la letra sea pequeña: el tamaño del toque y el
+   de la letra son dos cosas distintas.
+
+   Todo lo que se lee aquí va en --ink o --ink-2, nunca en --ink-3. Ese gris
+   se queda en 3:1 sobre blanco y aquí se lee algo que importa. --ink-2 pasa
+   de 6:1 en los fondos lisos donde va todo esto —la tarjeta del puesto, la
+   hoja, la cabecera de la conversación, y también el gris de cuando se
+   pulsa— y de noche, de 8:1.
+
+   Lo que no se puede prometer es el escenario de la Plaza. Ahí detrás pasan
+   banderines y tejados, y de día, con uno de ellos detrás, --ink-2 baja
+   hasta 3,4:1. Por eso lo que va directo sobre él, sin tarjeta debajo,
+   lleva fondo propio: .pz-mas--suelta.
+
+   Y nada se entiende solo por el color: cada opción dice con palabras qué
+   hace y qué pasa después.
+   ------------------------------------------------------------------- */
+
+.pz-mas {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  align-self: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  line-height: 1.2;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .12s var(--spring), background .2s var(--ease-out);
+}
+.pz-mas:active { transform: scale(.96); background: var(--line-2); }
+/* El ⋯ va más grande que la letra: a 13 px son tres puntos que no se ven. */
+.pz-mas__ico { font-size: 18px; line-height: 1; }
+
+/* El que va suelto sobre el escenario: «Ver 2 conversaciones ocultas»,
+   debajo de la lista. Con el fondo de las tarjetas, lo que pase por detrás
+   deja de importar y se lee como sobre ellas: 7:1 de día y 9:1 de noche.
+   Al pulsarlo, .pz-mas:active le gana —pesa más— y lo pasa al gris de
+   siempre, que sigue por encima de 6:1. */
+.pz-mas--suelta {
+  background: var(--card);
+  border: 2px solid var(--line-2);
+}
+
+/* Las filas de la hoja. El título lleva el nombre del negocio, que es de
+   otra persona: se parte si hace falta. */
+.pz-opcion { min-width: 0; }
+.pz-opcion__t {
+  display: block;
+  font-size: var(--fs-md);
+  font-weight: 900;
+  line-height: 1.3;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.pz-opcion__p {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+/* Una frase de Chispa dentro de una hoja: la edad al entrar, lo que cabe en
+   una denuncia. .small y .tiny van en --ink-3, y .tiny además a 11 px y en
+   mayúsculas: sirven para un rótulo, no para algo que hay que leer antes de
+   pulsar. */
+.pz-nota {
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+/* Cuando algo no va. El rojo acompaña, pero la frase dice qué pasa y qué
+   hacer, y se entiende igual sin verlo. Dos rojos porque ninguno sirve en los
+   dos temas: el oscuro llega a 5:1 sobre blanco y de noche se queda en 3:1;
+   el claro, al revés. */
+.pz-nota--mal { color: var(--red-dark); }
+html[data-theme="dark"] .pz-nota--mal { color: var(--red); }

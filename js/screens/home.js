@@ -574,13 +574,19 @@
         done ? UI.chip('Completada · ' + (rec ? rec.score : 0) + '%', 'green', '✅') : null
       ]),
       el('p', { class: 'p', text: lesson.concept.title }),
-      // Qué va a hacer con SU negocio al terminarla: la lección no es teoría suelta.
+      /* El paso de la lección que habla de SU negocio, adelantado aquí. Dice
+         «incluye un paso» y no solo «Aplicado a tu idea» porque, encima de la
+         lección entera, esa etiqueta se leía como si toda la lección estuviera
+         escrita sobre su idea. No lo está: el concepto, el caso y los
+         ejercicios son los mismos para todos; solo este paso es suyo. Sale con
+         la misma condición con la que buildSequence() añade el paso, así que
+         si la tarjeta se ve, el paso existe. */
       (function () {
         var ej = w.Personalize.example(lesson);
         // El color va por clase y no en línea: es el bloque que habla del
         // negocio del usuario, así que es de los que toma su color.
         return ej ? el('div', { class: 'card card--tight neg-aplica', style: { textAlign: 'left' } }, [
-          el('div', { class: 'tiny neg-aplica__k', text: 'Aplicado a tu idea' }),
+          el('div', { class: 'tiny neg-aplica__k', text: 'Incluye un paso aplicado a tu idea' }),
           el('div', { class: 'small', style: { marginTop: '6px' }, text: ej.text })
         ]) : null;
       })(),

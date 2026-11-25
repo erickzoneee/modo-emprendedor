@@ -137,7 +137,9 @@
         class: 'tab' + (isActive ? ' is-active' : ''), type: 'button',
         'aria-label': t.label,
         onclick: function () {
-          if (isActive) return;
+          // Encendida no siempre es «ya estás aquí»: en Ajustes se enciende
+          // Perfil, y tocarla tiene que llevar al Perfil.
+          if (isActive && UI.Router.current === t.key) return;
           w.Sound.whoosh();
           w.Sound.buzz(10);
           UI.Router.go(t.key);
@@ -170,7 +172,11 @@
     if (marco) marco.setAttribute('data-screen', name);
     if (chrome) {
       renderTopbar();
-      renderTabbar(TABS.some(function (t) { return t.key === name; }) ? name : null);
+      /* Ajustes es una pantalla del Perfil: se entra desde él y se vuelve a
+         él, así que su pestaña se queda encendida. Sin esto la barra se
+         apagaba entera, como si se hubiera salido a otra parte. */
+      renderTabbar(TABS.some(function (t) { return t.key === name; }) ? name
+                   : (name === 'ajustes' ? 'profile' : null));
     }
     /* Si un avance del negocio quedó sin poder ofrecerse —se decidió dentro de
        una misión, y ahí no se interrumpe— este es el momento de recogerlo.
@@ -244,15 +250,17 @@
         variant: 'ghost',
         onClick: function () { copyBackup(); UI.closeSheet(); }
       }),
+      /* Solo se restaura desde un archivo (App.restoreFromFile): decir «pégalo
+         en tus notas» era prometer una vuelta que no existe. */
       el('div', { class: 'tiny t-center', style: { textTransform: 'none', letterSpacing: '0' },
-        text: 'Pégalo en tus notas, en un correo o en tu nube: se restaura desde Perfil › Importar.' }),
+        text: 'Guárdalo en tus archivos o en tu nube: se restaura desde Perfil › Ajustes › Tus datos.' }),
       UI.btn('Ahora no', { variant: 'flat', onClick: UI.closeSheet }),
       UI.btn('No volver a recordármelo', {
         variant: 'flat',
         onClick: function () {
           w.Store.set(function (st) { st.backup.remind = false; }, 'backup');
           UI.closeSheet();
-          UI.toast('Puedes reactivarlo en Perfil › Ajustes', 'blue', '⚙️', 3400);
+          UI.toast('Puedes reactivarlo en Perfil › Ajustes › Tus datos', 'blue', '⚙️', 3400);
         }
       })
     ]);

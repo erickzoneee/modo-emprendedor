@@ -1,5 +1,6 @@
 /* ==========================================================================
-   PERFIL — estadísticas, insignias, ajustes
+   PERFIL — estadísticas e insignias
+   AJUSTES — su propia pantalla, registrada aquí mismo (ver más abajo)
    ========================================================================== */
 (function (w, d) {
   'use strict';
@@ -12,6 +13,13 @@
     var prog = w.Engine.overallProgress();
 
     var root = el('div', { class: 'screen' });
+
+    /* --------- La puerta a los Ajustes ---------
+       Arriba del todo, antes que la cabecera. Antes los ajustes eran un
+       subtítulo al fondo de este Perfil, a más de cuatro pantallas de
+       desplazamiento, y quien buscaba el modo oscuro o su cuenta tenía que
+       adivinar que estaban ahí abajo. */
+    root.appendChild(entradaAjustes());
 
     /* --------- Cabecera --------- */
     root.appendChild(el('div', { class: 'profile-hero' }, [
@@ -111,11 +119,19 @@
     });
     root.appendChild(levels);
 
-    /* --------- Ajustes --------- */
-    root.appendChild(el('h2', { class: 'sep', text: 'Ajustes' }));
-    root.appendChild(settings(s));
-
     return root;
+  }
+
+  /** La fila que lleva a los Ajustes. Un toque, sin bajar nada. */
+  function entradaAjustes() {
+    return el('button', {
+      class: 'card card--tight ajustes-entrada', type: 'button',
+      onclick: function () { w.Sound.tap(); UI.Router.go('ajustes'); }
+    }, [
+      el('span', { class: 'ajustes-fila__ico', 'aria-hidden': 'true', text: '⚙️' }),
+      el('span', { class: 'ajustes-fila__t', text: 'Ajustes' }),
+      el('span', { class: 'ajustes-fila__ir', 'aria-hidden': 'true', text: '›' })
+    ]);
   }
 
   function ventureCard() {
@@ -151,7 +167,8 @@
   }
 
   /** Acceso directo a la apariencia. Va aquí arriba, junto al perfil del que
-      sale, y no perdido entre las cinco tarjetas de ajustes del final. */
+      sale, y también en Ajustes › Apariencia, que es donde la busca quien no
+      sabe que la apariencia sale del negocio. */
   function personalizarCard() {
     var P = w.Persona;
     var a = P ? P.actual() : null;
@@ -264,7 +281,7 @@
     ]));
 
     card.appendChild(el('div', { class: 'tiny', style: { marginTop: '10px', textTransform: 'none', letterSpacing: '0' },
-      text: 'Esta copia es la única forma de recuperar tu progreso o llevarlo a otro dispositivo. Pégala en tus notas o guárdala en tu nube.' }));
+      text: 'Esta copia es la única forma de recuperar tu progreso o llevarlo a otro dispositivo. Guárdala en tus archivos o en tu nube.' }));
 
     /* Lo que el respaldo NO se lleva, dicho aquí y no en la letra pequeña.
 
@@ -287,7 +304,7 @@
      Una tarjeta que está siempre y no persigue a nadie. Dice una cosa u otra
      según el caso, y en los dos lleva al mismo sitio: la pantalla donde está
      todo explicado. Aquí no hay precio, ni botón de pagar, ni argumento de
-     venta — este es el Perfil, no un escaparate. */
+     venta — estos son los Ajustes, no un escaparate. */
 
   function impulsoCard() {
     if (!w.ImpulsoScreen || !w.ImpulsoScreen.hay()) return null;
@@ -311,34 +328,66 @@
     ]);
   }
 
-  /* ------------------------- La cuenta -------------------------
+  /* ------------------------- Tu cuenta -------------------------
 
-     Solo existe si entró con su correo: sin cuenta no hay nada que borrar
-     ni de dónde salir, y enseñar la tarjeta sería hablarle de algo que no
-     tiene. Con cuenta, las dos salidas, a la vista y sin rodeos. Borrar está
-     prometido en el aviso de privacidad y Apple lo exige a toda app que deje
-     crear una cuenta; esconderlo detrás de un correo sería cumplir de palabra.
+     Está siempre, y siempre la primera de los Ajustes. Antes solo aparecía
+     con la sesión abierta y al fondo del Perfil: quien buscaba dónde entrar
+     no lo encontraba, y quien quería irse tenía que bajar cuatro pantallas.
+     Borrar está prometido en el aviso de privacidad y Apple lo exige a toda
+     app que deje crear una cuenta; esconderlo detrás de un correo —o de
+     cuatro pantallas— sería cumplir de palabra.
+
+     Tres casos, y en cada uno se dice solo lo que es verdad:
+     · sin servidor de la Plaza no hay cuenta a la que entrar, y se dice;
+     · sin sesión, se ofrece entrar con el mismo flujo de la Plaza y de
+       Impulso, porque la cuenta es una sola;
+     · con sesión, las dos salidas, a la vista y sin rodeos.
+
+     La dirección de correo no se enseña porque la app no la tiene: ni este
+     teléfono ni el servidor la guardan en claro (privacidad.html, sección 3).
 
      Si lo que paga lo cobra Apple, borrar no lo cancela —solo la persona
      puede, en sus suscripciones— y eso se dice ANTES, con el botón a mano. */
 
   function cuentaCard() {
-    if (!w.PlazaNube || !w.PlazaNube.hay() || !w.Plaza || !w.Plaza.conectado()) return null;
+    var card = el('div', { class: 'card card--tight ajustes-filas' });
 
-    return el('div', { class: 'card card--tight' }, [
-      el('div', { class: 'small', style: { fontWeight: '900' }, text: 'Tu cuenta' }),
-      el('div', { class: 'tiny', style: { textTransform: 'none', letterSpacing: '0', marginTop: '3px' },
-        text: 'Entraste con tu correo. Es lo que te lleva a la Plaza y te sigue si cambias de teléfono.' }),
-      el('div', { class: 'row', style: { gap: '6px', marginTop: '8px', flexWrap: 'wrap' } }, [
-        UI.btn('Salir', { variant: 'flat', size: 'sm', block: false, onClick: function () {
-          w.PlazaNube.salir().then(function () {
-            UI.toast('Saliste de tu cuenta', 'blue', '👋');
-            UI.Router.refresh();
-          });
-        } }),
-        UI.btn('Borrar mi cuenta', { variant: 'flat', size: 'sm', block: false, onClick: borrarCuenta })
-      ])
-    ]);
+    /* La pantalla de la Plaza (w.PlazaScreen) solo hace falta para ENTRAR:
+       el flujo del correo vive allí. Cerrar sesión y borrar la cuenta van
+       por PlazaNube y no la necesitan. Por eso se pide solo en la rama sin
+       sesión: si plaza.js no llegara a cargar, quien ya entró sigue viendo
+       sus dos salidas, y quien no, lo mismo que si no hubiera Plaza. */
+    if (!w.PlazaNube || !w.PlazaNube.hay() || !w.Plaza ||
+        (!w.Plaza.conectado() && !w.PlazaScreen)) {
+      card.appendChild(fila({ ico: '📱', t: 'Por ahora no necesitas cuenta',
+        p: 'Todo lo tuyo se guarda en este teléfono.' }));
+      return card;
+    }
+
+    if (!w.Plaza.conectado()) {
+      /* «e Impulso» solo donde Impulso existe: ninguna pantalla nombra una
+         cosa que aquí no se puede tener (js/screens/impulso.js). */
+      card.appendChild(fila({ ico: '✉️', t: 'Entrar con mi correo',
+        p: (w.ImpulsoScreen && w.ImpulsoScreen.hay()) ? 'Para La Plaza e Impulso' : 'Para La Plaza',
+        onClick: function () {
+          /* Al entrar, la Plaza llama a esto en vez de abrirse ella: quien
+             entró desde aquí quiere ver su cuenta, no otra pantalla. */
+          w.PlazaScreen.conectar(function () { repintarAjustes(); });
+        } }));
+      return card;
+    }
+
+    card.appendChild(fila({ ico: '✉️', t: 'Entraste con tu correo',
+      p: 'Te lleva a La Plaza y te sigue si cambias de teléfono.' }));
+    card.appendChild(fila({ t: 'Cerrar sesión', p: 'Tu progreso se queda en este teléfono.',
+      onClick: function () {
+        w.PlazaNube.salir().then(function () {
+          UI.toast('Saliste de tu cuenta', 'blue', '👋');
+          repintarAjustes();
+        });
+      } }));
+    card.appendChild(fila({ t: 'Borrar mi cuenta', peligro: true, onClick: borrarCuenta }));
+    return card;
   }
 
   function borrarCuenta() {
@@ -370,10 +419,14 @@
       w.PlazaNube.borrarme().then(function (r) {
         if (r && r.ok) {
           UI.toast('Listo. Tu cuenta ya no existe.', 'green', '👋', 3400);
-          UI.Router.refresh();
         } else {
           UI.toast(w.PlazaNube.excusa(r), 'red', '🕯️', 4200);
         }
+        /* También cuando falla. Si fue porque la sesión caducó, PlazaNube ya
+           la borró de este teléfono (js/core/plaza-nube.js), y la tarjeta
+           seguiría ofreciendo cerrar una sesión que ya no existe en vez de
+           «Entrar con mi correo». */
+        repintarAjustes();
       });
     });
   }
@@ -425,8 +478,17 @@
     return installBox;
   }
 
+  /** Todo el que repinta la tarjeta pasa por aquí, y aquí se decide también
+      si su grupo se ve: en un navegador que no deja instalar no queda nada
+      dentro, y el título «Instalar la app» encima de un hueco sería ofrecer
+      algo que no está. Si luego llega 'beforeinstallprompt', el grupo vuelve. */
   function paintInstall(box) {
     UI.clear(box);
+    pintarInstalacion(box);
+    ocultarGrupoVacio(box);
+  }
+
+  function pintarInstalacion(box) {
     if (w.App.isStandalone()) return;
 
     if (w.App.canInstall()) {
@@ -497,8 +559,11 @@
       ]));
 
       card.appendChild(el('div', { style: { marginTop: '12px' } }, [
+        /* Sin repintar nada: el interruptor ya se mueve solo, y el botón de
+           escuchar vive en otras pantallas, que se pintan al abrirlas. Antes
+           se repintaba todo y la pantalla volvía arriba. */
         toggle('Mostrar el botón de escuchar', 'En lecciones, desafíos y respuestas del mentor',
-          a.speech !== false, function (v) { w.Speech.set({ speech: v }); UI.Router.refresh(); })
+          a.speech !== false, function (v) { w.Speech.set({ speech: v }); })
       ]));
 
       card.appendChild(el('div', { style: { marginTop: '10px' } }, [
@@ -611,8 +676,8 @@
 
      Empieza con lo que dijo el servidor la última vez y se refresca sola. No
      hay barra de carga: el número viejo es lo bastante bueno mientras llega
-     el nuevo, y una tarjeta que parpadea cada vez que se abre el Perfil es
-     peor que un número con un minuto de retraso. */
+     el nuevo, y una tarjeta que parpadea cada vez que se abren los Ajustes
+     es peor que un número con un minuto de retraso. */
 
   function iaImpulsoCard() {
     if (!w.IAImpulso || !w.IAImpulso.disponible()) return null;
@@ -651,13 +716,34 @@
     return card;
   }
 
-  /* ------------------------- IA gratuita de Emprendo ------------------------- */
+  /* ------------------------- IA gratuita de Emprendo -------------------------
+
+     Mientras no haya servidor de fábrica (BRAND.dominios.api vacío) esta
+     tarjeta no se pinta. Lo único que podría hacer quien la abre es pegar la
+     dirección de un Worker desplegado a mano —«npx wrangler deploy»—, y eso
+     es un formulario de programador, no algo para quien está aprendiendo a
+     vender. Es el mismo criterio que Impulso (js/screens/impulso.js): lo que
+     no está montado no se enseña, salvo a quien ya lo tiene puesto, que tiene
+     que poder verlo y quitarlo. */
+
+  function iaGratuitaVisible() {
+    if (!w.AIWorker) return false;
+    var fabrica = !!(w.BRAND && w.BRAND.dominios && w.BRAND.dominios.api);
+    return fabrica || !!w.AIWorker.config().url;
+  }
 
   function iaGratuitaCard() {
-    if (!w.AIWorker) return null;
+    if (!iaGratuitaVisible()) return null;
     var card = el('div', { class: 'card card--tight', style: { textAlign: 'left' } });
 
     function paint() {
+      // Acaba de olvidar la dirección y no hay servidor de fábrica: ya no
+      // queda nada que ajustar aquí, así que la tarjeta se va.
+      if (!iaGratuitaVisible()) {
+        var cuerpo = card.parentNode;
+        if (cuerpo) { cuerpo.removeChild(card); ocultarGrupoVacio(cuerpo); }
+        return;
+      }
       UI.clear(card);
       var c = w.AIWorker.config();
       var activa = w.AIWorker.disponible();
@@ -855,9 +941,11 @@
             text: 'Este equipo no puede con la IA local' }),
           el('div', { class: 'small', style: { marginTop: '6px' }, text: d.motivo })
         ]));
+        // La segunda frase ofrece la IA gratuita, y solo se dice donde esa
+        // tarjeta existe: prometer algo que no se puede conectar es mentir.
         cuerpo.appendChild(el('div', { class: 'small', style: { marginTop: '4px' },
-          text: 'No pasa nada: Chispa responde igual con sus reglas, sus fórmulas y su base de conocimiento. ' +
-                'Y si conectas la IA gratuita de Emprendo, también tienes modelo, solo que en la nube.' }));
+          text: 'No pasa nada: Chispa responde igual con sus reglas, sus fórmulas y su base de conocimiento.' +
+                (iaGratuitaVisible() ? ' Y si conectas la IA gratuita de Emprendo, también tienes modelo, solo que en la nube.' : '') }));
         cuerpo.appendChild(UI.btn('Entendido', { variant: 'ghost', onClick: UI.closeSheet }));
         return;
       }
@@ -1147,107 +1235,221 @@
     ]));
   }
 
-  function settings(s) {
-    var col = el('div', { class: 'col', style: { gap: '10px' } });
+  /* ==========================================================================
+     AJUSTES — su propia pantalla
 
-    var inst = installCard();
-    if (inst) col.appendChild(inst);
+     Vivían al final del Perfil como un subtítulo más, a 4,3 pantallas de
+     desplazamiento y detrás de las insignias y los niveles. Ahora son una
+     pantalla, en grupos con nombre, y el Perfil lleva arriba del todo la
+     fila que trae aquí. Borrar la cuenta queda a tres toques desde la
+     pestaña: Perfil, Ajustes, Borrar mi cuenta.
 
-    col.appendChild(toggle('Sonido', 'Efectos al responder y celebrar', s.settings.sound, function (v) {
-      w.Store.set(function (st) { st.settings.sound = v; }, 'settings');
-      if (v) w.Sound.correct();
-    }));
+     Se registra en este mismo archivo, y no en uno nuevo, porque todas sus
+     tarjetas ya vivían aquí. Un archivo nuevo obligaría a tocar index.html y
+     la lista PRECACHE de sw.js solo para cambiar de sitio código que no
+     cambia.
 
-    col.appendChild(toggle('Vibración', 'Respuesta háptica en móvil', s.settings.haptics, function (v) {
-      w.Store.set(function (st) { st.settings.haptics = v; }, 'settings');
-      if (v) w.Sound.buzz(30);
-    }));
+     CAMBIAR UN AJUSTE NO TE SUBE ARRIBA. Router.refresh() vuelve a pintar la
+     pantalla entera y la deja al principio: en un Perfil de siete pantallas,
+     tocar la meta diaria o salir de la cuenta era perder el sitio cada vez.
+     Aquí cada tarjeta se repinta sola, y cuando cambia algo que toca a
+     varias —entrar, salir, Impulso— se repinta el contenido en su sitio, sin
+     pasar por el router.
+     ========================================================================== */
 
-    col.appendChild(toggle('Modo oscuro', 'Para estudiar de noche', s.settings.theme === 'dark', function (v) {
-      w.Store.set(function (st) { st.settings.theme = v ? 'dark' : 'light'; }, 'settings');
-      d.documentElement.setAttribute('data-theme', v ? 'dark' : 'light');
-      // Los accesorios de Chispa se dibujan con los colores ya resueltos del
-      // CSS, y el modo oscuro cambia varios de ellos. Sin esto seguirían con
-      // la paleta clara hasta el siguiente cambio de tema.
-      if (w.Persona) w.Persona.invalidar();
-    }));
+  /** Lo que se repinta en su sitio. Cada vez que se entra se crea uno nuevo. */
+  var cuerpoAjustes = null;
 
-    var voz = speechCard();
-    if (voz) col.appendChild(voz);
+  function renderAjustes() {
+    var root = el('div', { class: 'screen' });
 
-    /* Las vías de IA, en el mismo orden en que responden (ai.js). Enseñarlas
-       en otro orden haría que el primer número que se lee no fuera el que
-       cuenta: alguien con Impulso vería «te quedan 20 de 25» y esas 25 no son
-       las suyas. */
-    var impIa = iaImpulsoCard();
-    if (impIa) col.appendChild(impIa);
-
-    var gratis = iaGratuitaCard();
-    if (gratis) col.appendChild(gratis);
-
-    var local = iaLocalCard();
-    if (local) col.appendChild(local);
-
-    var ia = aiCard();
-    if (ia) col.appendChild(ia);
-
-    // Impulso. Va antes de la meta diaria y después de la IA: es una cosa de
-    // la cuenta, no un ajuste que se toca todos los días.
-    var imp = impulsoCard();
-    if (imp) col.appendChild(imp);
-
-    var cuenta = cuentaCard();
-    if (cuenta) col.appendChild(cuenta);
-
-    // Anuncios: solo se enseña el interruptor si de verdad hay anuncios.
-    var anun = anunciosCard();
-    if (anun) col.appendChild(anun);
-
-    // Meta diaria
-    col.appendChild(el('button', { class: 'card card--tight', type: 'button',
-      style: { display: 'flex', alignItems: 'center', gap: '12px', textAlign: 'left', width: '100%' },
-      onclick: function () { w.Sound.tap(); goalSheet(); } }, [
-      el('div', { class: 'grow' }, [
-        el('div', { class: 'small', style: { fontWeight: '900' }, text: 'Meta diaria' }),
-        el('div', { class: 'tiny', text: s.dailyGoal + ' XP al día' })
-      ]),
-      el('span', { text: '›' })
+    root.appendChild(el('div', { class: 'row', style: { gap: '12px', marginBottom: '2px' } }, [
+      /* Se entra desde el Perfil, así que volver por el historial deja al
+         usuario donde estaba. Si la pila está vacía —tras recargar— cae en
+         el Perfil, que es de donde debería haber venido. */
+      UI.backBtn(function () { UI.Router.back('profile'); }),
+      el('h1', { class: 'h3', text: 'Ajustes' })
     ]));
 
-    // Respaldo de datos
-    col.appendChild(backupCard());
-    col.appendChild(toggle('Recordatorios de respaldo',
-      'Te aviso si pasan ' + UI.days(w.App.BACKUP_EVERY_DAYS) + ' sin guardar copia',
-      s.backup ? s.backup.remind !== false : true,
-      function (v) {
-        w.Store.set(function (st) {
-          if (!st.backup) st.backup = { lastAt: 0, promptedDay: null, remind: true };
-          st.backup.remind = v;
-        }, 'settings');
-        UI.toast(v ? 'Recordatorios activados' : 'Recordatorios desactivados', v ? 'green' : 'blue', '🔔');
-      }));
-
-    col.appendChild(UI.btn('Reiniciar todo', { variant: 'flat', onClick: function () {
-      UI.confirm({
-        title: '¿Borrar todo tu progreso?',
-        text: 'Se perderán tu racha, tus insignias y tu expediente de negocio. **No se puede deshacer.**',
-        ok: 'Sí, borrar todo', danger: true, mood: 'sad'
-      }).then(function (yes) {
-        if (!yes) return;
-        w.Store.reset();
-        w.App.boot();
-      });
-    } }));
-
-    col.appendChild(el('div', { class: 'tiny t-center', style: { marginTop: '10px' },
-      text: 'Modo Emprendedor · Aprende. Construye. Vende.' }));
-    col.appendChild(el('div', { class: 'tiny t-center', style: { opacity: '.7' },
-      text: 'Tu progreso se guarda solo en este dispositivo.' }));
-
-    return col;
+    cuerpoAjustes = el('div', { class: 'ajustes' });
+    pintarAjustes(cuerpoAjustes);
+    root.appendChild(cuerpoAjustes);
+    return root;
   }
 
-  function goalSheet() {
+  /** Vuelve a pintar los Ajustes sin moverlos de sitio. Si mientras algo
+      terminaba la persona ya se fue a otra pantalla, no hay nada que hacer:
+      al volver, la pantalla se pinta entera con lo nuevo. */
+  function repintarAjustes() {
+    if (UI.Router.current !== 'ajustes' || !cuerpoAjustes || !cuerpoAjustes.isConnected) return;
+    var vista = d.getElementById('view');
+    var y = vista ? vista.scrollTop : 0;
+    UI.clear(cuerpoAjustes);
+    pintarAjustes(cuerpoAjustes);
+    // Todo cambia en el mismo cuadro y el navegador no llega a moverse. Se
+    // devuelve igual, por si una tarjeta encogió y recortó el recorrido.
+    if (vista) vista.scrollTop = y;
+  }
+
+  function pintarAjustes(caja) {
+    var s = w.Store.state;
+
+    [
+      /* Siempre, y la primera: entrar, salir y borrar la cuenta se
+         encuentran sin bajar. */
+      grupo('Tu cuenta', [cuentaCard()]),
+
+      // Impulso es una cosa de la cuenta, no un ajuste que se toca todos los
+      // días. Va justo después de ella.
+      grupo('Suscripción', [impulsoCard()]),
+
+      grupo('Tus datos', [
+        backupCard(),
+        toggle('Recordatorios de respaldo',
+          'Te aviso si pasan ' + UI.days(w.App.BACKUP_EVERY_DAYS) + ' sin guardar copia',
+          s.backup ? s.backup.remind !== false : true,
+          function (v) {
+            w.Store.set(function (st) {
+              if (!st.backup) st.backup = { lastAt: 0, promptedDay: null, remind: true };
+              st.backup.remind = v;
+            }, 'settings');
+            UI.toast(v ? 'Recordatorios activados' : 'Recordatorios desactivados', v ? 'green' : 'blue', '🔔');
+          }),
+        borrarProgresoCard()
+      ]),
+
+      grupo('Apariencia', [
+        toggle('Modo oscuro', 'Para estudiar de noche', s.settings.theme === 'dark', function (v) {
+          w.Store.set(function (st) { st.settings.theme = v ? 'dark' : 'light'; }, 'settings');
+          d.documentElement.setAttribute('data-theme', v ? 'dark' : 'light');
+          // Los accesorios de Chispa se dibujan con los colores ya resueltos del
+          // CSS, y el modo oscuro cambia varios de ellos. Sin esto seguirían con
+          // la paleta clara hasta el siguiente cambio de tema.
+          if (w.Persona) w.Persona.invalidar();
+        }),
+        personalizarCard()
+      ]),
+
+      grupo('Sonido y voz', [
+        toggle('Sonido', 'Efectos al responder y celebrar', s.settings.sound, function (v) {
+          w.Store.set(function (st) { st.settings.sound = v; }, 'settings');
+          if (v) w.Sound.correct();
+        }),
+        toggle('Vibración', 'Respuesta háptica en móvil', s.settings.haptics, function (v) {
+          w.Store.set(function (st) { st.settings.haptics = v; }, 'settings');
+          if (v) w.Sound.buzz(30);
+        }),
+        speechCard()
+      ]),
+
+      grupo('Tu meta de hoy', [metaCard()]),
+
+      /* Las vías de IA, en el mismo orden en que responden (ai.js). Enseñarlas
+         en otro orden haría que el primer número que se lee no fuera el que
+         cuenta: alguien con Impulso vería «te quedan 20 de 25» y esas 25 no son
+         las suyas. */
+      grupo('Cómo te responde Chispa', [iaImpulsoCard(), iaGratuitaCard(), iaLocalCard(), aiCard()]),
+
+      // Solo se enseña el interruptor si de verdad hay anuncios.
+      grupo('Anuncios', [anunciosCard()]),
+
+      grupoInstalar()
+    ].forEach(function (g) { if (g) caja.appendChild(g); });
+
+    caja.appendChild(el('div', { class: 'col', style: { gap: '6px', marginTop: '4px' } }, [
+      el('div', { class: 'tiny t-center', text: 'Modo Emprendedor · Aprende. Construye. Vende.' }),
+      el('div', { class: 'tiny t-center', style: { opacity: '.7' },
+        text: 'Tu progreso se guarda solo en este dispositivo.' })
+    ]));
+  }
+
+  /** Un grupo con su nombre. Si no le queda ninguna tarjeta —todas dependen
+      de algo que aquí no hay— no se pinta: un título encima de nada es una
+      promesa que no se cumple. */
+  function grupo(titulo, tarjetas) {
+    var hay = tarjetas.filter(function (t) { return !!t; });
+    if (!hay.length) return null;
+    return el('section', { class: 'ajustes-grupo' }, [
+      el('h2', { class: 'ajustes-grupo__t', text: titulo }),
+      el('div', { class: 'ajustes-grupo__cuerpo' }, hay)
+    ]);
+  }
+
+  /** Esconde el grupo de `caja` si se quedó vacía, o lo enseña si volvió a
+      tener algo. Para las tarjetas que se vacían o se llenan después de
+      pintadas; las demás ya lo resuelve grupo(). */
+  function ocultarGrupoVacio(caja) {
+    var g = caja && caja.closest ? caja.closest('.ajustes-grupo') : null;
+    if (g) g.hidden = !caja.firstChild;
+  }
+
+  /** «Instalar la app» puede nacer vacía —un navegador que todavía no avisó
+      de que se puede instalar— y llenarse después. Por eso su grupo se
+      decide cada vez que se repinta (paintInstall), y no solo aquí. */
+  function grupoInstalar() {
+    var caja = installCard();
+    if (!caja) return null;
+    var g = grupo('Instalar la app', [caja]);
+    ocultarGrupoVacio(caja);
+    return g;
+  }
+
+  /** Una fila de los Ajustes: icono, título, una línea debajo y la flecha.
+      Sin `onClick` es solo texto y no lleva flecha: una flecha que no lleva
+      a ningún sitio también es una promesa. */
+  function fila(o) {
+    var cls = 'ajustes-fila' + (o.peligro ? ' ajustes-fila--peligro' : '') +
+              (o.ico ? '' : ' ajustes-fila--sin-ico');
+    var hijos = [
+      o.ico ? el('span', { class: 'ajustes-fila__ico', 'aria-hidden': 'true', text: o.ico }) : null,
+      el('span', { class: 'ajustes-fila__txt' }, [
+        el('span', { class: 'ajustes-fila__t', text: o.t }),
+        o.p ? el('span', { class: 'ajustes-fila__p', text: o.p }) : null
+      ]),
+      o.onClick ? el('span', { class: 'ajustes-fila__ir', 'aria-hidden': 'true', text: '›' }) : null
+    ];
+    if (!o.onClick) return el('div', { class: cls }, hijos);
+    return el('button', { class: cls, type: 'button',
+      onclick: function () { w.Sound.tap(); o.onClick(); } }, hijos);
+  }
+
+  /** La meta diaria. Al elegir otra se repinta esta tarjeta sola. */
+  function metaCard() {
+    var linea = el('div', { class: 'tiny' });
+    function paint() { linea.textContent = w.Store.state.dailyGoal + ' XP al día'; }
+    paint();
+    return el('button', { class: 'card card--tight', type: 'button',
+      style: { display: 'flex', alignItems: 'center', gap: '12px', textAlign: 'left', width: '100%' },
+      onclick: function () { w.Sound.tap(); goalSheet(paint); } }, [
+      el('div', { class: 'grow' }, [
+        el('div', { class: 'small', style: { fontWeight: '900' }, text: 'Meta diaria' }),
+        linea
+      ]),
+      el('span', { text: '›' })
+    ]);
+  }
+
+  /* «Reiniciar todo» no decía qué se reiniciaba ni dónde. Ahora dice lo que
+     hace: borra el progreso de ESTE teléfono. La confirmación es la de
+     siempre. La cuenta no se toca —eso es «Borrar mi cuenta», arriba—: la
+     sesión vive en su propia clave, fuera del progreso. */
+  function borrarProgresoCard() {
+    return el('div', { class: 'card card--tight ajustes-filas' }, [
+      fila({ ico: '🗑️', t: 'Borrar mi progreso de este teléfono', peligro: true, onClick: function () {
+        UI.confirm({
+          title: '¿Borrar todo tu progreso?',
+          text: 'Se perderán tu racha, tus insignias y tu expediente de negocio. **No se puede deshacer.**',
+          ok: 'Sí, borrar todo', danger: true, mood: 'sad'
+        }).then(function (yes) {
+          if (!yes) return;
+          w.Store.reset();
+          w.App.boot();
+        });
+      } })
+    ]);
+  }
+
+  function goalSheet(onChange) {
     var opts = [
       { xp: 20, label: 'Ligero', sub: '~10 min al día' },
       { xp: 40, label: 'Constante', sub: '~20 min al día' },
@@ -1262,7 +1464,9 @@
         w.Sound.select();
         UI.closeSheet();
         UI.toast('Meta diaria: ' + o.xp + ' XP', 'green', '🎯');
-        UI.Router.refresh();
+        // Se repinta la tarjeta que la enseña, no la pantalla: así no sube.
+        if (typeof onChange === 'function') onChange();
+        else UI.Router.refresh();
       } }, [
         el('span', { class: 'opt__key', text: String(o.xp) }),
         el('span', { class: 'opt__body' }, [
@@ -1286,5 +1490,19 @@
     setTimeout(function () { input.remove(); }, 60000);
   }
 
+  /* Cuando Impulso se enciende o se apaga cambian varias tarjetas de los
+     Ajustes: la suscripción, la IA, el aviso del respaldo y los anuncios. Pasa
+     sobre todo justo después de entrar o salir de la cuenta, porque el pase
+     se pide otra vez y llega un momento después.
+
+     js/app.js ya repinta al cambiar Impulso, pero solo las pantallas de su
+     lista blanca y con Router.refresh(), que sube al principio. Los Ajustes se
+     repintan aquí, en su sitio. Se engancha una vez, al cargar el archivo:
+     dentro de render() se sumaría un oyente cada vez que se entra. */
+  if (w.Impulso && w.Impulso.alCambiar) {
+    w.Impulso.alCambiar(function () { repintarAjustes(); });
+  }
+
   UI.Router.register('profile', render);
+  UI.Router.register('ajustes', renderAjustes);
 })(window, document);

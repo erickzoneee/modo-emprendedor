@@ -77,6 +77,15 @@
        respaldo, porque es suyo. Esto no. */
     plaza: 'modo-emprendedor:plaza',
 
+    /* Las conversaciones de la Plaza que escondió en este teléfono. Va al
+       lado de la de arriba y no dentro, porque js/core/plaza.js guarda aquel
+       objeto entero cada vez que escribe y se llevaría por delante lo que le
+       metieran desde fuera. Y fuera del estado por lo mismo que la Plaza: son
+       identificadores de conversaciones con otras personas, y el respaldo
+       viaja por WhatsApp. Solo la toca js/core/plaza-nube.js, que la borra
+       al salir de la cuenta o al borrarla. */
+    plazaOcultas: 'modo-emprendedor:plaza:ocultas',
+
     /* El pase de Impulso. Fuera del estado por dos razones distintas, y las
        dos importan:
 

@@ -61,12 +61,26 @@
     return w.Engine.energiaIlimitada() ? '∞' : String(w.Store.state.hearts);
   }
 
+  /** Lo que oye quien usa lector de pantalla. Un «5» suelto no dice de qué
+      es, y el corazón es un dibujo. */
+  function nombreVidas() {
+    return w.Engine.energiaIlimitada() ? 'Vidas sin límite' : UI.count(w.Store.state.hearts, 'vida', 'vidas');
+  }
+
+  /* El número va en su propio elemento, con id, y es lo único que se toca al
+     perder una vida. Antes se buscaba con 'span:last-child', que mira a
+     cualquier profundidad: js/core/iconos.js cambia el ❤️ por un dibujo
+     envuelto en su propio <span>, ese <span> es el último hijo del icono y
+     sale antes en el árbol, así que el número se escribía ENCIMA del corazón
+     y la pastilla se leía «5 5». */
   function topBar() {
     var bar = UI.pbar(0, 'green');
     bar.id = 'lesson-bar';
-    var hearts = el('div', { class: 'stat stat--heart', id: 'lesson-hearts' }, [
-      el('span', { class: 'stat__icon', text: '❤️' }),
-      el('span', { text: textoVidas() })
+    var hearts = el('div', {
+      class: 'stat stat--heart', id: 'lesson-hearts', role: 'img', 'aria-label': nombreVidas()
+    }, [
+      el('span', { class: 'stat__icon', 'aria-hidden': 'true', text: '❤️' }),
+      el('span', { class: 'stat__n', id: 'lesson-hearts-n', 'aria-hidden': 'true', text: textoVidas() })
     ]);
     return el('div', { class: 'lesson-top' }, [
       UI.closeBtn(confirmExit),
@@ -141,6 +155,19 @@
     return false;
   }
 
+  /** La etiqueta de un botón hecho con UI.btn: su último <span> HIJO DIRECTO
+      que no sea el brillo. 'span:last-child' también entraría en los <span>
+      que js/core/iconos.js mete dentro de un icono, y es el error exacto que
+      pisaba el corazón del contador de vidas. Hoy el botón del pie no lleva
+      icono; esto es para que añadirle uno no lo rompa sin avisar. */
+  function etiquetaBoton(btn) {
+    var hijos = btn ? btn.children : [];
+    for (var i = hijos.length - 1; i >= 0; i--) {
+      if (hijos[i].tagName === 'SPAN' && !hijos[i].classList.contains('btn__shine')) return hijos[i];
+    }
+    return null;
+  }
+
   function setFoot(state, opts) {
     var f = d.getElementById('lesson-foot');
     var msg = d.getElementById('foot-msg');
@@ -189,7 +216,8 @@
       if (w.Speech && w.Speech.canAuto()) w.Speech.autoSpeak(leerFeedback());
     }
     btn.className = 'btn btn--block btn--lg ' + (state === 'ko' ? 'btn--red' : 'btn--green');
-    btn.querySelector('span:last-child').textContent = opts && opts.label ? opts.label : 'Continuar';
+    var etiqueta = etiquetaBoton(btn);
+    if (etiqueta) etiqueta.textContent = opts && opts.label ? opts.label : 'Continuar';
     btn.disabled = !!(opts && opts.disabled);
 
     reserveFootSpace();
@@ -355,11 +383,12 @@
     var bar = d.getElementById('lesson-bar');
     if (bar && bar.setFill) bar.setFill((S.i / (S.seq.length - 1)) * 100);
     var h = d.getElementById('lesson-hearts');
-    if (h) {
-      var span = h.querySelector('span:last-child');
+    var n = d.getElementById('lesson-hearts-n');
+    if (h && n) {
       var ahora = textoVidas();
-      if (span && span.textContent !== ahora) {
-        span.textContent = ahora;
+      if (n.textContent !== ahora) {
+        n.textContent = ahora;
+        h.setAttribute('aria-label', nombreVidas());
         h.classList.add('heart-break');
         setTimeout(function () { h.classList.remove('heart-break'); }, 620);
       }
@@ -422,7 +451,8 @@
     var f = d.getElementById('lesson-foot');
     var btn = d.getElementById('foot-primary');
     btn.disabled = !on;
-    if (label) btn.querySelector('span:last-child').textContent = label;
+    var etiqueta = label ? etiquetaBoton(btn) : null;
+    if (etiqueta) etiqueta.textContent = label;
   }
 
   function onPrimary() {
@@ -1510,8 +1540,14 @@
       })
     ]));
 
+    /* De esta lección, no «de hoy»: Chispa puede hacer hasta tres al día
+       (MAX_DIA en js/core/captura.js), una por lección terminada, y prometer
+       que era la única del día era falso a partir de la segunda. Tampoco «la
+       única pregunta»: los ejercicios de la lección también son preguntas. Lo
+       que sí es verdad es que después de esta no viene otra: finish() pinta
+       esta tarjeta o la reflexión, nunca las dos. */
     box.appendChild(el('div', { class: 'tiny', style: { textTransform: 'none', letterSpacing: '0', marginTop: '12px', opacity: '.8' },
-      text: 'Es la única pregunta de hoy. ' + (p.para || '') }));
+      text: 'No te pregunto nada más en esta lección. ' + (p.para || '') }));
 
     // Se apunta al pintarla, no al contestarla: enseñar tres preguntas y que
     // se salten las tres cuenta igual de cansado que contestarlas.

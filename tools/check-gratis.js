@@ -80,7 +80,11 @@ function montarApp(conImpulso) {
   var ventana = {
     Sound: { xp: nada, coin: nada, tap: nada, heartLost: nada, buzz: nada, complete: nada, streak: nada, cash: nada, wrong: nada, select: nada },
     setTimeout: function () {},
-    Impulso: { activo: function () { return !!conImpulso; } }
+    Impulso: { activo: function () { return !!conImpulso; } },
+    /* Las insignias 'night' y 'early' dependen de la hora a la que corre la
+       prueba, y al ganarlas el motor pinta su ventana con UI.queueModal. Sin
+       esto, la prueba fallaba de 23 a 3 h y de 4 a 7 h, y daba un falso rojo. */
+    UI: { queueModal: function () {}, toast: function () {} }
   };
   function nada() {}
 

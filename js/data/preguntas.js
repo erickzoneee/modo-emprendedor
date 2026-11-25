@@ -53,7 +53,11 @@
       ico: '💡', etiqueta: 'Tu idea',
       q: '¿Cuál es tu idea de negocio?',
       chispa: 'Cuéntamelo hablando. Con dos frases me sobra.',
-      para: 'Todo lo que veas después se escribe sobre esto',
+      /* Antes: «Todo lo que veas después se escribe sobre esto». No todo: el
+         concepto, el caso y los ejercicios de las lecciones son iguales para
+         todos. Lo que sí es verdad es que sin la idea Chispa no tiene de qué
+         negocio hablar, y por eso es la única que no se puede saltar. */
+      para: 'Sin esto no puedo hablarte de tu negocio',
       ph: 'Quiero vender lámparas personalizadas hechas con impresión 3D…',
       min: 3, largo: true, noSe: false },
 
@@ -62,8 +66,28 @@
       opcionesDe: 'SECTORS', adivina: true,
       ico: '🏷️', etiqueta: 'Sector',
       q: '¿A qué se dedica tu negocio?',
-      chispa: 'Con esto te pongo ejemplos de tu oficio, no de otro.',
-      para: 'Cambia los ejemplos, las cuentas y hasta cómo se ve la app' },
+      /* Las dos frases de abajo prometen dos cosas que el oficio cambia de
+         verdad, y son las que se notan desde el primer día:
+           · la ropa de Chispa y los colores de acento (js/core/persona.js, con
+             TEMAS y TEMA_POR_SECTOR de config.js);
+           · el ejemplo del paso «Aplicado a tu idea» de cada lección
+             (EXAMPLE_BY_SECTOR en venture-templates.js, uno por nivel para
+             cada oficio; «Otro» usa el general).
+         No es todo lo que cambia. Entre otras cosas, también elige qué
+         conocimiento usa Chispa en el chat (el filtro por sector de
+         CHISPA_KB.buscar), sube un análisis en «Tu plan de negocio»
+         (ANALISIS_PRIORITARIO en persona.js), ajusta los ejemplos de los
+         campos de los desafíos y la reflexión de fin de lección
+         (PLACEHOLDER_BY_SECTOR y REFLECT_BY_SECTOR), el remate de los
+         materiales (CIERRE_SECTOR en materiales.js), alguna tarea del plan de
+         la semana (plan-semanal.js) y el toldo de tu puesto en la Plaza. Las
+         frases no lo enumeran: lo que dicen es verdad, no una lista completa.
+         Antes prometía «ejemplos de tu oficio, no de otro», y el caso de cada
+         lección sí es de otro negocio. Y decía que cambiaba «las cuentas»:
+         ninguna fórmula mira el oficio. El orden del panel de inicio tampoco
+         sale de aquí: lo decide la etapa. */
+      chispa: 'Con esto me visto de tu oficio y cambio los colores de la app.',
+      para: 'Cambia el ejemplo que te pongo en cada lección' },
 
     { id: 'cliente',
       guarda: 'core.customer', modo: 'voz', fase: 'registro', peso: 30,

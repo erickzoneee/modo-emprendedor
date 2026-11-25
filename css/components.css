@@ -66,9 +66,10 @@
 }
 .btn--shiny .btn__shine { animation: shine 3.4s var(--ease-in-out) infinite; }
 
-/* Botón icónico redondo */
+/* Botón icónico redondo. 44 px, que es lo menos que pide un dedo: es el de
+   volver y el de cerrar, los que más se tocan, y con 42 se quedaba corto. */
 .icon-btn {
-  width: 42px; height: 42px;
+  width: 44px; height: 44px;
   display: grid; place-items: center;
   border-radius: var(--r-full);
   background: var(--card);

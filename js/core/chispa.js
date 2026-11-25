@@ -220,9 +220,11 @@
       claves: ['desafio', 'reto', 'que hago hoy', 'dame una tarea', 'siguiente paso', 'que sigue',
         'proponme algo', 'mision', 'que hago ahora'] },
 
+    /* "planear" y "planificar" van aparte: desde que las claves se buscan como
+       palabras enteras (ver PATRONES_INT), "plan" ya no las encuentra dentro. */
     { id: 'plan_inicial', etiqueta: 'Un plan de arranque', plantilla: 'plan',
       claves: ['plan', 'plan de negocio', 'como empiezo', 'por donde empiezo', 'plan inicial',
-        'crear un plan', 'necesito un plan', 'como arranco'] },
+        'crear un plan', 'necesito un plan', 'como arranco', 'planear', 'planificar'] },
 
     { id: 'recordar_decision', etiqueta: 'Lo que ya decidiste', plantilla: 'memoria',
       claves: ['que decidi', 'que habia decidido', 'mis decisiones', 'que dije', 'recuerdas',
@@ -239,6 +241,50 @@
     }
   })();
 
+  /* Cada clave se busca como palabra entera, no como trozo de otra. Antes
+     bastaba con que apareciera dentro de cualquier palabra: «comisión» traía
+     un desafío (por "mision"), «aprecio» pedía calcular el precio y
+     «secreto» o «retorno» traían un reto. Ahora la clave tiene que empezar y
+     acabar donde empieza y acaba una palabra, y se acepta su plural: "precios",
+     "retos", "misiones", "planes".
+
+     El texto llega normalizado —minúsculas, sin acentos, sin signos de
+     puntuación—, así que una palabra es una racha de [a-z0-9]. Entre las
+     palabras de una clave vale cualquier separador ("punto-de-equilibrio"), y
+     cada palabra se escapa por si un día una clave lleva un carácter que en
+     una expresión regular significa otra cosa. Se compilan una sola vez, al
+     cargar: detectarIntencion corre con cada mensaje.
+
+     Una clave que acaba en infinitivo acepta además el pronombre pegado:
+     «¿qué debo cobrarle?» es "cobrar", y con indexOf entraba de rebote. Solo
+     si esa palabra tiene cinco letras o más: con una clave corta como "par",
+     «parte» se leería como "par" + "te". */
+  function escaparRe(s) { return s.replace(/[.*+?^${}()|[\]\\\/-]/g, '\\$&'); }
+
+  var PRONOMBRES = '(?:me|te|se|nos|le|les)?(?:lo|la|los|las)?';
+
+  var PATRONES_INT = {};
+  (function () {
+    for (var i = 0; i < INTENCIONES.length; i++) {
+      var lista = [];
+      for (var j = 0; j < INTENCIONES[i].claves.length; j++) {
+        var kn = normalizar(INTENCIONES[i].claves[j]);
+        if (!kn) continue;
+        var palabras = kn.split(' ');
+        var ultima = palabras[palabras.length - 1];
+        var cola = (ultima.length >= 5 && /(?:ar|er|ir)$/.test(ultima))
+          ? '(?:s|es|' + PRONOMBRES + ')' : '(?:s|es)?';
+        lista.push({
+          re: new RegExp('(?:^|[^a-z0-9])' + palabras.map(escaparRe).join('[^a-z0-9]+') +
+                         cola + '(?![a-z0-9])'),
+          // Lo que pesaba antes: una clave de más palabras es más fiable.
+          peso: palabras.length * 2 + kn.length / 10
+        });
+      }
+      PATRONES_INT[INTENCIONES[i].id] = lista;
+    }
+  })();
+
   /** Combina dos señales: la frase completa, que es lo más fiable cuando
       aparece, y el solape de raíces, que es lo que salva las variantes.
       "¿En cuánto debo vender?" no contiene ninguna clave literal. */
@@ -249,9 +295,9 @@
 
     for (var i = 0; i < INTENCIONES.length; i++) {
       var it = INTENCIONES[i], p = 0;
-      for (var j = 0; j < it.claves.length; j++) {
-        var kn = normalizar(it.claves[j]);
-        if (kn && t.indexOf(kn) >= 0) p += kn.split(' ').length * 2 + kn.length / 10;
+      var patrones = PATRONES_INT[it.id];
+      for (var j = 0; j < patrones.length; j++) {
+        if (patrones[j].re.test(t)) p += patrones[j].peso;
       }
       var solape = 0, r;
       for (r in RAICES_INT[it.id]) {
@@ -343,9 +389,14 @@
 
     desafio: function (ctx) {
       var t = ctx.t;
+      /* Antes pedía «cuéntamelo en una frase» y prometía escribirlo sobre eso,
+         pero aquí no se queda esperando esa frase: el mensaje siguiente se lee
+         como uno nuevo y el producto no se guarda en ningún sitio. Lo que sí
+         funciona es registrarlo en Mi emprendimiento («Qué ofreces» o «Tu
+         idea»), que es de donde lo lee Venture.terms(), y volver a pedirlo. */
       if (!t.tiene.producto) {
-        return 'Para proponerte un desafío que sirva necesito saber qué vendes. Cuéntamelo en una frase ' +
-               'y te lo escribo sobre eso, no sobre un ejemplo cualquiera.';
+        return 'Para proponerte un desafío que sirva necesito saber qué vendes. Regístralo en ' +
+               '**Mi emprendimiento** y pídemelo otra vez: te lo escribo sobre eso.';
       }
       if (t.etapa === 'idea' || t.etapa === 'starting') {
         return '**Hoy:** habla con tres personas de ' + t.cliente + '. No para venderles ' + t.productoCorto +
@@ -360,9 +411,10 @@
 
     plan: function (ctx) {
       var t = ctx.t;
+      // Igual que en el desafío: la frase que se pedía aquí no se guardaba.
       if (!t.tiene.producto) {
-        return 'Antes del plan necesito una frase: ¿qué vas a vender y a quién? Con eso te lo armo sobre ' +
-               'tu caso.';
+        return 'Antes del plan necesito saber qué vas a vender y a quién. Regístralo en ' +
+               '**Mi emprendimiento** y pídemelo otra vez: te lo armo sobre tu caso.';
       }
       var L = [];
       L.push('**Plan de arranque para ' + t.negocio + '**');

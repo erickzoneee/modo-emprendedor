@@ -67,8 +67,13 @@
         stat(String(C.BOSSES.length), 'retos reales'),
         stat('1', 'negocio tuyo')
       ]),
+      /* Antes decía que cada lección hablaba de TU negocio «y no de un ejemplo
+         cualquiera». No es así: el concepto, el caso y los ejercicios de cada
+         lección son los mismos para todos. Lo que se escribe con su negocio es
+         el paso «Aplicado a tu idea» de cada lección y el texto de cada
+         desafío (Personalize.example y Personalize.mission). */
       el('div', { class: 'tiny', style: { maxWidth: '330px', textTransform: 'none', letterSpacing: '0', opacity: '.8' },
-        text: 'Son cuatro preguntas y se contestan hablando o tocando. A partir de ahí, cada lección y cada desafío hablan de TU negocio, no de un ejemplo cualquiera.' })
+        text: 'Son cuatro preguntas y se contestan hablando o tocando. A partir de ahí, cada desafío habla de TU negocio y cada lección incluye un paso aplicado a tu idea.' })
     ]);
   }
 
@@ -211,8 +216,12 @@
       onCorregido: function () { UI.Router.refresh(); }
     }));
 
+    /* Prometía no preguntar nunca dos veces lo mismo, y no es verdad: una
+       pregunta saltada vuelve a ofrecerse pasada una semana, y en los cálculos
+       del chat Chispa repite la pregunta si la respuesta no trae un número. Lo
+       que sí se cumple siempre es que lo contestado se guarda. */
     root.appendChild(el('div', { class: 'tiny t-center', style: { textTransform: 'none', letterSpacing: '0', marginTop: '12px' },
-      text: 'Lo que falte lo voy aprendiendo por el camino, una pregunta cada vez. Nunca te preguntaré dos veces lo mismo.' }));
+      text: 'Lo que falte lo voy aprendiendo por el camino, una pregunta cada vez. Lo que ya me contaste queda guardado.' }));
 
     return root;
   }
@@ -241,7 +250,9 @@
          un dato en la pantalla que presume de estar hecha con los suyos. */
       { ico: '⏱️', t: 'Meta diaria: ' + w.Store.state.dailyGoal + ' XP' +
                       (t.minutos ? ' (' + t.minutos + ' min)' : '') },
-      { ico: '🗺️', t: 'Ruta de ' + C.LEVELS.length + ' niveles adaptada a tu negocio' },
+      /* La ruta es la misma para todos. Lo que la etapa sí decide es la parada
+         por la que se arranca (Engine.recommendedStart, vía mirrorProfile). */
+      { ico: '🗺️', t: 'Ruta de ' + C.LEVELS.length + ' niveles: arrancas según tu etapa' },
       { ico: '✍️', t: 'Desafíos escritos sobre ' + w.Venture.util.shorten(t.productoCorto, 26) }
     ];
 
@@ -334,9 +345,31 @@
     w.Engine.touchDay();
     w.App.showChrome(true);
     UI.Router.go('home', {}, 'none');
+    /* Decía «Tu ruta está escrita sobre tu idea», y la ruta es la misma para
+       todos. Lo útil al llegar al mapa es saber por dónde seguir, y se dice con
+       el nombre de la parada. «La que brilla» dependía de ver el aura: no le
+       sirve a quien usa lector de pantalla (el aura es aria-hidden) ni a quien
+       tiene esa parada fuera de la pantalla. */
     setTimeout(function () {
-      UI.toast('Tu ruta está escrita sobre tu idea', 'green', '🗺️', 3400);
+      UI.toast(avisoAlTerminar(), 'green', '🗺️', 3400);
     }, 500);
+  }
+
+  /** «¡Listo! Empiezas por «…»», con el título de la parada activa: la misma
+      que el mapa marca con «Empezar» o «Reto real», la primera pendiente
+      desde donde arranca su etapa (save → recommendedStart). activeNode()
+      devuelve la última parada cuando ya no queda ninguna pendiente, y decir
+      «empiezas por» algo terminado sería falso, así que solo vale si está
+      activa. Sin título, o si algo falla, se dice sin nombrarla. */
+  function avisoAlTerminar() {
+    var titulo = '';
+    try {
+      var act = w.Engine.activeNode();
+      if (act && act.state === 'active' && act.node && act.node.data) {
+        titulo = String(act.node.data.title || '').trim();
+      }
+    } catch (e) { titulo = ''; }
+    return titulo ? '¡Listo! Empiezas por «' + titulo + '»' : '¡Listo! Tu ruta ya está en el mapa';
   }
 
   /* --------------------------- Registro desde otro sitio --------------------------- */

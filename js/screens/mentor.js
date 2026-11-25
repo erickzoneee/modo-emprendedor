@@ -42,7 +42,12 @@
     if (w.Personalize.ready()) {
       L.push('Trabajamos sobre **' + t.negocio + '**: ' + t.producto +
              (t.tiene.cliente ? ' para ' + t.cliente : '') + '.');
-      if (dec) L.push('Ya tengo anotadas **' + dec + '** decisiones tuyas, así que no te voy a preguntar lo mismo dos veces.');
+      /* Antes prometía no preguntar nunca lo mismo dos veces, y no es verdad:
+         en los cálculos guiados Chispa repite la pregunta si la respuesta no
+         trae un número, y la retoma si se dejó a medias. Lo que sí es verdad es
+         que lo decidido no se pierde y se usa al contestar. */
+      if (dec) L.push('Ya tengo ' + (dec === 1 ? 'anotada **1** decisión tuya' : 'anotadas **' + dec + '** decisiones tuyas') +
+                      ', así que no empezamos de cero.');
     } else {
       L.push('Todavía no me has contado tu idea. Regístrala en **Mi emprendimiento** y todo lo que te diga hablará de tu negocio.');
     }
@@ -56,7 +61,10 @@
 
   /* ------------------------- Burbujas ------------------------- */
 
-  function bubble(who, text, instant) {
+  /** `extra` es lo que Chispa deja debajo de su respuesta, hoy solo el botón
+      para ir a un sitio de la app (ver DESTINOS). No se guarda en el
+      historial: al volver al chat se lee lo que se dijo, no una puerta vieja. */
+  function bubble(who, text, instant, extra) {
     var isMe = who === 'me';
     var burbuja = el('div', { class: 'msg__bub', html: UI.rich(text) });
     // Solo las respuestas del mentor se leen: lo que escribió el usuario ya lo sabe.
@@ -66,14 +74,15 @@
 
     return el('div', { class: 'msg msg--' + (isMe ? 'me' : 'bot') + (instant ? '' : ' msg-in') }, [
       isMe ? null : el('div', { class: 'msg__av', html: w.Mascot.svg('happy') }),
-      escuchar
-        ? el('div', { class: 'col', style: { gap: '6px', alignItems: 'flex-start', minWidth: '0' } }, [burbuja, escuchar])
+      (escuchar || extra)
+        ? el('div', { class: 'col', style: { gap: '6px', alignItems: 'flex-start', minWidth: '0' } },
+            [burbuja, escuchar, extra || null])
         : burbuja
     ]);
   }
 
-  function pushBot(text, instant, save) {
-    var b = bubble('bot', text, instant);
+  function pushBot(text, instant, save, extra) {
+    var b = bubble('bot', text, instant, extra);
     chatEl.appendChild(b);
     scrollDown();
     if (save !== false) remember('bot', text);
@@ -115,9 +124,14 @@
 
   var quickRow = null;
 
+  /* El texto de ayuda de la caja cuando Chispa no espera ningún dato. Uno
+     solo, porque lo ponen dos sitios: dock() al pintarla y prepararEntrada()
+     al devolverla a como estaba después de un cálculo. */
+  var PH_ENTRADA = 'Escribe tu duda…';
+
   function dock() {
     var input = el('textarea', {
-      class: 'chat-input', rows: '1', placeholder: 'Escribe tu duda…',
+      class: 'chat-input', rows: '1', placeholder: PH_ENTRADA,
       onkeydown: function (e) {
         if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
       },
@@ -162,11 +176,135 @@
     if (!quickRow) return;
     UI.clear(quickRow);
     list.forEach(function (q) {
+      /* Una sugerencia que es el nombre de un sitio —"Mis números", "Mi
+         expediente", que vienen en las respuestas escritas a mano— es un
+         atajo, y se toca para ir. Lo que ya no saca del chat es lo ESCRITO
+         (ver handle): un botón con nombre de sitio no deja duda de lo que se
+         quiere, una frase sí. */
+      var sitio = destinoPedido(w.Mentor.util.norm(q));
+      var atajo = sitio && sitio.solo ? sitio : null;
       quickRow.appendChild(el('button', { type: 'button', text: q, onclick: function () {
         w.Sound.tap();
+        if (atajo) { UI.Router.go(atajo.ruta); return; }
         handle(q);
       } }));
     });
+  }
+
+  /* ------------------------- Sitios de la app -------------------------
+
+     Antes, "mi negocio", "mis números" o "mi perfil" dentro de CUALQUIER
+     frase sacaban del chat sin contestar. «¿Cómo hago crecer mi negocio?»
+     llevaba a la pantalla del expediente y la pregunta se quedaba en el
+     historial sin respuesta, como si Chispa no la hubiera oído. Y es de las
+     frases que más se le escriben a un mentor de negocios.
+
+     Ahora lo escrito nunca saca del chat. Chispa contesta como siempre y, si
+     la frase pedía ir a un sitio —«llévame a mi negocio», «¿dónde veo mis
+     números?» o el nombre del sitio a secas—, deja debajo un botón con el
+     nombre del destino. Ir sigue estando a un toque; lo que ya no pasa es que
+     la app decida por la persona a mitad de una pregunta.
+
+     El texto llega normalizado (minúsculas y sin acentos), así que \b basta
+     para buscar palabras enteras.
+     ------------------------------------------------------------------ */
+
+  var DESTINOS = [
+    { ruta: 'venture',  nombre: 'Mi emprendimiento', re: /\b(?:mi emprendimiento|mi perfil|mi idea registrada)\b/ },
+    { ruta: 'business', nombre: 'Mi negocio',        re: /\b(?:mi expediente|mi negocio|mis numeros)\b/ }
+  ];
+
+  /* Lo que convierte una mención en una petición. «Mi negocio no vende»
+     nombra el sitio y pregunta otra cosa; «llévame a mi negocio» lo pide. */
+  var VERBOS_IR = ['ir', 've', 'vamos', 'llevame', 'lleva', 'llevar', 'abre', 'abreme', 'abrir',
+    'ensename', 'muestrame', 'mostrar', 'ver', 'veo', 'mirar', 'entrar', 'entra', 'entro', 'pasame',
+    'regresa', 'regresar', 'volver', 'vuelve', 'donde', 'editar', 'cambiar', 'corregir',
+    'actualizar', 'completar', 'llenar'];
+  var PIDE_IR = new RegExp('\\b(?:' + VERBOS_IR.join('|') + ')\\b');
+
+  /* Salvo con el negocio mismo. «Mi negocio» y «mi emprendimiento» son el
+     nombre de una pantalla, pero antes que eso son el negocio de la persona,
+     y con estos verbos lo que pide es hacerle algo al negocio: «quiero abrir
+     mi negocio» es empezarlo y «quiero cambiar mi negocio», darle otro giro.
+     Con ellos la frase nunca se toma por un «llévame»: en la duda, Chispa
+     contesta y deja el botón debajo, por si sí era ir. «Abre mi expediente»
+     sigue llevando directo, porque un expediente solo se abre para verlo. */
+  var VERBOS_DEL_NEGOCIO = ['abrir', 'abre', 'abreme', 'cambiar'];
+  var EL_NEGOCIO = ['mi negocio', 'mi emprendimiento'];
+
+  /* Y lo que puede acompañar a la petición sin ser otra pregunta. Si al quitar
+     el sitio solo queda esto, la frase no era más que eso: ir.
+
+     «como», «esta», «estan», «queda» e «y» ya no cuentan como relleno: con
+     ellas «¿cómo está mi negocio?», «¿cómo queda mi negocio?» o «¿y mi
+     negocio?» se tomaban por un «llévame» y la pregunta se quedaba sin
+     respuesta. Las pocas frases de ir que las llevan van enteras en FRASES_IR. */
+  var RELLENO = new RegExp('^(?:' + VERBOS_IR.concat(['quiero', 'quisiera', 'necesito', 'puedes',
+    'podrias', 'me', 'te', 'a', 'al', 'el', 'la', 'los', 'las', 'de', 'del', 'en', 'por', 'favor',
+    'porfa', 'porfavor', 'oye', 'chispa', 'hola', 'llego', 'ahi', 'aqui', 'ya',
+    'encuentro', 'otra', 'vez', 'ahora', 'gracias']).join('|') + ')$');
+
+  /* Se quitan enteras antes de mirar el resto palabra por palabra.
+     «¿Cómo llego a mis números?» y «¿dónde está mi expediente?» preguntan por
+     el camino, no por el negocio; «¿cómo está…?» y «¿cómo queda…?» no
+     entran aquí, porque esas sí preguntan por el negocio. */
+  var FRASES_IR = /\b(?:como llego|donde esta|donde estan|donde queda)\b/g;
+
+  /** ¿La frase pide ir a un sitio de la app? Devuelve el destino, con `solo`
+      a true si la frase no traía nada más que la petición; null si el sitio
+      solo se menciona. Recibe el texto ya normalizado.
+
+      `solo` es lo único que hace que Chispa no conteste (ver llevarA), así que
+      se exige de más: ante la duda sale false, y entonces Chispa contesta y,
+      si la frase tenía algún verbo de ir, deja el botón debajo. */
+  function destinoPedido(t) {
+    for (var i = 0; i < DESTINOS.length; i++) {
+      var sitio = DESTINOS[i];
+      var m = sitio.re.exec(t);
+      if (!m) continue;
+      var delNegocio = EL_NEGOCIO.indexOf(m[0]) >= 0;
+      var resto = (t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length))
+        .replace(/[^a-z0-9]+/g, ' ').replace(FRASES_IR, ' ').replace(/\s+/g, ' ').trim();
+      var solo = !resto || resto.split(' ').every(function (p) {
+        if (delNegocio && VERBOS_DEL_NEGOCIO.indexOf(p) >= 0) return false;
+        return RELLENO.test(p);
+      });
+      if (solo || PIDE_IR.test(t)) return { ruta: sitio.ruta, nombre: sitio.nombre, solo: solo };
+    }
+    return null;
+  }
+
+  /** El botón que va debajo de la respuesta: el nombre del sitio y nada más.
+
+      Con la letra y el relleno de 'sm', que en una fila de chat no le quitan
+      el sitio a la respuesta, pero con 44 px de alto: 'sm' mide 40, y 44 es
+      lo mínimo para acertarle con el pulgar. Se fija en el propio botón y no
+      en .btn--sm para no cambiar los demás botones pequeños de la app. */
+  function botonDestino(destino) {
+    if (!destino) return null;
+    var boton = UI.btn('Ir a ' + destino.nombre, {
+      variant: 'ghost', size: 'sm', block: false,
+      onClick: function () { UI.Router.go(destino.ruta); }
+    });
+    boton.style.minHeight = '44px';
+    return boton;
+  }
+
+  /** La frase era solo «llévame a…». No pasa por el motor: no hay nada que
+      calcular ni que buscar, y contestar con un fragmento de la base sobre
+      otro tema sonaría a no haber escuchado. Chispa contesta corto y deja el
+      botón; si estaba esperando un dato, lo sigue esperando.
+
+      La frase no nombra el botón a propósito: se guarda en el historial y el
+      botón no, así que al volver al chat diría «aquí abajo» sobre nada. */
+  function llevarA(destino) {
+    var think = typing();
+    setTimeout(function () {
+      think.remove();
+      pushBot('Claro, eso está en **' + destino.nombre + '**. Cuando vuelvas, aquí sigo.',
+              false, true, botonDestino(destino));
+      w.Sound.select();
+    }, 240);
   }
 
   /* ------------------------- Enrutado de mensajes ------------------------- */
@@ -185,25 +323,30 @@
     // Cancelar una serie de preguntas a medias.
     if (w.Chispa && w.Chispa.pendiente() && /^(cancelar|olvidalo|dejalo|ya no|salir|cancela)/.test(t)) {
       w.Chispa.cancelar();
+      soltarEntrada();
       pushBot('Listo, lo dejamos. Lo que ya me habías dicho queda guardado por si lo retomamos.');
       paintQuick(KB.QUICK.slice(0, 6));
       return;
     }
 
-    // Acciones explícitas: no son preguntas, son atajos a una pantalla.
+    // Acciones explícitas: no son preguntas, son prácticas que se hacen aquí mismo.
     if (/practicar objeciones|objeciones.*practic/.test(t)) return startPractice('objeciones');
     if (/simular un cliente|simula un cliente|practicar entrevista/.test(t)) return startPractice('entrevista');
     if (/practicar una venta|simular una venta|practicar venta/.test(t)) return startPractice('venta');
-    if (/mi emprendimiento|mi perfil|mi idea registrada/.test(t)) { UI.Router.go('venture'); return; }
-    if (/mi expediente|mi negocio/.test(t)) { UI.Router.go('business'); return; }
-    if (/mis numeros|mis números/.test(t)) { UI.Router.go('business'); return; }
 
-    // Calculadoras de formulario que Chispa no cubre todavía.
-    if (/costo de impresion 3d|costo de impresión 3d/.test(t)) return openCalc('3d');
-    if (/cac|costo de adquisicion|calcular mi cac/.test(t)) return openCalc('cac');
-    if (/reorden|cuanto material compro|calcular mi reorden/.test(t)) return openCalc('reorden');
+    // Un sitio de la app: si la frase no era más que eso, respuesta corta y
+    // botón; si traía una pregunta, Chispa la contesta y el botón va debajo.
+    var destino = destinoPedido(t);
+    if (destino && destino.solo) return llevarA(destino);
 
-    return chispa(text);
+    /* Calculadoras de formulario que Chispa no cubre todavía. Con palabras
+       enteras: buscar "cac" a secas dentro de la frase abría la calculadora
+       con «cacao» o «cacahuates», y "reorden" la abría con «reordenar». */
+    if (/\bcosto de impresion 3d\b/.test(t)) return openCalc('3d');
+    if (/\b(?:cac|costo de adquisicion)\b/.test(t)) return openCalc('cac');
+    if (/\b(?:reorden|cuanto material compro)\b/.test(t)) return openCalc('reorden');
+
+    return chispa(text, destino);
   }
 
   /* ------------------------- Chispa Engine -------------------------
@@ -212,22 +355,39 @@
      que ninguna plantilla puede resolver llega al nivel 7.
      ---------------------------------------------------------------- */
 
-  function chispa(text) {
+  /** `destino`, si lo hay, es el sitio que la frase pedía (ver DESTINOS): su
+      botón va debajo de la respuesta, sea cual sea el nivel que conteste. */
+  function chispa(text, destino) {
     var r = null;
     try { r = w.Chispa.responder(text); }
     catch (e) { console.warn('[chispa]', e); }
 
-    if (!r) return respuestaLocal(text);
+    /* La caja se deja lista aquí, en cuanto se sabe qué espera Chispa: el
+       teclado de números si pide una cifra, el de letras si pide un texto, y
+       la caja de escribir dudas si no espera nada. Va en la parte síncrona y
+       no en la respuesta que se pinta 240 ms después porque esto corre dentro
+       del toque de enviar, y solo ahí deja el iPhone cambiar de teclado (ver
+       prepararEntrada). Antes el modo se ponía dentro del setTimeout, y si a
+       mitad de un cálculo la pregunta siguiente era de texto —«revisa mi
+       oferta» con el precio a medias— se quedaba el teclado de números, que
+       no tiene letras.
+
+       Y va aquí porque todas las respuestas pasan por este punto: el
+       resultado de un cálculo, un aviso de datos imposibles, un cambio de
+       tema a mitad de la serie o una pregunta abierta. */
+    prepararEntrada(r && r.pregunta);
+
+    if (!r) return respuestaLocal(text, null, destino);
 
     // Niveles 1 a 6: responde el motor.
     if (r.nivel <= 6 && r.texto) {
       var think = typing();
       setTimeout(function () {
         think.remove();
-        pushBot(r.texto);
+        pushBot(r.texto, false, true, botonDestino(destino));
         if (r.pregunta) {
           paintQuick(['Cancelar']);
-          enfocarEntrada(r.pregunta);
+          enfocarEntrada();
         } else {
           paintQuick(seguimiento(r));
         }
@@ -237,8 +397,8 @@
     }
 
     // Nivel 7: el motor no tiene plantilla, pero sí los hechos.
-    if (w.AI && w.AI.disponible()) return askAI(text, r.prompt);
-    return respuestaLocal(text, r);
+    if (w.AI && w.AI.disponible()) return askAI(text, r.prompt, destino);
+    return respuestaLocal(text, r, destino);
   }
 
   /** Sin IA disponible hay dos cosas que sí existen, y en este orden:
@@ -249,7 +409,7 @@
       2. si no hay ninguna, el conocimiento recuperado, que al menos es del tema.
 
       Lo que nunca se usa mientras haya algo mejor es el comodín genérico. */
-  function respuestaLocal(text, r) {
+  function respuestaLocal(text, r, destino) {
     var think = typing();
     setTimeout(function () {
       think.remove();
@@ -257,10 +417,11 @@
       var escrita = w.Mentor.matchIntent ? w.Mentor.matchIntent(text) : null;
       if (escrita) {
         var loc = w.Mentor.reply(text);
-        pushBot(loc.text);
         // El conocimiento recuperado se ofrece como complemento, no lo pisa.
+        // El botón de ir a un sitio, si lo hay, va debajo de lo último que se dice.
         var extra = complemento(r, escrita);
-        if (extra) setTimeout(function () { pushBot(extra); }, 500);
+        pushBot(loc.text, false, true, extra ? null : botonDestino(destino));
+        if (extra) setTimeout(function () { pushBot(extra, false, true, botonDestino(destino)); }, 500);
         paintQuick(loc.follow && loc.follow.length ? loc.follow.slice(0, 3).concat(sugerenciasChispa().slice(0, 2))
                                                   : sugerenciasChispa());
         w.Sound.select();
@@ -270,14 +431,15 @@
       if (r && r.fuentes && r.fuentes.length) {
         var f = r.fuentes[0];
         pushBot('**' + f.titulo + '**\n\n' + f.cuerpo +
-          '\n\nSi quieres, dime “calcular un precio”, “tu cliente ideal” o “un desafío para hoy” y lo trabajamos con tus números.');
+          '\n\nSi quieres, dime “calcular un precio”, “tu cliente ideal” o “un desafío para hoy” y lo trabajamos con tus números.',
+          false, true, botonDestino(destino));
         paintQuick(sugerenciasChispa());
         w.Sound.select();
         return;
       }
 
       var fb = w.Mentor.reply(text);
-      pushBot(fb.text);
+      pushBot(fb.text, false, true, botonDestino(destino));
       paintQuick(sugerenciasChispa());
       w.Sound.select();
     }, 380);
@@ -409,18 +571,54 @@
     return sugerenciasChispa();
   }
 
-  /** Cuando Chispa pide un número, el teclado debe abrirse listo para eso. */
-  function enfocarEntrada(pregunta) {
+  /** Cuando Chispa pide un dato, el teclado debe abrirse listo para eso:
+      `pregunta` es la que devolvió Chispa.responder(), o nada si no espera
+      ningún dato, y entonces la caja vuelve a ser la de siempre.
+
+      Se llama en la parte síncrona de la respuesta (ver chispa), al cancelar
+      y al empezar una práctica: siempre dentro del toque de enviar. */
+  function prepararEntrada(pregunta) {
     var input = UI.qs('.chat-input');
     if (!input) return;
-    input.setAttribute('inputmode', pregunta.tipo === 'num' ? 'decimal' : 'text');
-    input.placeholder = pregunta.ph ? 'Por ejemplo: ' + pregunta.ph : 'Escribe tu respuesta…';
+    var eraNumero = input.getAttribute('inputmode') === 'decimal';
+    var esNumero = !!pregunta && pregunta.tipo === 'num';
+
+    if (pregunta) input.setAttribute('inputmode', esNumero ? 'decimal' : 'text');
+    else input.removeAttribute('inputmode');
+    input.placeholder = !pregunta ? PH_ENTRADA
+      : (pregunta.ph ? 'Por ejemplo: ' + pregunta.ph : 'Escribe tu respuesta…');
+
+    /* Con la caja enfocada, el iPhone no cambia de teclado hasta que se vuelve
+       a enfocar: tocar «enviar» no le quita el foco, así que el teclado de
+       antes se quedaría puesto. Se suelta y se retoma en el acto porque esto
+       siempre corre dentro del toque de enviar (handle → chispa, la práctica o
+       el cancelar), que es cuando el sistema deja volver a abrir el teclado;
+       desde un setTimeout ya no lo deja. Solo cuando el teclado cambia de
+       verdad: sin `inputmode` y con 'text' es el mismo, y soltarlo para nada
+       lo haría parpadear. */
+    if (eraNumero !== esNumero && d.activeElement === input) {
+      try { input.blur(); input.focus({ preventScroll: true }); } catch (e) {}
+    }
+  }
+
+  /** Y con la pregunta ya en pantalla, el cursor va a la caja. El teclado ya
+      lo eligió prepararEntrada(); aquí solo se enfoca. */
+  function enfocarEntrada() {
+    var input = UI.qs('.chat-input');
+    if (!input) return;
     try { input.focus({ preventScroll: true }); } catch (e) {}
   }
 
-  function localFallback(text, aviso) {
+  /** Y cuando el cálculo termina o se cancela, la caja vuelve a ser la de
+      siempre. Antes nada la regresaba: se quedaba con el teclado de números y
+      con «Por ejemplo: 60» para el resto de la conversación. En el iPhone ese
+      teclado no tiene letras, así que la siguiente duda ya no se podía
+      escribir. Sin `inputmode`, como la deja dock() al pintarla. */
+  function soltarEntrada() { prepararEntrada(null); }
+
+  function localFallback(text, aviso, destino) {
     var r = w.Mentor.reply(text);
-    pushBot(r.text);
+    pushBot(r.text, false, true, botonDestino(destino));
     if (r.follow && r.follow.length) paintQuick(r.follow.concat(KB.QUICK.slice(0, 3)));
     else paintQuick(KB.QUICK.slice(0, 6));
     w.Sound.select();
@@ -429,16 +627,16 @@
 
   /** El modelo recibe los hechos que Chispa ya resolvió, no la pregunta suelta:
       el conocimiento aplicable va delante y con la orden de no inventar. */
-  function askAI(text, contexto) {
+  function askAI(text, contexto, destino) {
     var think = typing();
     w.AI.ask(contexto || text).then(function (answer) {
       think.remove();
-      pushBot(answer);
+      pushBot(answer, false, true, botonDestino(destino));
       paintQuick(sugerenciasChispa());
       w.Sound.select();
     }).catch(function (err) {
       think.remove();
-      localFallback(text, (err && err.message) || 'La IA no respondió.');
+      localFallback(text, (err && err.message) || 'La IA no respondió.', destino);
     });
   }
 
@@ -447,6 +645,8 @@
   function startPractice(key) {
     var p = KB.PRACTICE[key];
     if (!p) return;
+    // En la práctica se contesta con palabras, aunque viniera de un cálculo a medias.
+    soltarEntrada();
     practice = { key: key, turn: 0, score: 0, total: p.turns.length };
     var think = typing();
     setTimeout(function () {

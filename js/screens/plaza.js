@@ -165,6 +165,14 @@
         href: 'privacidad.html', target: '_blank', rel: 'noopener',
         text: 'Ver el aviso de privacidad'
       }),
+      /* La edad, dicha en voz alta. `edadOk` viaja como true en las tres
+         puertas —este correo, el código y el enlace— y hasta ahora no se
+         enseñaba en ningún sitio: una casilla que se marca sola no es la
+         declaración de nadie. Esto no cambia lo que se manda; cambia que se
+         ve. Va justo encima del botón porque pulsarlo es lo que la hace, y la
+         dice Chispa porque es ella quien abre la puerta. */
+      el('p', { class: 'pz-nota',
+        text: 'La Plaza es para mayores de 18 años. Al entrar me confirmas que los tienes.' }),
       UI.btn('Mándame el código', { variant: 'brand', size: 'lg', onClick: function () {
         var correo = (input.value || '').trim();
         if (correo.indexOf('@') < 1 || correo.indexOf('.') < 0 || correo.length < 6) {
@@ -735,8 +743,16 @@
     var llegaron = P2.recibidos();
     if (llegaron.length) cont.appendChild(bloqueRecibidos(llegaron));
 
-    var abiertas = P2.charlas();
-    if (abiertas.length) cont.appendChild(bloqueCharlas(abiertas));
+    /* Las que escondió no se pintan, pero no desaparecen: siguen contando
+       para no recomendarle a nadie con quien ya habla —eso lo hace `fuera`,
+       arriba, con la lista entera— y siguen a un toque, abajo de las demás.
+       Esconder algo sin camino de vuelta sería perderlo en este teléfono. */
+    var abiertas = [], escondidas = [];
+    var ocultas = w.PlazaNube.ocultas();
+    P2.charlas().forEach(function (c) {
+      (Object.prototype.hasOwnProperty.call(ocultas, c.id) ? escondidas : abiertas).push(c);
+    });
+    if (abiertas.length || escondidas.length) cont.appendChild(bloqueCharlas(abiertas, escondidas));
 
     cont.appendChild(cabecera(recs, hayGente));
 
@@ -923,7 +939,11 @@
             UI.btn('Sí, hablemos', { variant: 'brand', size: 'sm',
               onClick: function () { contestar(r, true); } }),
             UI.btn('Ahora no', { variant: 'flat',
-              onClick: function () { contestar(r, false); } })
+              onClick: function () { contestar(r, false); } }),
+            /* «Ahora no» y «Bloquear» no son lo mismo, y aquí tienen que estar
+               los dos. Quien se acercó con algo que incomoda no debería
+               obligarte a aceptar hablar con él para poder pararlo. */
+            botonMas(r)
           ])
         ])
       ]);
@@ -979,9 +999,11 @@
 
   /* ------------------------- Las conversaciones abiertas ------------------- */
 
-  function bloqueCharlas(lista) {
+  function bloqueCharlas(lista, escondidas) {
     var caja = el('div', { class: 'col', style: { gap: '8px' } });
-    caja.appendChild(el('h2', { class: 'sep', text: UI.count(lista.length, 'conversación', 'conversaciones') }));
+    if (lista.length) {
+      caja.appendChild(el('h2', { class: 'sep', text: UI.count(lista.length, 'conversación', 'conversaciones') }));
+    }
 
     lista.forEach(function (c) {
       caja.appendChild(el('button', {
@@ -1002,7 +1024,58 @@
       ]));
     });
 
+    /* Las escondidas, en una línea discreta y al final. No es un rincón
+       secreto: es el camino de vuelta, y se dice cuántas hay para que nadie
+       crea que se borraron. Va suelta sobre el escenario, sin tarjeta debajo,
+       y por eso lleva fondo propio: ver css/plaza.css, en «Más opciones». */
+    if (escondidas && escondidas.length) {
+      caja.appendChild(el('button', { class: 'pz-mas pz-mas--suelta', type: 'button',
+        onclick: function () { w.Sound.tap(); verOcultas(escondidas); } }, [
+        el('span', { text: 'Ver ' + UI.count(escondidas.length, 'conversación oculta', 'conversaciones ocultas') })
+      ]));
+    }
+
     return caja;
+  }
+
+  function verOcultas(lista) {
+    /* Un cambio por hoja. La hoja tarda un momento en irse y mientras tanto
+       sigue recibiendo toques: sin esto, un doble toque la enseñaría con el
+       primero y con el segundo diría que no pudo, porque para entonces ya no
+       estaría escondida. */
+    var hecho = false;
+    var filas = el('div', { class: 'col', style: { gap: '8px' } });
+    lista.forEach(function (c) {
+      filas.appendChild(el('button', { class: 'card card--tight pz-intencion', type: 'button',
+        onclick: function () {
+          if (hecho) return;
+          hecho = true;
+          /* Lo que se dice sale de lo que contesta mostrar(), que solo dice
+             que sí si de verdad lo cambió. Sin sesión o sin almacenamiento no
+             cambia nada, y decir «ya está» sería justo lo que no pasó. */
+          var bien = w.PlazaNube.mostrar(c.id);
+          UI.closeSheet();
+          if (!bien) {
+            UI.toast('No pude cambiarlo en este teléfono', 'red', '📂');
+            return;
+          }
+          UI.toast('Ya está otra vez en tu lista', 'green', '💬');
+          UI.Router.refresh();
+        } }, [
+        el('span', { class: 'pz-intencion__ico', 'aria-hidden': 'true', text: '💬' }),
+        el('span', { class: 'grow pz-opcion' }, [
+          el('span', { class: 'pz-opcion__t', text: c.negocio || c.producto || 'Alguien de la Plaza' }),
+          el('span', { class: 'pz-opcion__p', text: 'Toca para volver a enseñarla' })
+        ])
+      ]));
+    });
+
+    UI.sheet([
+      el('h2', { class: 'h3', text: 'Conversaciones ocultas' }),
+      el('p', { class: 'pz-nota', text: 'Solo las escondí en este teléfono.' }),
+      filas,
+      UI.btn('Cerrar', { variant: 'ghost', onClick: UI.closeSheet })
+    ]);
   }
 
   /* ------------------------- La conversación -------------------------
@@ -1039,9 +1112,16 @@
       return root;
     }
 
-    root.appendChild(el('div', { class: 'row', style: { gap: '12px' } }, [
+    /* «Más opciones» va en la cabecera y no al final del hilo, que es donde
+       estaba «Denunciar o bloquear». Al final quedaba debajo de todos los
+       mensajes, justo lo que uno no quiere tener que volver a leer para
+       poder pararlo. Arriba se ve siempre, también mientras carga o si la
+       conversación ya está cerrada: denunciar u ocultar sigue teniendo
+       sentido entonces. */
+    root.appendChild(el('div', { class: 'row pz-cabecera', style: { gap: '12px' } }, [
       UI.backBtn(function () { UI.Router.go('plaza', {}, 'back'); }),
-      el('h1', { class: 'h3', text: c.otro.negocio || c.otro.producto || 'Conversación' })
+      el('h1', { class: 'h3 pz-cabecera__t', text: c.otro.negocio || c.otro.producto || 'Conversación' }),
+      c.otro.id ? botonMas(c.otro, c.id) : null
     ]));
 
     if (c.cargando) {
@@ -1091,10 +1171,94 @@
       });
     } }));
 
-    root.appendChild(UI.btn('Denunciar o bloquear', { variant: 'flat',
-      onClick: function () { denunciarA(c.otro); } }));
-
     return root;
+  }
+
+  /* ------------------------- Más opciones -------------------------
+
+     Bloquear y denunciar vivían juntos en un solo botón, y solo dentro de
+     una conversación ya aceptada. Eso dejaba fuera justo los dos sitios
+     donde alguien que incomoda aparece primero: su puesto entre las
+     recomendaciones y su acercamiento esperando respuesta. Ahora están en
+     los tres, detrás del mismo botón y con la misma hoja.
+
+     Y ya no van juntos. Tocar un motivo bloqueaba y denunciaba a la vez, sin
+     preguntar: un toque de más y estaba hecho. Ahora cada cosa es una opción
+     con su nombre, dice debajo qué pasa después, y antes de mandar nada se
+     pregunta. Lo que hace el servidor no cambia: denunciar sigue bloqueando,
+     y la confirmación lo dice. */
+
+  function botonMas(otro, charla) {
+    var nombre = P().titulo(otro);
+    return el('button', {
+      class: 'pz-mas', type: 'button',
+      /* El nombre del negocio va en lo que oye el lector de pantalla y no en
+         lo que se ve: con tres tarjetas en fila, tres «Más opciones» iguales
+         no dicen de quién es cada una. Empieza por lo que se lee, para que
+         quien maneja el teléfono con la voz lo encuentre diciéndolo. */
+      'aria-label': nombre ? 'Más opciones sobre ' + nombre : null,
+      onclick: function () { w.Sound.tap(); masOpciones(otro, charla); }
+    }, [
+      el('span', { class: 'pz-mas__ico', 'aria-hidden': 'true', text: '⋯' }),
+      el('span', { text: 'Más opciones' })
+    ]);
+  }
+
+  function opcion(icono, titulo, linea, alTocar) {
+    return el('button', { class: 'card card--tight pz-intencion', type: 'button',
+      onclick: function () { w.Sound.tap(); UI.closeSheet(); alTocar(); } }, [
+      el('span', { class: 'pz-intencion__ico', 'aria-hidden': 'true', text: icono }),
+      el('span', { class: 'grow pz-opcion' }, [
+        el('span', { class: 'pz-opcion__t', text: titulo }),
+        el('span', { class: 'pz-opcion__p', text: linea })
+      ]),
+      el('span', { 'aria-hidden': 'true', style: { flex: 'none', color: 'var(--ink-3)' }, text: '›' })
+    ]);
+  }
+
+  /**
+   * La hoja. `charla` es el id de la conversación cuando se abre desde
+   * dentro de una, y es lo único que añade la tercera opción: ocultar solo
+   * tiene sentido para algo que está en tu lista.
+   */
+  function masOpciones(otro, charla) {
+    var quien = P().titulo(otro) || 'esta persona';
+    UI.sheet([
+      el('h2', { class: 'h3', text: 'Más opciones' }),
+      el('div', { class: 'col', style: { gap: '8px' } }, [
+        opcion('🚫', 'Bloquear a ' + quien, 'Ya no verás su puesto ni podrá escribirte.',
+          function () { bloquearA(otro); }),
+        opcion('🚩', 'Denunciar este puesto', 'Me dices qué pasó y lo revisamos.',
+          function () { denunciarA(otro); }),
+        charla ? opcion('📂', 'Ocultar esta conversación', 'Solo en tu teléfono.',
+          function () { ocultarCharla(charla); }) : null
+      ]),
+      /* Con su nombre, y no solo el toque fuera de la hoja: quien abrió esto
+         por error tiene que ver por dónde se sale. */
+      UI.btn('Cerrar', { variant: 'ghost', onClick: UI.closeSheet })
+    ]);
+  }
+
+  function bloquearA(otro) {
+    var quien = P().titulo(otro) || 'esta persona';
+    /* Lo que promete es lo que hace el Worker, que lo cuenta
+       js/core/plaza-nube.js junto a `bloquear`: ni ves su puesto, ni te
+       escribe, ni ve el tuyo. Eso último se dice aunque nadie lo pregunte,
+       porque es lo que nadie espera. Y que no tiene vuelta atrás se dice antes
+       de pulsar y no después: en la app no hay forma de quitar un bloqueo, y
+       en el Worker solo desaparece si se borra una de las dos cuentas. */
+    UI.confirm({
+      title: '¿Bloqueo a ' + quien + '?',
+      text: 'Ya no verás su puesto ni podrá escribirte. Tampoco verá el tuyo. Desde aquí no se puede deshacer.',
+      ok: 'Sí, bloquéalo', cancel: 'Mejor no', danger: true, mood: 'think'
+    }).then(function (si) {
+      if (!si) return;
+      w.PlazaNube.bloquear(otro.id).then(function (r) {
+        if (!r || !r.ok) { UI.toast(w.PlazaNube.excusa(r), 'red', '🕯️'); return; }
+        UI.toast('Listo, lo bloqueé', 'blue', '🔒');
+        yaNoEsta(otro.id);
+      });
+    });
   }
 
   var MOTIVOS_DENUNCIA = [
@@ -1105,40 +1269,169 @@
     { id: 'otro',         label: 'Otra cosa' }
   ];
 
+  /* Denunciar, en dos pasos y una pregunta. Primero qué pasó —la misma lista
+     de siempre, que es la que entiende el Worker—, después una nota si
+     quiere, y antes de mandar, la confirmación que dice lo que va a pasar.
+     Tocar un motivo ya no manda nada: solo elige. */
   function denunciarA(otro) {
     var lista = el('div', { class: 'col', style: { gap: '8px' } });
     MOTIVOS_DENUNCIA.forEach(function (m) {
       lista.appendChild(el('button', { class: 'card card--tight pz-intencion', type: 'button',
         onclick: function () {
+          w.Sound.tap();
           UI.closeSheet();
-          w.PlazaNube.denunciar(otro.id, m.id, '').then(function (r) {
-            if (!r || !r.ok) { UI.toast(w.PlazaNube.excusa(r), 'red', '🕯️'); return; }
-            P().olvidarVecinos();
-            charlaActual = null;
-            /* Se dice lo que pasa de verdad y no «gracias por tu reporte»:
-               el bloqueo es inmediato y lo demás lo mira una persona, que
-               tarda. */
-            UI.toast('Bloqueado. Lo voy a revisar', 'blue', '🔒');
-            UI.Router.go('plaza', {}, 'back');
-          });
+          contarDenuncia(otro, m);
         } }, [
-        el('span', { class: 'grow', style: { minWidth: '0', fontWeight: '900' }, text: m.label })
+        el('span', { class: 'grow', style: { minWidth: '0', fontWeight: '900' }, text: m.label }),
+        el('span', { 'aria-hidden': 'true', style: { flex: 'none', color: 'var(--ink-3)' }, text: '›' })
       ]));
     });
 
     UI.sheet([
       el('h2', { class: 'h3', text: '¿Qué pasó?' }),
-      el('div', { class: 'small', text: 'Dejo de enseñarte su puesto ahora mismo, y lo reviso.' }),
+      el('p', { class: 'pz-nota', text: 'Elige lo que más se parezca. Antes de mandar nada, te pregunto.' }),
       lista,
       UI.btn('Mejor no', { variant: 'flat', onClick: UI.closeSheet })
     ]);
+  }
+
+  function contarDenuncia(otro, motivo) {
+    var nota = el('textarea', { class: 'textarea', rows: '4', maxlength: '500',
+      'aria-label': 'Lo que me quieras contar. Es opcional',
+      placeholder: 'Si quieres, cuéntame qué pasó' });
+
+    /* El Worker guarda vacía la nota que lleva un contacto, y no lo dice. Se
+       revisa aquí con el mismo filtro para que no se pierda en silencio: lo
+       que escribe alguien que lo está pasando mal no puede desaparecer sin
+       que se entere. */
+    var aviso = el('p', { class: 'pz-nota pz-nota--mal', style: { display: 'none' },
+      text: 'Con teléfonos, correos, enlaces, arrobas o WhatsApp, la nota no me llega. Quítalos y la mando.' });
+
+    var mandando = false;
+    var hoja = UI.sheet([
+      el('h2', { class: 'h3', text: motivo.label }),
+      el('p', { class: 'pz-nota', text: 'Si quieres, cuéntame algo más. Es opcional, y sin datos de contacto.' }),
+      nota,
+      aviso,
+      UI.btn('Mandar la denuncia', { variant: 'brand', onClick: function () {
+        if (mandando) return;
+        var t = (nota.value || '').trim();
+        if (t && P().tieneContacto(t)) {
+          aviso.style.display = '';
+          w.Sound.wrong();
+          // Como en editar(): el aviso de dentro puede quedar bajo el teclado.
+          UI.toast('Quita el contacto de la nota', 'red', '🔒');
+          return;
+        }
+        aviso.style.display = 'none';
+        nota.blur();   // que el teclado no tape la pregunta
+
+        UI.confirm({
+          title: '¿Mando la denuncia?',
+          text: 'Lo revisamos, aunque tarda un poco. Y desde ya lo bloqueo: no verás su puesto ni podrá escribirte. Eso no se puede deshacer.',
+          ok: 'Sí, mándala', cancel: 'Mejor no', danger: true, mood: 'think'
+        }).then(function (si) {
+          if (!si) return;
+          /* La hoja se queda abierta hasta que el servidor dice que sí. En el
+             metro la red se va, y si se cerrara antes, un fallo se llevaría
+             con ella lo que escribió. */
+          mandando = true;
+          UI.toast('Mandando…', 'blue', '🔒');
+          w.PlazaNube.denunciar(otro.id, motivo.id, t).then(function (r) {
+            mandando = false;
+            if (!r || !r.ok) { UI.toast(w.PlazaNube.excusa(r), 'red', '🕯️'); return; }
+            // Solo si sigue siendo esta: pudo cerrarla y abrir otra mientras.
+            if (hoja.box.isConnected) UI.closeSheet();
+            /* Se dice lo que pasa de verdad y no «gracias por tu reporte»:
+               el bloqueo es inmediato y lo demás lo mira una persona, que
+               tarda. */
+            UI.toast('Lo bloqueé. Lo vamos a revisar', 'blue', '🔒');
+            yaNoEsta(otro.id);
+          });
+        });
+      } }),
+      UI.btn('Mejor no', { variant: 'flat', onClick: UI.closeSheet })
+    ]);
+  }
+
+  function ocultarCharla(id) {
+    /* Lo que no hace se dice tan claro como lo que hace. Ocultar no avisa a
+       nadie ni corta nada: si se dejara creer que la otra persona ya no
+       puede escribir, esa promesa se rompería en cuanto escribiera. */
+    UI.confirm({
+      title: '¿Oculto esta conversación?',
+      text: 'La quito de tu lista solo en este teléfono, y la puedes volver a enseñar desde la Plaza. Puede seguir escribiéndote; si no quieres que lo haga, mejor bloquéalo.',
+      ok: 'Sí, ocúltala', cancel: 'Mejor no', mood: 'think'
+    }).then(function (si) {
+      if (!si) return;
+      if (!w.PlazaNube.ocultar(id)) {
+        UI.toast('No pude guardarlo en este teléfono', 'red', '📂');
+        return;
+      }
+      charlaActual = null;
+      UI.toast('Listo, la oculté', 'blue', '📂');
+      UI.Router.go('plaza', {}, 'back');
+    });
+  }
+
+  /* Lo que pasa en la pantalla después de bloquear o denunciar, que para lo
+     que se ve son lo mismo: ese puesto deja de existir para ti.
+
+     Se quita de lo que ya está en memoria y no se vuelve a preguntar. La
+     próxima respuesta del servidor ya no lo traería, y preguntar otra vez
+     era repintar la Plaza entera con «Estoy mirando quién hay…» para quitar
+     una sola tarjeta — que es lo que hacía antes denunciar.
+
+     Las conversaciones con esa persona se quedan, pero sin su negocio: es
+     lo mismo que devolvería el Worker. Su consulta cruza la vitrina del otro
+     con los bloqueos, así que de una conversación bloqueada vuelven el id,
+     cuándo se abrió, el motivo y con quién, y nada de su puesto. Antes esto
+     lo limpiaba olvidarVecinos() de golpe; sin esa llamada, la lista seguía
+     enseñando el nombre de quien acabas de bloquear.
+
+     Solo se toca lo que ya se había traído. Si todavía no se había
+     preguntado —acaba de aceptar una conversación, por ejemplo—, guardar una
+     lista vacía le haría creer a la pantalla que ya miró y que no hay nadie. */
+  function yaNoEsta(id) {
+    var P2 = P();
+    function sigue(x) { return x && x.id !== id; }
+    if (P2.preguntado()) P2.guardarVecinos(P2.vecinos().filter(sigue));
+    if (P2.preguntadoRecibidos()) P2.guardarRecibidos(P2.recibidos().filter(sigue));
+
+    var tocadas = false;
+    var charlas = P2.charlas().map(function (c) {
+      if (!c || c.otro_id !== id) return c;
+      tocadas = true;
+      return { id: c.id, abierta: c.abierta, motivo: c.motivo, otro_id: c.otro_id };
+    });
+    if (tocadas) P2.guardarCharlas(charlas);
+
+    /* De la conversación abierta se sale solo si es la suya. La respuesta
+       tarda, y mientras tanto pudo volver y abrir otra: sacarle de esa sería
+       cerrarle algo que no tiene nada que ver.
+
+       La suya se olvida aunque ya no se esté viendo. Sigue en el historial, y
+       un «atrás» —el de la vitrina, con el puesto cerrado— la volvería a
+       pintar con los mensajes de antes del bloqueo. */
+    var esLaSuya = !!(charlaActual && charlaActual.otro && charlaActual.otro.id === id);
+    if (esLaSuya) charlaActual = null;
+
+    if (UI.Router.current === 'plaza-chat') {
+      if (esLaSuya) UI.Router.go('plaza', {}, 'back');
+    } else if (UI.Router.current === 'plaza') {
+      UI.Router.refresh();
+    }
   }
 
   /* ------------------------- La tarjeta -------------------------
 
      Cinco cosas y ni una más: toldo, nombre, qué hace, por qué te lo enseño
      y un botón. El porqué va DENTRO de la tarjeta y no debajo, porque es
-     parte de la recomendación, no un pie de página. */
+     parte de la recomendación, no un pie de página.
+
+     «Más opciones», debajo del botón, no cuenta como sexta: no es algo que
+     hacer con ese puesto, es la salida para cuando incomoda. Por eso va en
+     voz baja, sin fondo, y nunca compite con «Veo valor». */
 
   function tarjeta(rec, mia) {
     var P2 = P();
@@ -1192,7 +1485,13 @@
         el('span', { class: 'puesto__sector', text: P2.rotulo(v) })
       ]),
       el('div', { class: 'puesto__cuerpo' }, cuerpo),
-      el('div', { class: 'puesto__pie' }, [pie])
+      /* Va en todas las tarjetas ajenas —también en las de los saludos que
+         esperan respuesta—, porque poder bloquear a alguien no debería
+         depender de en qué lista te caiga. */
+      el('div', { class: 'puesto__pie', style: { display: 'flex', flexDirection: 'column', gap: '8px' } }, [
+        pie,
+        botonMas(v)
+      ])
     ]);
 
     var hueco = el('div', { class: 'pz-hueco' }, [caja]);

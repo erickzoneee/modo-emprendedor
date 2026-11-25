@@ -190,7 +190,7 @@ En TestFlight las compras son de prueba y no cobran nada.
 - [ ] Borrar la app, instalarla otra vez y tocar «Ya lo tenía: recuperarlo».
 - [ ] La Plaza: entrar con el código que llega por correo.
 - [ ] Perfil › Ajustes › Tu cuenta › Borrar mi cuenta: avisa que Impulso lo cobra Apple.
-- [ ] Respaldo: Perfil › Respaldo › la hoja de compartir › Guardar en Archivos.
+- [ ] Respaldo: Perfil › Ajustes › Tus datos › Descargar .json › la hoja de compartir › Guardar en Archivos.
 
 Si algo falla, dime qué pantalla y qué pasó.
 
@@ -295,6 +295,8 @@ momento y no se guarda; de Impulso solo se guarda cuántas preguntas van.
 
 Cambia el correo y el código por los que pusiste en el paso 1.
 
+Estas notas son para la 1.0.1 en adelante. La 1.0, mandada a revisión el 27 de octubre de 2026, todavía tenía los ajustes al final del Perfil, sin «Más opciones» en La Plaza. Cada vez que una versión cambie un camino, se reescriben aquí antes de mandarla.
+
 ```
 Emprendo is a free business-learning app in Spanish. All lessons, challenges, the simulator and the mentor ("Chispa") work without an account and offline. On first launch, tap "Registrar mi idea" and answer four short questions.
 
@@ -303,11 +305,11 @@ Email: REVISION_EMAIL_HERE
 Code: REVISION_CODE_HERE
 (No email is sent to this address; its code is fixed for review.)
 
-ACCOUNT DELETION: Perfil tab > Ajustes > "Tu cuenta" > "Borrar mi cuenta".
+ACCOUNT DELETION: Perfil tab > "Ajustes" (first row, at the top) > "Tu cuenta" > "Borrar mi cuenta". The "Tu cuenta" group is always the first one in Ajustes; "Borrar mi cuenta" appears there once signed in.
 
-USER-GENERATED CONTENT: in La Plaza every stall can be reported ("Denunciar") and its owner blocked ("Bloquear"). Only text approved by its owner is published; contact details cannot be published, and free text between two people is only delivered after both accept.
+USER-GENERATED CONTENT: La Plaza is for adults 18+, and this is stated before signing in. Every stall, every incoming approach and every conversation has a "⋯ Más opciones" button with two separate actions: "Denunciar este puesto" (report, with a reason and a confirmation) and "Bloquear a …" (block). Only text approved by its owner is published; contact details cannot be published, and free text between two people is only delivered after both accept.
 
-IN-APP PURCHASE: "Emprendo Impulso", monthly auto-renewable subscription (life.emprendo.app.impulso.mensual). Perfil tab > "Emprendo Impulso". No account is required to buy. "Ya lo tenía: recuperarlo" restores purchases; "Gestionar o cancelar" opens Apple's subscription management.
+IN-APP PURCHASE: "Emprendo Impulso", monthly auto-renewable subscription (life.emprendo.app.impulso.mensual). Perfil tab > "Ajustes" > "Suscripción" > "Emprendo Impulso". No account is required to buy. "Ya lo tenía: recuperarlo" restores purchases; "Gestionar o cancelar" opens Apple's subscription management.
 
 MICROPHONE / SPEECH RECOGNITION: optional, to dictate answers to Chispa instead of typing.
 

@@ -303,7 +303,10 @@
 
   function loQueDiceApple() {
     return el('div', { class: 'imp-apple' }, [
-      el('div', { text: 'Lo cobra Apple, a tu cuenta de siempre. Se renueva solo cada mes hasta que lo canceles, y lo cancelas desde Ajustes cuando quieras.' }),
+      /* «De tu iPhone» porque la app ya tiene su propia pantalla de Ajustes,
+         y no es esa: lo que cobra Apple se cancela en las suscripciones del
+         teléfono (a las que también lleva «Gestionar o cancelar»). */
+      el('div', { text: 'Lo cobra Apple, a tu cuenta de siempre. Se renueva solo cada mes hasta que lo canceles, y lo cancelas desde los Ajustes de tu iPhone cuando quieras.' }),
       el('div', { class: 'imp-apple__links' }, [
         el('button', { type: 'button', text: 'Ya lo tenía: recuperarlo', onclick: recuperar }),
         el('a', { href: TERMINOS_APPLE, target: '_blank', rel: 'noopener', text: 'Términos de uso' }),

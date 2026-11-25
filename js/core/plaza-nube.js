@@ -145,6 +145,9 @@
     var s = w.Plaza && w.Plaza.sesion ? w.Plaza.sesion() : '';
     if (s) pide('salir', {}, true);
     w.Plaza.salir();
+    /* Lo que escondió también se va: salir es dejar el teléfono limpio de lo
+       que tiene que ver con otras personas, igual que hace Plaza.salir(). */
+    olvidarOcultas();
     /* Y el pase de Impulso con ella. Sin cuenta no hay a quién pertenezca, y
        en un teléfono prestado dejarlo puesto sería regalarle Impulso al
        siguiente. Vuelve solo al entrar otra vez con el correo. */
@@ -210,11 +213,109 @@
     return pide('mensajes', d);
   }
 
+  /* Denunciar y bloquear, tal como los entiende el Worker. Las pantallas
+     prometen cosas por estas dos llamadas, así que lo que hacen de verdad
+     tiene que estar escrito donde se llaman:
+
+     · `bloquear` solo necesita a quién. Desde ese momento ninguno de los dos
+       ve el puesto del otro, ninguno puede escribir en la conversación que
+       tuvieran, y lo que estuviera pendiente entre ellos se retira.
+     · `denunciar` hace exactamente eso mismo y además deja la denuncia para
+       que la mire una persona. El motivo es uno de una lista cerrada. La
+       nota es opcional, hasta 500 letras, y si lleva un teléfono o un correo
+       el Worker la guarda vacía SIN avisar: por eso la pantalla lo revisa
+       antes de mandarla, para que no se pierda en silencio. */
   function denunciar(sobre, motivo, nota) {
     return pide('denunciar', { sobre: sobre, motivo: motivo, nota: nota || '' });
   }
 
   function bloquear(sobre) { return pide('bloquear', { sobre: sobre }); }
+
+  /* ==================================================================
+     LAS CONVERSACIONES QUE ESCONDIÓ
+
+     «Ocultar» es solo de este teléfono, y la pantalla lo dice así. En el
+     Worker no existe y no hace falta que exista: la conversación sigue ahí,
+     la otra persona puede seguir escribiendo, y lo único que cambia es que
+     aquí no se pinta en la lista. Quien quiere que no le escriban más tiene
+     «Bloquear», que eso sí lo para.
+
+     Vive en una clave hermana de la de la Plaza y no dentro de ella, y la
+     razón es concreta: js/core/plaza.js guarda su objeto entero desde
+     memoria cada vez que escribe, así que un campo metido desde fuera
+     desaparecería en su siguiente guardado —el próximo «veo valor», por
+     ejemplo— y la conversación escondida volvería a salir sin que nadie la
+     tocara. Una clave aparte no la pisa nadie. Sigue fuera de Store por lo
+     mismo que la otra: el respaldo viaja por WhatsApp, y esto son
+     identificadores de conversaciones con otras personas.
+
+     Va atada a la cuenta. Si en este teléfono entra otra persona, lo que
+     escondió la anterior no le aplica. Al salir de verdad, o al borrar la
+     cuenta, se borra. Si solo caducó la sesión se queda: quien vuelve a
+     entrar con el mismo correo es la misma cuenta, y lo que escondió sigue
+     escondido.
+
+     Nunca lanza, igual que todo lo de aquí: sin almacenamiento —modo
+     privado, file://— la conversación simplemente se vuelve a ver, que es
+     lo menos malo que puede pasar.
+     ================================================================== */
+
+  /* La clave sale de js/data/brand.js, como todas: es una dirección y no un
+     nombre, y la migración del cambio de marca tiene que encontrarla en esa
+     lista. La de aquí es solo la de reserva por si brand.js no cargó, igual
+     que la de la Plaza en js/core/plaza.js. */
+  function claveOcultas() {
+    return (w.BRAND && w.BRAND.claves && w.BRAND.claves.plazaOcultas) || 'modo-emprendedor:plaza:ocultas';
+  }
+
+  function quienSoy() { return (w.Plaza && w.Plaza.idNube) ? w.Plaza.idNube() : ''; }
+
+  /** { idConversacion: cuándo se escondió }, solo las de la cuenta de ahora. */
+  function ocultas() {
+    try {
+      var p = JSON.parse(w.localStorage.getItem(claveOcultas()) || 'null');
+      if (p && typeof p === 'object' && p.id === quienSoy() &&
+          p.charlas && typeof p.charlas === 'object' && !Array.isArray(p.charlas)) {
+        return p.charlas;
+      }
+    } catch (e) { /* ilegible o sin permiso: como si no hubiera ninguna */ }
+    return {};
+  }
+
+  function guardarOcultas(charlas) {
+    try {
+      w.localStorage.setItem(claveOcultas(),
+        JSON.stringify({ v: 1, id: quienSoy(), charlas: charlas }));
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* Las dos escrituras piden cuenta, y sin ella devuelven false sin tocar
+     nada. Si la sesión caducó, quienSoy() viene vacío y ocultas() devuelve
+     {}, porque lo guardado es de la cuenta de antes: escribir encima lo
+     dejaría a nombre de nadie, y lo que escondió volvería a salir al entrar
+     otra vez con su correo, que es justo lo que arriba se promete que no
+     pasa. Con el false, la pantalla dice que no pudo en vez de que ya está. */
+  function ocultar(conversacion) {
+    var id = String(conversacion || '');
+    if (!id || !quienSoy()) return false;
+    var o = ocultas();
+    o[id] = Date.now();
+    return guardarOcultas(o);
+  }
+
+  function mostrar(conversacion) {
+    var id = String(conversacion || '');
+    if (!id || !quienSoy()) return false;
+    var o = ocultas();
+    if (!Object.prototype.hasOwnProperty.call(o, id)) return false;
+    delete o[id];
+    return guardarOcultas(o);
+  }
+
+  function olvidarOcultas() {
+    try { w.localStorage.removeItem(claveOcultas()); } catch (e) { /* da igual */ }
+  }
 
   /**
    * Borra la cuenta. De verdad y en cascada: aquí no hay estado «borrada»,
@@ -243,6 +344,7 @@
       return pide('borrarme', {}).then(function (r) {
         if (r && r.ok) {
           w.Plaza.salir();
+          olvidarOcultas();
           /* Si seguía pagando con Apple, lo sigue teniendo: es su Apple ID el
              que paga, no la cuenta que se acaba de borrar. */
           if (w.Impulso) { w.Impulso.olvidar(); w.Impulso.refrescar(true); }
@@ -303,6 +405,9 @@
     mensajes: mensajes,
     denunciar: denunciar,
     bloquear: bloquear,
+    ocultas: ocultas,
+    ocultar: ocultar,
+    mostrar: mostrar,
     borrarme: borrarme,
     excusa: excusa,
     EXCUSAS: EXCUSAS

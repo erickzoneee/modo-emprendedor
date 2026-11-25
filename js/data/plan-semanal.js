@@ -327,7 +327,9 @@
           : 'Hace ' + c.diasSinRespaldo + ' días de la última. Un teléfono perdido se lleva todo.';
       },
       hecho: function (c) { return c.diasSinRespaldo != null && c.diasSinRespaldo < 7; },
-      ir: { pantalla: 'profile' }
+      // El respaldo vive en Ajustes › Tus datos. El Perfil ya no lo tiene, y
+      // mandar ahí era dejar a la persona buscando el botón.
+      ir: { pantalla: 'ajustes' }
     },
 
     /* ==================================================================
