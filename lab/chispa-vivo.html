@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chispa vivo · demostración</title>
+
+<!--
+  CHISPA VIVO — demostración provisional
+
+  El componente <chispa-vivo> (lab/js/chispa-vivo.js) con su API final y sus
+  seis estados, pintado por ahora con las 7 poses 3D. Cuando exista el
+  archivo de Rive, el mismo componente lo usa con el atributo riv="…".
+-->
+
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/animations.css">
+<link rel="stylesheet" href="../css/iconos.css">
+
+<style>
+  :root { --accion: #C8470A; --accion-sombra: #973506; --apoyo: #5E6F86; --ok: #15803D; --mal: #C62828; }
+  html[data-theme="dark"] { --accion: #E2560A; --apoyo: #9AAAC0; }
+  html, body { height: auto; overflow: visible; }
+  body { background: var(--bg-2); padding: 0 16px 90px; }
+
+  .cab { max-width: 900px; margin: 0 auto; padding: 34px 0 6px; text-align: center; }
+  .cab h1 { font-size: clamp(30px, 6vw, 42px); font-weight: 900; letter-spacing: -.8px; margin: 10px 0; }
+  .cab p { color: var(--ink-2); font-size: var(--fs-lg); font-weight: 700; line-height: 1.55; max-width: 700px; margin: 0 auto; }
+  .sello { display: inline-block; font-size: var(--fs-xs); font-weight: 900; letter-spacing: 1px; text-transform: uppercase; color: var(--accion); background: var(--brand-soft); padding: 6px 12px; border-radius: 99px; }
+
+  .sec { max-width: 1100px; margin: 48px auto 0; }
+  .sec__n { font-size: var(--fs-sm); font-weight: 900; color: var(--accion); letter-spacing: .6px; text-transform: uppercase; }
+  .sec h2 { font-size: clamp(24px, 4vw, 32px); font-weight: 900; letter-spacing: -.5px; margin: 6px 0 10px; }
+  .sec > p { color: var(--ink-2); font-size: var(--fs-md); font-weight: 700; line-height: 1.6; max-width: 820px; }
+  .sec h3 { font-size: var(--fs-xl); font-weight: 900; margin: 28px 0 10px; }
+
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 18px; align-items: start; margin-top: 16px; }
+  .carta { background: var(--card); border: 2px solid var(--line); border-radius: var(--r-lg); padding: 18px 20px; }
+  .carta h4 { font-size: var(--fs-lg); font-weight: 900; margin-bottom: 8px; }
+  .carta p, .carta li { font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); line-height: 1.6; }
+  .carta ul, .carta ol { padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+  .carta ul { list-style: disc; } .carta ol { list-style: decimal; }
+  .carta strong { color: var(--ink); }
+  .carta--bien { border-color: var(--green); background: var(--green-soft); }
+  .carta--falta { border-color: #E9A23B; background: var(--gold-soft); }
+
+  /* --- El escenario --- */
+  .escenario { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; margin-top: 16px; }
+  @media (max-width: 760px) { .escenario { grid-template-columns: 1fr; } }
+  .tablado { background: radial-gradient(120% 80% at 50% 0%, #FFF3E6, var(--card) 60%); border: 2px solid var(--line); border-radius: 26px;
+    display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 16px 18px; min-height: 420px; justify-content: center; }
+  html[data-theme="dark"] .tablado { background: radial-gradient(120% 80% at 50% 0%, #2A1A10, var(--card) 60%); }
+  .ahora { font-size: var(--fs-sm); font-weight: 900; color: var(--ink-2); }
+  .ahora b { color: var(--accion); }
+  .bitacora { width: 100%; max-width: 360px; font: 700 12px/1.6 ui-monospace, Menlo, Consolas, monospace; color: var(--apoyo); min-height: 60px; }
+  .mandos { display: flex; flex-direction: column; gap: 10px; }
+  .mando { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 12px 14px; }
+  .mando b { font-size: 16px; font-weight: 900; color: var(--ink); }
+  .mando small { grid-column: 1; font-size: 13px; font-weight: 600; color: var(--apoyo); line-height: 1.4; }
+  .mando .btn { grid-row: 1 / span 2; grid-column: 2; }
+  .n-btn { --btn-bg: var(--accion); --btn-sh: var(--accion-sombra); text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 900; min-height: 44px; padding: 10px 16px; border-radius: var(--r-md); }
+  .n-btn--sec { background: var(--card); color: var(--ink); box-shadow: 0 3px 0 var(--line), inset 0 0 0 2px var(--line); }
+  .n-btn.is-on { --btn-bg: var(--ok); --btn-sh: #0F5F2D; }
+  .interruptor { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 800; color: var(--ink); min-height: 44px; }
+  .interruptor input { width: 22px; height: 22px; accent-color: var(--accion); }
+
+  /* --- La lección de prueba --- */
+  .tel { width: 100%; max-width: 380px; margin: 0 auto; background: var(--bg); border-radius: 32px; box-shadow: var(--sh-3), 0 0 0 8px #10203A; overflow: hidden; }
+  .tel__top { display: flex; align-items: center; gap: 10px; padding: 14px 16px; background: var(--card); border-bottom: 2px solid var(--line-2); }
+  .tel__top .pbar { height: 12px; }
+  .tel__vidas { font-weight: 900; color: var(--mal); display: inline-flex; gap: 4px; align-items: center; min-height: 44px; }
+  .tel__cuerpo { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .tel__fila { display: flex; gap: 10px; align-items: flex-end; }
+  .tel__fila chispa-vivo { width: 104px; }
+  .tel__q { font-size: 19px; font-weight: 900; color: var(--ink); line-height: 1.3; flex: 1; padding-bottom: 8px; }
+  .pie { padding: 14px 16px 18px; border-top: 2px solid var(--line-2); background: var(--card); display: flex; flex-direction: column; gap: 10px; min-height: 120px; }
+  .pie--ok { background: var(--green-soft); } .pie--mal { background: var(--red-soft); }
+  .pie__t { font-size: 18px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+  .pie--ok .pie__t { color: var(--ok); } .pie--mal .pie__t { color: var(--mal); }
+
+  pre { background: #10203A; color: #E8EEF8; border-radius: 16px; padding: 16px 18px; overflow-x: auto; font: 600 13px/1.6 ui-monospace, Menlo, Consolas, monospace; }
+  pre i { color: #8FA3C0; font-style: normal; }
+  .tabla { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--card); border: 2px solid var(--line); border-radius: var(--r-lg); overflow: hidden; font-size: var(--fs-sm); }
+  .tabla th, .tabla td { text-align: left; padding: 11px 14px; vertical-align: top; border-bottom: 2px solid var(--line-2); line-height: 1.5; font-weight: 700; color: var(--ink-2); }
+  .tabla th { font-size: var(--fs-xs); font-weight: 900; text-transform: uppercase; letter-spacing: .6px; color: var(--apoyo); background: var(--card-2); }
+  .tabla td strong { color: var(--ink); }
+  .tabla tr:last-child td { border-bottom: 0; }
+  .envoltura { overflow-x: auto; border-radius: var(--r-lg); margin-top: 12px; }
+  code { font: 800 .92em ui-monospace, Menlo, Consolas, monospace; color: var(--accion); }
+
+  .poses { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin-top: 12px; }
+  .poses figure { background: var(--card); border: 2px solid var(--line-2); border-radius: 16px; padding: 8px; text-align: center; }
+  .poses img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+  .poses figcaption { font-size: 13px; font-weight: 900; color: var(--ink); }
+  .poses figure.falta { border-style: dashed; border-color: var(--ink-3); display: grid; place-items: center; min-height: 150px; color: var(--apoyo); font-size: 13px; font-weight: 800; }
+</style>
+</head>
+<body>
+
+<header class="cab">
+  <span class="sello">Demostración provisional</span>
+  <h1>Chispa vivo</h1>
+  <p>El componente de Chispa con sus seis estados y la API final, armado hoy con tus 7 poses 3D. Lo que falta para la versión definitiva con Rive está explicado abajo, pieza por pieza.</p>
+  <div style="margin-top:14px"><button class="btn btn--ghost btn--sm" type="button" onclick="tema()">🌙 Claro / oscuro</button></div>
+</header>
+
+<!-- ================================================================== 1 -->
+<section class="sec">
+  <div class="sec__n">1 · Pruébalo</div>
+  <h2>Los seis estados</h2>
+  <p>El reposo es lo normal: Chispa respira y de vez en cuando se ladea a mirar. Cada reacción dura entre uno y dos segundos y medio, y al terminar vuelve sola al reposo. Hoy cambia de cara con tus poses; <strong>parpadear y mover los ojos llega con Rive</strong>.</p>
+
+  <div class="escenario">
+    <div class="tablado">
+      <chispa-vivo id="cv" base="3d/" style="width:260px" aria-label="Chispa"></chispa-vivo>
+      <div class="ahora">Ahora: <b id="ahora">reposo</b></div>
+      <div class="bitacora" id="bitacora" aria-live="polite"></div>
+    </div>
+    <div class="mandos">
+      <div class="mando"><b>Saludo</b><small>Al abrir la app, al volver después de días y al entrar al chat.</small><button class="btn n-btn" type="button" data-r="saludo">Saludar</button></div>
+      <div class="mando"><b>Atención</b><small>Mientras resuelves un ejercicio, dictas o Chispa calcula. Dura lo que dure la actividad.</small><button class="btn n-btn n-btn--sec" type="button" id="b-atencion" aria-pressed="false">Encender</button></div>
+      <div class="mando"><b>Celebración breve</b><small>Respuesta correcta, tarea guardada, lección terminada.</small><button class="btn n-btn" type="button" data-r="celebracion">Celebrar</button></div>
+      <div class="mando"><b>Ánimo</b><small>Cuando algo sale mal: primero te acompaña, luego te dice «va otra vez».</small><button class="btn n-btn" type="button" data-r="animo">Animar</button></div>
+      <div class="mando"><b>Celebración especial</b><small>Terminar un nivel, entregar un reto real, completar tu plan.</small><button class="btn n-btn" type="button" data-r="especial">¡Gran logro!</button></div>
+      <label class="interruptor"><input type="checkbox" id="b-quieto"> Probar con «menos movimiento»</label>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== 2 -->
+<section class="sec">
+  <div class="sec__n">2 · En contexto</div>
+  <h2>Chispa en una lección</h2>
+  <p>Mientras eliges, Chispa está atenta. Si aciertas, celebra; si fallas, te anima. Al terminar la lección, celebración especial. La pantalla solo le avisa a Chispa qué pasó; el componente se encarga de todo lo demás.</p>
+  <div class="rejilla" style="grid-template-columns:minmax(0,380px) minmax(0,1fr)">
+    <div class="tel">
+      <div class="tel__top"><span style="font-size:22px;font-weight:900;color:var(--ink-2)">✕</span><div class="pbar pbar--brand"><div class="pbar__fill" id="l-avance" style="width:30%"></div></div><span class="tel__vidas"><span>❤️</span><span id="l-vidas">5</span></span></div>
+      <div class="tel__cuerpo">
+        <div class="tel__fila"><chispa-vivo id="cv-l" base="3d/" aria-label="Chispa"></chispa-vivo><div class="tel__q">¿Qué frase dice que alguien de verdad compraría?</div></div>
+        <button class="opt" type="button" data-ok="0"><span class="opt__key">1</span><span class="opt__body">«Qué buena idea, deberías hacerlo»</span></button>
+        <button class="opt" type="button" data-ok="1"><span class="opt__key">2</span><span class="opt__body">«Te dejo $200 para apartar el mío»</span></button>
+        <button class="opt" type="button" data-ok="0"><span class="opt__key">3</span><span class="opt__body">«Sí, yo lo compraría»</span></button>
+      </div>
+      <div class="pie" id="l-pie"><div class="n-apoyo" style="font-size:14px;font-weight:700;color:var(--apoyo)">Elige una respuesta.</div></div>
+    </div>
+    <div class="carta">
+      <h4>Lo que pasa aquí, en código</h4>
+      <pre><i>// al abrir el ejercicio</i>
+chispa.atencion(true);
+
+<i>// al tocar una opción</i>
+chispa.atencion(false);
+if (acerto) chispa.reaccion('celebracion');
+else        chispa.reaccion('animo');
+
+<i>// al terminar la lección</i>
+chispa.reaccion('especial').then(mostrarResultados);</pre>
+      <p style="margin-top:10px">Cada reacción devuelve una promesa que se cumple cuando Chispa ya volvió al reposo. Así, si hace falta, la pantalla puede esperar a que termine antes de seguir.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== 3 -->
+<section class="sec">
+  <div class="sec__n">3 · Cómo lo integraría</div>
+  <h2>Un solo componente para toda la app</h2>
+  <p>La app no usa ningún framework y pinta las pantallas con HTML en texto. Por eso Chispa vivo es una etiqueta propia, <code>&lt;chispa-vivo&gt;</code>, que se escribe como cualquier otra y se enciende sola al aparecer en pantalla.</p>
+  <div class="rejilla">
+    <div class="carta">
+      <h4>Cómo se pone y cómo se le habla</h4>
+      <pre>&lt;chispa-vivo base="assets/chispa/"&gt;&lt;/chispa-vivo&gt;
+
+<i>// cuando ya exista el archivo de Rive:</i>
+&lt;chispa-vivo riv="assets/chispa/chispa.riv"&gt;&lt;/chispa-vivo&gt;
+
+el.reaccion('saludo' | 'celebracion' | 'animo' | 'especial')
+el.atencion(true | false)
+el.estado        <i>// 'reposo', 'atencion', …</i>
+<i>// eventos: chispa:inicio y chispa:fin</i></pre>
+    </div>
+    <div class="carta">
+      <h4>Lo que el componente hace solo</h4>
+      <ul>
+        <li><strong>Vuelve al reposo</strong> al terminar cada reacción.</li>
+        <li><strong>Se pausa</strong> fuera de la pantalla y con la app en segundo plano: ni un fotograma.</li>
+        <li><strong>Menos movimiento:</strong> cambia de cara sin brincos, giros ni confeti, por el ajuste del teléfono o por <code>movimiento="reducido"</code>.</li>
+        <li><strong>La celebración especial no se corta</strong>; las demás, si llega otra, ceden.</li>
+        <li><strong>Pide las fotos</strong> cuando el teléfono está libre: 10 KB cada una en tamaño chico.</li>
+        <li>Si el archivo de Rive tarda o falla, <strong>se quedan las fotos</strong>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Dónde reaccionaría en la app</h3>
+  <div class="envoltura">
+  <table class="tabla">
+    <thead><tr><th>Momento</th><th>Reacción</th><th>Dónde está hoy en el código</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Bienvenida</strong>, volver después de días, abrir el chat</td><td>saludo</td><td>js/screens/onboarding.js, js/app.js, js/screens/mentor.js</td></tr>
+      <tr><td><strong>Resolviendo un ejercicio</strong>, dictando, Chispa calculando</td><td>atención</td><td>js/screens/lesson.js, js/core/dictado.js, js/core/chispa.js</td></tr>
+      <tr><td><strong>Acierto</strong>, tarea guardada, lección terminada</td><td>celebración</td><td>lesson.js, mission.js</td></tr>
+      <tr><td><strong>Error</strong>, sin vidas, algo no se pudo mandar</td><td>ánimo</td><td>lesson.js, plaza.js, avisos de js/core/ui.js</td></tr>
+      <tr><td><strong>Nivel terminado</strong>, reto real entregado, plan completo</td><td>especial</td><td>js/core/engine.js (insignias y niveles), mission.js</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p style="margin-top:12px">Los nueve «estados» que ya existen en <code>js/core/mascot.js</code> (bienvenida, pensando, celebrando, acompañando…) se traducen directo a estas seis reacciones, así que las pantallas que ya llaman a Chispa no se reescriben: cambian la palabra que le mandan. Solo uno se mueve a la vez: los Chispa chiquitos del chat y de los avisos siguen siendo foto.</p>
+</section>
+
+<!-- ================================================================== 4 -->
+<section class="sec">
+  <div class="sec__n">4 · Lo que hay y lo que falta</div>
+  <h2>Revisé los recursos del personaje</h2>
+
+  <div class="rejilla">
+    <div class="carta carta--bien">
+      <h4>✅ Lo que ya podemos aprovechar</h4>
+      <ul>
+        <li><strong>Tus 7 poses en 3D</strong>, con el mismo encuadre: son la cara de esta demostración, las fotos de toda la app y la referencia exacta para quien anime en Rive.</li>
+        <li><strong>El Chispa dibujado por piezas</strong> que ya tiene la app (cuerpo, ojos, 7 bocas, brazos, patas, estrella): se puede importar a Rive como base vectorial.</li>
+        <li><strong>Los estados de Chispa</strong> que ya usan las pantallas, el confeti de la app y el respeto a «menos movimiento».</li>
+        <li><strong>Este componente</strong>: cuando llegue el .riv, se conecta sin tocar ninguna pantalla.</li>
+      </ul>
+    </div>
+    <div class="carta carta--falta">
+      <h4>⚠️ Lo que falta para la animación final</h4>
+      <ol>
+        <li><strong>Chispa por capas.</strong> Cada modelo que hiciste es una sola pieza: los ojos, la boca y los brazos están pegados al cuerpo y no se pueden mover por separado. Para parpadear, mirar y hablar hacen falta piezas sueltas (lista abajo).</li>
+        <li><strong>El archivo de Rive</strong>, <code>chispa.riv</code>, con su máquina de estados. Se arma en el editor de Rive (rive.app), no con código.</li>
+        <li><strong>Una pose de reposo</strong>: brazos relajados abajo, sonrisa suave. Hoy el reposo usa la feliz, que tiene los brazos arriba.</li>
+        <li><strong>El plan Cadet de Rive</strong> para exportar sin su logo: 17 USD al mes, o 108 USD al año pagado por adelantado. El plan gratis exporta con una pantalla de Rive al inicio.</li>
+      </ol>
+    </div>
+  </div>
+
+  <h3>Tus poses</h3>
+  <div class="poses">
+    <figure><img src="3d/chispa-feliz-chica.webp" alt=""><figcaption>Feliz</figcaption></figure>
+    <figure><img src="3d/chispa-pensando-chica.webp" alt=""><figcaption>Pensando</figcaption></figure>
+    <figure><img src="3d/chispa-explicando-chica.webp" alt=""><figcaption>Explicando</figcaption></figure>
+    <figure><img src="3d/chispa-celebrando-chica.webp" alt=""><figcaption>Celebrando</figcaption></figure>
+    <figure><img src="3d/chispa-triste-chica.webp" alt=""><figcaption>Triste</figcaption></figure>
+    <figure><img src="3d/chispa-dinero-chica.webp" alt=""><figcaption>Con dinero</figcaption></figure>
+    <figure><img src="3d/chispa-sorpresa-chica.webp" alt=""><figcaption>Sorpresa</figcaption></figure>
+    <figure class="falta">Falta:<br>reposo</figure>
+  </div>
+
+  <h3>Las piezas que necesita Rive</h3>
+  <p>Mi recomendación para no perder el look de plastilina: que tu IA haga <strong>cada pieza suelta en 3D</strong>, con el mismo material. Yo saco cada una en imagen con la misma luz y el mismo encuadre, ya alineadas, y quien anime las arma en Rive.</p>
+  <div class="envoltura">
+  <table class="tabla">
+    <thead><tr><th>Pieza</th><th>Qué es</th><th>Para qué sirve</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Cuerpo</strong></td><td>La bola naranja sola: sin ojos, sin boca, sin brazos. Con mejillas.</td><td>Respirar, aplastarse y estirarse al brincar.</td></tr>
+      <tr><td><strong>Ojos</strong></td><td>El blanco de los dos ojos, y las pupilas con su brillo por separado.</td><td>Mirar alrededor, moviendo solo las pupilas.</td></tr>
+      <tr><td><strong>Párpados</strong></td><td>Un párpado naranja por ojo, que lo tape de arriba a abajo.</td><td>Parpadear.</td></tr>
+      <tr><td><strong>Cejas</strong></td><td>Dos rayitas oscuras, como las de la pose triste.</td><td>Ánimo, sorpresa, atención.</td></tr>
+      <tr><td><strong>Bocas</strong></td><td>Sonrisa, sonrisa grande con lengua, «o» de sorpresa, sonrisa chiquita, boca de lado.</td><td>Una por estado. Después, para hablar.</td></tr>
+      <tr><td><strong>Brazos</strong></td><td>Cada brazo suelto, recto, con su mano.</td><td>Saludar, señalar, celebrar, rascarse la barbilla.</td></tr>
+      <tr><td><strong>Patas</strong></td><td>Cada pata suelta.</td><td>Brincar y aterrizar.</td></tr>
+      <tr><td><strong>Antena y estrella</strong></td><td>El tallo y la estrella de 4 puntas, por separado.</td><td>Que la estrella rebote y brille.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p style="margin-top:12px">Otra vía, más ligera pero menos «plastilina»: dibujar a Chispa plano en Rive, partiendo del dibujo por piezas que ya está en la app.</p>
+
+  <h3>Lo que debe traer el archivo de Rive</h3>
+  <div class="envoltura">
+  <table class="tabla">
+    <thead><tr><th>Parte</th><th>Nombre exacto</th><th>Qué hace</th></tr></thead>
+    <tbody>
+      <tr><td>Mesa de trabajo</td><td><code>Chispa</code></td><td>Cuadrada, con los pies abajo al centro.</td></tr>
+      <tr><td>Máquina de estados</td><td><code>Chispa</code></td><td>Con estas entradas y estas animaciones:</td></tr>
+      <tr><td>Reposo</td><td>animación en bucle</td><td>Respira, parpadea cada 2 a 6 s, a veces mira a un lado. Es el estado de entrada.</td></tr>
+      <tr><td>Saludo</td><td>disparo <code>saludo</code></td><td>Brinco y saludo con la mano, unos 1,4 s. Vuelve al reposo.</td></tr>
+      <tr><td>Atención</td><td>sí/no <code>atencion</code></td><td>Inclinada, mirada al frente, respiración lenta, mientras esté en «sí».</td></tr>
+      <tr><td>Celebración breve</td><td>disparo <code>celebrar</code></td><td>Dos brincos con ojos cerrados de gusto, ~1,1 s.</td></tr>
+      <tr><td>Ánimo</td><td>disparo <code>animo</code></td><td>Se encoge un momento y luego se levanta animando, ~1,8 s.</td></tr>
+      <tr><td>Celebración especial</td><td>disparo <code>especial</code></td><td>Sorpresa, salto grande con giro y estrella brillando, ~2,4 s.</td></tr>
+      <tr><td>Menos movimiento</td><td>sí/no <code>reducido</code></td><td>Mismas caras, sin brincos ni giros.</td></tr>
+      <tr><td>Aviso de fin</td><td>evento <code>termino</code></td><td>Al acabar cada reacción, para que la app sepa que ya volvió al reposo.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Peso en el teléfono</h3>
+  <div class="rejilla">
+    <div class="carta"><h4>Hoy, con fotos</h4><p>7 fotos de 10 KB (tamaño chico) o de 31 a 38 KB (tamaño grande). Nada más: el componente pesa menos de 15 KB.</p></div>
+    <div class="carta"><h4>Con Rive</h4><p>El motor ligero de Rive (canvas-lite 2.48): 1,3 MB sin comprimir, unos 450 KB comprimido, más el .riv (de 50 a 400 KB, según lleve imágenes). Va dentro de la app y se carga solo cuando un Chispa vivo aparece en pantalla.</p></div>
+  </div>
+</section>
+
+<canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+<script src="../js/core/fx.js"></script>
+<script src="../js/data/iconos.js"></script>
+<script src="../js/core/iconos.js"></script>
+<script src="js/chispa-vivo.js"></script>
+<script>
+  if (window.FX) FX.init();
+  function tema() {
+    var h = document.documentElement;
+    if (h.getAttribute('data-theme') === 'dark') h.removeAttribute('data-theme'); else h.setAttribute('data-theme', 'dark');
+  }
+
+  /* ---- 1 · los mandos ---- */
+  var cv = document.getElementById('cv');
+  var ahora = document.getElementById('ahora');
+  var bitacora = document.getElementById('bitacora');
+  var lineas = [];
+  function anota(t) { lineas.unshift(t); lineas = lineas.slice(0, 4); bitacora.textContent = lineas.join('\n'); bitacora.style.whiteSpace = 'pre'; }
+  cv.addEventListener('chispa:inicio', function (e) { ahora.textContent = e.detail.estado; anota('▶ ' + e.detail.estado); });
+  cv.addEventListener('chispa:fin', function (e) { ahora.textContent = cv.estado; anota('■ ' + e.detail.estado + ' → ' + cv.estado); });
+  document.querySelectorAll('[data-r]').forEach(function (b) {
+    b.addEventListener('click', function () { cv.reaccion(b.getAttribute('data-r')); });
+  });
+  var bAt = document.getElementById('b-atencion');
+  bAt.addEventListener('click', function () {
+    var si = bAt.getAttribute('aria-pressed') !== 'true';
+    bAt.setAttribute('aria-pressed', si ? 'true' : 'false');
+    bAt.classList.toggle('is-on', si);
+    bAt.textContent = si ? 'Apagar' : 'Encender';
+    cv.atencion(si);
+    ahora.textContent = cv.estado; anota((si ? '▶ ' : '■ ') + 'atencion');
+  });
+  document.getElementById('b-quieto').addEventListener('change', function (e) {
+    document.querySelectorAll('chispa-vivo').forEach(function (c) {
+      if (e.target.checked) c.setAttribute('movimiento', 'reducido'); else c.removeAttribute('movimiento');
+    });
+  });
+
+  /* ---- 2 · la lección de prueba ---- */
+  var cl = document.getElementById('cv-l');
+  var pie = document.getElementById('l-pie');
+  var vidas = 5, hechas = 0;
+  function nuevaPregunta() {
+    document.querySelectorAll('.opt').forEach(function (o) { o.classList.remove('is-correct', 'is-wrong', 'is-locked'); o.disabled = false; });
+    pie.className = 'pie';
+    pie.innerHTML = '<div style="font-size:14px;font-weight:700;color:var(--apoyo)">Elige una respuesta.</div>';
+    cl.atencion(true);
+  }
+  customElements.whenDefined('chispa-vivo').then(nuevaPregunta);
+  document.querySelectorAll('.opt').forEach(function (o) {
+    o.addEventListener('click', function () {
+      if (o.disabled) return;
+      var ok = o.getAttribute('data-ok') === '1';
+      document.querySelectorAll('.opt').forEach(function (x) { x.disabled = true; x.classList.add('is-locked'); });
+      o.classList.add(ok ? 'is-correct' : 'is-wrong');
+      cl.atencion(false);
+      if (ok) {
+        hechas++;
+        document.getElementById('l-avance').style.width = Math.min(100, 30 + hechas * 35) + '%';
+        cl.reaccion('celebracion');
+        pie.className = 'pie pie--ok';
+        pie.innerHTML = '<div class="pie__t">✅ Correcto</div><button class="btn n-btn btn--block" type="button" id="l-sig">' + (hechas >= 2 ? 'Terminar la lección' : 'Continuar') + '</button>';
+      } else {
+        vidas = Math.max(0, vidas - 1);
+        document.getElementById('l-vidas').textContent = vidas;
+        cl.reaccion('animo');
+        pie.className = 'pie pie--mal';
+        pie.innerHTML = '<div class="pie__t">❌ Así no</div><div style="font-size:14px;font-weight:700;color:var(--ink)">Las buenas intenciones no son una compra. Va otra vez.</div><button class="btn n-btn btn--block" type="button" id="l-sig">Intentar otra vez</button>';
+      }
+      if (window.Iconos) Iconos.pinta(pie);
+      document.getElementById('l-sig').addEventListener('click', function () {
+        if (ok && hechas >= 2) {
+          pie.innerHTML = '<div class="pie__t" style="color:var(--ink)">¡Terminaste la lección!</div>';
+          cl.reaccion('especial').then(function () { hechas = 0; document.getElementById('l-avance').style.width = '30%'; nuevaPregunta(); });
+        } else nuevaPregunta();
+      });
+    });
+  });
+</script>
+</body>
+</html>

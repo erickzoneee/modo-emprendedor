@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emprendo más claro · propuesta</title>
+
+<!--
+  EMPRENDO MÁS CLARO — el rediseño antes de escribirlo
+
+  Maqueta, no pantalla de verdad. La ropa es la de la app —tokens,
+  componentes, iconos de barro— y Chispa sale de dos sitios: el dibujo plano
+  de js/core/mascot.js (para comparar) y las fotos del modelo 3D que vive en
+  lab/3d/. El Chispa que se mueve usa ese mismo modelo, reducido.
+
+  Las clases que empiezan por .n- son nuevas y viven aquí abajo. Si la
+  propuesta se aprueba, se mudan a css/ por etapas.
+-->
+
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/screens.css">
+<link rel="stylesheet" href="../css/animations.css">
+<link rel="stylesheet" href="../css/iconos.css">
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+
+<style>
+  /* ======================================================================
+     PROPUESTA: los colores nuevos, medidos (WCAG 2.x)
+     ====================================================================== */
+  :root {
+    --accion:        #C8470A;   /* blanco encima: 4,81:1 */
+    --accion-sombra: #973506;
+    --texto-apoyo:   #5E6F86;   /* 4,82:1 sobre --bg */
+    --ok:            #15803D;   /* blanco encima: 5,02:1 */
+    --ok-sombra:     #0F5F2D;
+    --mal:           #C62828;   /* blanco encima: 5,62:1 */
+    --premio-texto:  #8A6400;   /* sobre --gold-soft: 5,02:1 */
+    --info:          #0369A1;   /* blanco encima: 5,93:1 */
+    --reto:          #7E2FD1;   /* blanco encima: 6,53:1 */
+    --borde-campo:   #8496AC;   /* 3,03:1 sobre blanco */
+  }
+  html[data-theme="dark"] {
+    --texto-apoyo:  #9AAAC0;    /* 6,99:1 sobre --card oscuro */
+    --accion:       #E2560A;
+    --premio-texto: #FFD95A;
+    --info:         #5CC2FF;
+    --borde-campo:  #5B6C86;
+  }
+
+  /* ---------- el laboratorio, no la app ---------- */
+  html, body { height: auto; overflow: visible; }
+  body { background: var(--bg-2); padding: 0 16px 90px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  .lab-cab { max-width: 980px; margin: 0 auto; padding: 34px 0 8px; text-align: center; }
+  .lab-cab h1 { font-size: clamp(30px, 6vw, 44px); font-weight: 900; letter-spacing: -.8px; line-height: 1.05; margin: 10px 0; }
+  .lab-cab p { color: var(--ink-2); font-size: var(--fs-lg); font-weight: 700; line-height: 1.55; max-width: 720px; margin: 0 auto; }
+  .lab-cab__chispa { width: 150px; height: 150px; margin: 0 auto; }
+  .lab-sello { display: inline-block; font-size: var(--fs-xs); font-weight: 900; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--accion); background: var(--brand-soft); padding: 6px 12px; border-radius: 99px; }
+
+  .lab-nav { position: sticky; top: 0; z-index: 50; margin: 22px -16px 0; padding: 10px 16px;
+    background: color-mix(in srgb, var(--bg-2) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border-bottom: 2px solid var(--line); }
+  .lab-nav__in { max-width: 1180px; margin: 0 auto; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; align-items: center; }
+  .lab-nav__in::-webkit-scrollbar { display: none; }
+  .lab-nav a { flex: none; padding: 9px 14px; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; border-radius: 99px;
+    background: var(--card); border: 2px solid var(--line); color: var(--ink); font-weight: 800; font-size: var(--fs-sm); }
+  .lab-nav a:hover { border-color: var(--ink-3); }
+  .lab-nav button { margin-left: auto; flex: none; }
+
+  .lab-sec { max-width: 1180px; margin: 56px auto 0; scroll-margin-top: 80px; }
+  .lab-sec__cab { max-width: 820px; margin-bottom: 22px; }
+  .lab-sec__n { font-size: var(--fs-sm); font-weight: 900; color: var(--accion); letter-spacing: .6px; text-transform: uppercase; }
+  .lab-sec h2 { font-size: clamp(26px, 4.4vw, 34px); font-weight: 900; letter-spacing: -.5px; line-height: 1.1; margin: 6px 0 10px; }
+  .lab-sec__cab p { color: var(--ink-2); font-size: var(--fs-md); font-weight: 700; line-height: 1.6; }
+  .lab-sec h3 { font-size: var(--fs-xl); font-weight: 900; margin: 34px 0 12px; }
+
+  .lab-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 22px; align-items: start; }
+  .lab-rejilla--3 { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+
+  .lab-carta { background: var(--card); border: 2px solid var(--line); border-radius: var(--r-lg); padding: 18px 20px; }
+  .lab-carta h4 { font-size: var(--fs-lg); font-weight: 900; line-height: 1.3; margin-bottom: 8px; display: flex; gap: 10px; align-items: flex-start; }
+  .lab-carta p, .lab-carta li { font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); line-height: 1.6; }
+  .lab-carta ul { padding-left: 18px; list-style: disc; display: flex; flex-direction: column; gap: 4px; }
+  .lab-carta strong { color: var(--ink); }
+  .lab-letra { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+    background: var(--ink); color: var(--bg); font-size: var(--fs-sm); font-weight: 900; }
+  .lab-dato { font-size: 30px; font-weight: 900; line-height: 1; color: var(--mal); margin: 4px 0 6px; }
+  .lab-carta--bien { border-color: var(--green); background: var(--green-soft); }
+  .lab-carta--bien .lab-letra { background: var(--ok); color: #fff; }
+
+  .lab-tabla { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--card); border: 2px solid var(--line);
+    border-radius: var(--r-lg); overflow: hidden; font-size: var(--fs-sm); }
+  .lab-tabla th, .lab-tabla td { text-align: left; padding: 12px 14px; vertical-align: top; border-bottom: 2px solid var(--line-2); line-height: 1.5; }
+  .lab-tabla th { font-size: var(--fs-xs); font-weight: 900; text-transform: uppercase; letter-spacing: .6px; color: var(--texto-apoyo); background: var(--card-2); }
+  .lab-tabla td { font-weight: 700; color: var(--ink-2); }
+  .lab-tabla td strong { color: var(--ink); }
+  .lab-tabla tr:last-child td { border-bottom: 0; }
+  .lab-tabla .ico { font-size: 26px; }
+  .lab-tabla-envoltura { overflow-x: auto; border-radius: var(--r-lg); }
+
+  .lab-nota { background: var(--card); border: 2px dashed var(--line); border-radius: var(--r-lg); padding: 16px 18px;
+    font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); line-height: 1.6; }
+  .lab-nota strong { color: var(--ink); }
+
+  /* ---------- el teléfono ---------- */
+  .lab-panel { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .lab-panel__cab { padding: 0 4px; }
+  .lab-panel__n { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--ink); color: var(--bg); font-size: var(--fs-sm); font-weight: 900; margin-right: 8px; vertical-align: 2px; }
+  .lab-panel__t { font-size: var(--fs-lg); font-weight: 900; color: var(--ink); display: inline; }
+  .lab-panel__p { font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); line-height: 1.55; margin-top: 6px; }
+  .lab-tel { position: relative; width: 100%; max-width: 380px; height: 760px; margin: 0 auto; background: var(--bg);
+    border-radius: 34px; box-shadow: var(--sh-3), 0 0 0 8px #10203A; overflow: hidden; isolation: isolate;
+    display: grid; grid-template-rows: auto 1fr auto; }
+  .lab-tel--corto { height: 560px; }
+  .lab-tel__vista { overflow-y: auto; overflow-x: hidden; min-height: 0; scrollbar-width: thin; }
+  .lab-tel__vista > .screen { min-height: auto; padding-bottom: 28px; }
+
+  /* ======================================================================
+     LO QUE SERÍA NUEVO EN css/
+     ====================================================================== */
+
+  /* --- Botón principal: un solo color para la acción importante --- */
+  .n-btn { --btn-bg: var(--accion); --btn-sh: var(--accion-sombra); text-transform: none; letter-spacing: 0; font-size: 16px; font-weight: 900; min-height: 52px; }
+  .n-btn--ok { --btn-bg: var(--ok); --btn-sh: var(--ok-sombra); }
+  .n-btn--sec { background: var(--card); color: var(--ink); box-shadow: 0 3px 0 var(--line), inset 0 0 0 2px var(--line); }
+  .n-btn--texto { background: transparent; color: var(--accion); box-shadow: none; min-height: 44px; font-weight: 900; }
+  .n-btn--peligro { --btn-bg: var(--mal); --btn-sh: #8E1C1C; }
+  .n-btn--sm { min-height: 44px; padding: 10px 16px; font-size: var(--fs-md); border-radius: var(--r-md); }
+
+  /* --- Barra de arriba: el título de la pantalla y dos indicadores con nombre --- */
+  .n-top { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 14px 8px 18px; background: var(--card);
+    border-bottom: 2px solid var(--line-2); }
+  .n-top__t { flex: 1; min-width: 0; font-size: 22px; font-weight: 900; letter-spacing: -.3px; line-height: 1.1;
+    display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .n-top__t .ico { font-size: 26px; }
+  .n-ind { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 48px; min-height: 44px;
+    padding: 2px 6px; border-radius: 12px; line-height: 1; }
+  .n-ind:active { transform: scale(.94); }
+  .n-ind__v { display: flex; align-items: center; gap: 4px; font-size: 16px; font-weight: 900; color: var(--ink); }
+  .n-ind__v .ico { font-size: 20px; }
+  .n-ind__e { font-size: 12px; font-weight: 800; color: var(--texto-apoyo); margin-top: 3px; }
+  .n-ind--btn { border: 2px solid var(--line); background: var(--card); }
+
+  /* --- Cabecera de una pantalla que no es pestaña: siempre fija, siempre con regreso --- */
+  .n-head { display: flex; align-items: center; gap: 6px; min-height: 60px; padding: 8px 14px 8px 6px; background: var(--card);
+    border-bottom: 2px solid var(--line-2); }
+  .n-head__volver { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 10px 0 6px; border-radius: 12px;
+    font-size: var(--fs-md); font-weight: 800; color: var(--accion); }
+  .n-head__volver svg { width: 22px; height: 22px; }
+  .n-head__t { flex: 1; min-width: 0; font-size: 19px; font-weight: 900; text-align: center; margin-right: 56px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* --- Barra de abajo: icono y texto, la activa con pastilla --- */
+  .n-tabs { display: grid; grid-template-columns: repeat(var(--n, 5), 1fr); gap: 2px; padding: 6px 6px 10px; background: var(--card); border-top: 2px solid var(--line-2); }
+  .n-tab { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 56px; justify-content: center; border-radius: 16px;
+    color: var(--texto-apoyo); font-size: 12px; font-weight: 800; letter-spacing: -.1px; position: relative; white-space: nowrap; padding: 0 1px; min-width: 0; }
+  .n-tab .ico, .n-tab__chispa { font-size: 25px; width: 28px; height: 28px; }
+  .n-tab__chispa { display: grid; place-items: center; }
+  .n-tab__ini { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; background: var(--line-2); border: 2px solid var(--texto-apoyo);
+    color: var(--ink); font-size: 13px; font-weight: 900; }
+  .n-tab.is-active .n-tab__ini { border-color: var(--accion); background: var(--card); }
+  .n-tab__chispa img { width: 30px; height: 30px; object-fit: contain; }
+  .n-tab.is-active { color: var(--ink); background: var(--brand-soft); font-weight: 900; }
+  .n-tab.is-active::after { content: ''; position: absolute; bottom: 4px; width: 18px; height: 3px; border-radius: 3px; background: var(--accion); }
+  .n-tab__punto { position: absolute; top: 6px; right: calc(50% - 20px); width: 10px; height: 10px; border-radius: 50%; background: var(--mal); border: 2px solid var(--card); }
+
+  /* --- Texto con la jerarquía nueva --- */
+  .n-t1 { font-size: 26px; font-weight: 900; line-height: 1.15; letter-spacing: -.3px; color: var(--ink); }
+  .n-t2 { font-size: 17px; font-weight: 800; line-height: 1.3; color: var(--ink); }
+  .n-p  { font-size: 15px; font-weight: 600; line-height: 1.55; color: var(--ink-2); }
+  .n-apoyo { font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--texto-apoyo); }
+  .n-etiqueta { font-size: 12px; font-weight: 800; letter-spacing: .4px; color: var(--texto-apoyo); text-transform: uppercase; }
+
+  /* --- Tarjeta de "lo que sigue": un solo siguiente paso --- */
+  .n-sigue { position: relative; display: grid; grid-template-columns: 1fr 112px; gap: 4px 10px; align-items: end;
+    background: linear-gradient(160deg, #FFF5EC, #FFE3CC); border: 2px solid rgba(255,107,26,.28); border-radius: 24px; padding: 18px 16px 16px 18px; overflow: hidden; }
+  html[data-theme="dark"] .n-sigue { background: linear-gradient(160deg, #3A2313, #2A1A10); border-color: rgba(255,154,60,.3); }
+  .n-sigue__chispa { grid-column: 2; grid-row: 1 / span 3; align-self: center; width: 118px; height: 118px; margin: -8px -10px -6px 0; }
+  .n-sigue__chispa img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 8px 10px rgba(122,58,0,.22)); }
+  .n-sigue .n-etiqueta { color: var(--accion); }
+  .n-sigue__t { font-size: 21px; font-weight: 900; line-height: 1.2; color: var(--ink); }
+  .n-sigue__meta { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; font-weight: 800; color: var(--ink-2); }
+  .n-sigue .n-btn { grid-column: 1 / -1; margin-top: 10px; }
+  .n-sigue__tarea { grid-column: 1 / -1; font-size: 13px; font-weight: 700; color: var(--ink-2); padding-top: 4px; }
+  .n-sigue__tarea b { color: var(--accion); font-weight: 900; text-decoration: underline; text-underline-offset: 3px; }
+
+  /* --- Fila tocable y grupos (ajustes, secciones, puertas) --- */
+  .n-grupo { background: var(--card); border: 2px solid var(--line-2); border-radius: 20px; overflow: hidden; }
+  .n-grupo__t { padding: 14px 16px 4px; }
+  .n-fila { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px 10px 16px; text-align: left; }
+  .n-fila + .n-fila { border-top: 2px solid var(--line-2); }
+  .n-fila .ico { font-size: 26px; flex: none; }
+  .n-fila__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .n-fila__t { font-size: 16px; font-weight: 800; color: var(--ink); line-height: 1.3; }
+  .n-fila__p { font-size: 13px; font-weight: 600; color: var(--texto-apoyo); line-height: 1.4; }
+  .n-fila__flecha { flex: none; color: var(--texto-apoyo); font-size: 20px; font-weight: 900; }
+  .n-fila--peligro .n-fila__t { color: var(--mal); }
+
+  /* --- Estado con palabra e icono, nunca solo color --- */
+  .n-estado { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 8px; border-radius: 99px; font-size: 12px; font-weight: 900; white-space: nowrap; }
+  .n-estado--ok { background: var(--green-soft); color: var(--ok); }
+  .n-estado--pend { background: var(--line-2); color: var(--ink-2); }
+  .n-estado--falta { background: var(--gold-soft); color: var(--premio-texto); }
+  .n-estado--privado { background: var(--line-2); color: var(--ink-2); }
+  .n-estado--visible { background: var(--green-soft); color: var(--ok); }
+
+  /* --- Chispa: foto del modelo, con su sombra de apoyo --- */
+  .n-render { position: relative; display: grid; place-items: center; }
+  .n-render img { width: 100%; height: 100%; object-fit: contain; position: relative; z-index: 1; }
+  .n-render::after { content: ''; position: absolute; left: 50%; bottom: 3%; width: 48%; height: 7%; translate: -50% 0; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(16,32,58,.2), rgba(16,32,58,0)); }
+  .n-pend { position: absolute; z-index: 2; left: 50%; bottom: -6px; translate: -50% 0; white-space: nowrap;
+    font-size: 11px; font-weight: 900; color: var(--ink-2); background: var(--card); border: 2px dashed var(--ink-3); border-radius: 99px; padding: 3px 9px; }
+
+  /* --- El Chispa que se mueve (WebGL, se carga solo al verse) --- */
+  .chispa3d { position: relative; aspect-ratio: 1; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .chispa3d > img, .chispa3d > canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .chispa3d > img { transition: opacity .35s; pointer-events: none; z-index: 1; }
+  .chispa3d > canvas { opacity: 0; transition: opacity .35s; z-index: 2; }
+  .chispa3d.is-3d > img { opacity: 0; }
+  .chispa3d.is-3d > canvas { opacity: 1; }
+  .chispa3d__sombra { position: absolute; left: 50%; bottom: 4%; width: 44%; height: 7%; translate: -50% 0; border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(16,32,58,.22), rgba(16,32,58,0));
+    scale: calc(1 - var(--salto, 0) * 1.6); opacity: calc(1 - var(--salto, 0) * 2); }
+  .chispa3d__aviso { position: absolute; z-index: 3; left: 50%; bottom: 0; translate: -50% 0; white-space: nowrap; font-size: 12px; font-weight: 900;
+    color: var(--ink-2); background: var(--card); border: 2px solid var(--line); border-radius: 99px; padding: 4px 10px; pointer-events: none;
+    transition: opacity .4s; }
+  .chispa3d.ya-salto .chispa3d__aviso { opacity: 0; }
+
+  /* --- Hoja con "Cerrar" de verdad --- */
+  .n-hoja { background: var(--card); border-radius: 28px 28px 0 0; padding: 10px 18px 20px; box-shadow: var(--sh-pop); display: flex; flex-direction: column; gap: 14px; }
+  .n-hoja__cab { display: flex; align-items: center; gap: 8px; min-height: 48px; }
+  .n-hoja__cab .n-t2 { flex: 1; font-size: 19px; font-weight: 900; }
+  .n-cerrar { min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--line-2); font-weight: 900; font-size: var(--fs-sm); color: var(--ink); }
+  .n-capa { position: absolute; inset: 0; z-index: 5; background: rgba(8,14,26,.5); display: flex; flex-direction: column; justify-content: flex-end; }
+
+  /* --- Avisos: cuatro, siempre con icono y palabra --- */
+  .n-aviso { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 16px; font-size: 14px; font-weight: 700; line-height: 1.45; border: 2px solid; }
+  .n-aviso .ico { font-size: 22px; flex: none; }
+  .n-aviso strong { display: block; font-weight: 900; }
+  .n-aviso--info { background: var(--blue-soft); border-color: color-mix(in srgb, var(--info) 35%, transparent); color: var(--info); }
+  .n-aviso--ok { background: var(--green-soft); border-color: color-mix(in srgb, var(--ok) 35%, transparent); color: var(--ok); }
+  .n-aviso--cuidado { background: var(--gold-soft); border-color: color-mix(in srgb, var(--premio-texto) 35%, transparent); color: var(--premio-texto); }
+  .n-aviso--mal { background: var(--red-soft); border-color: color-mix(in srgb, var(--mal) 35%, transparent); color: var(--mal); }
+  .n-aviso__accion { margin-left: auto; align-self: center; font-weight: 900; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; display: inline-flex; align-items: center; }
+
+  /* --- Campo: etiqueta arriba, ayuda abajo, error con palabra --- */
+  .n-campo { display: flex; flex-direction: column; gap: 6px; }
+  .n-campo label { font-size: 15px; font-weight: 800; color: var(--ink); }
+  .n-campo .input { border-color: var(--borde-campo); font-size: 16px; min-height: 52px; }
+  .n-campo--mal .input { border-color: var(--mal); }
+  .n-campo__error { font-size: 13px; font-weight: 800; color: var(--mal); display: flex; gap: 6px; align-items: center; }
+
+  /* --- Muestras del sistema --- */
+  .n-muestra-color { display: flex; gap: 12px; align-items: center; }
+  .n-muestra-color i { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: 15px; box-shadow: inset 0 0 0 2px rgba(16,32,58,.08); }
+  .n-escala-t > div { display: flex; gap: 16px; align-items: baseline; padding: 12px 0; border-bottom: 2px solid var(--line-2); }
+  .n-escala-t > div:last-child { border-bottom: 0; }
+  .n-escala-t code { flex: none; width: 170px; font: 800 12px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--texto-apoyo); }
+  .n-toque { display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; }
+  .n-toque div { display: grid; place-items: center; border: 2px dashed var(--accion); border-radius: 12px; font-size: 11px; font-weight: 900; color: var(--accion); }
+
+  .n-iconos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .n-iconos > div { display: flex; gap: 10px; align-items: center; background: var(--card); border: 2px solid var(--line-2); border-radius: 14px; padding: 10px 12px; }
+  .n-iconos .ico { font-size: 30px; }
+  .n-iconos b { display: block; font-size: 14px; font-weight: 900; color: var(--ink); }
+  .n-iconos small { display: block; font-size: 12px; font-weight: 700; color: var(--texto-apoyo); line-height: 1.35; }
+
+  .n-mini { background: var(--bg); border: 2px solid var(--line); border-radius: 22px; padding: 18px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; min-height: 290px; justify-content: center; }
+  .n-mini .n-render { width: 118px; height: 118px; }
+
+  /* --- Comparar antes y después --- */
+  .n-vs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .n-vs > div { background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 14px; text-align: center; }
+  .n-vs__dib { height: 170px; display: grid; place-items: center; }
+  .n-vs__dib .mascot { --m-size: 150px; animation: none; }
+
+  /* --- 3D: pesos --- */
+  .n-peso { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; }
+  .n-peso__barra { grid-column: 1 / -1; height: 12px; border-radius: 99px; background: var(--line-2); overflow: hidden; }
+  .n-peso__barra i { display: block; height: 100%; border-radius: 99px; background: var(--accion); }
+
+  /* --- Lo que hay que modelar --- */
+  .n-modelo { display: grid; grid-template-columns: 74px 1fr; gap: 12px; align-items: start; background: var(--card); border: 2px solid var(--line-2); border-radius: 18px; padding: 12px; }
+  .n-modelo__img { width: 74px; height: 74px; border-radius: 14px; background: var(--bg); display: grid; place-items: center; font-size: 34px; position: relative; }
+  .n-modelo__img img { width: 100%; height: 100%; object-fit: contain; }
+  .n-modelo b { font-size: 15px; font-weight: 900; color: var(--ink); display: block; }
+  .n-modelo code { font: 800 12px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--accion); }
+  .n-modelo p { font-size: 13px; font-weight: 700; color: var(--ink-2); line-height: 1.5; margin-top: 3px; }
+  .n-modelo--listo { border-color: var(--green); }
+  .n-prio { font-size: 12px; font-weight: 900; padding: 3px 8px; border-radius: 99px; background: var(--ink); color: var(--bg); vertical-align: 2px; margin-left: 4px; }
+
+  /* --- Plan por etapas y prueba --- */
+  .n-etapa { display: grid; grid-template-columns: 54px 1fr; gap: 14px; background: var(--card); border: 2px solid var(--line); border-radius: 20px; padding: 16px; }
+  .n-etapa__n { width: 54px; height: 54px; border-radius: 16px; display: grid; place-items: center; background: var(--accion); color: #fff; font-size: 24px; font-weight: 900; }
+  .n-etapa h4 { font-size: var(--fs-lg); font-weight: 900; }
+  .n-etapa p, .n-etapa li { font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); line-height: 1.6; }
+  .n-etapa ul { padding-left: 18px; list-style: disc; margin-top: 6px; }
+  .n-etapa__riesgo { margin-top: 8px; font-size: 13px; font-weight: 800; color: var(--texto-apoyo); }
+  .n-tarea { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; }
+  .n-tarea__n { width: 40px; height: 40px; border-radius: 12px; background: var(--info); color: #fff; display: grid; place-items: center; font-weight: 900; }
+
+  /* --- La franja de cada nivel: texto oscuro sobre un tinte del color del nivel --- */
+  .n-nivel { --lv: #43C95E; display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; padding: 12px 12px 12px 14px;
+    border-radius: 20px; background: color-mix(in srgb, var(--lv) 16%, var(--card)); border: 2px solid color-mix(in srgb, var(--lv) 55%, transparent); }
+  .n-nivel__emb { width: 56px; height: 56px; display: grid; place-items: center; font-size: 40px; }
+  .n-nivel__t { font-size: 17px; font-weight: 900; color: var(--ink); line-height: 1.2; }
+  .n-nivel__p { font-size: 13px; font-weight: 600; color: var(--ink-2); line-height: 1.35; margin-top: 2px; }
+  .n-nivel__info { min-width: 44px; min-height: 44px; border-radius: 12px; display: grid; place-items: center; font-weight: 900; color: var(--ink-2); background: var(--card); border: 2px solid var(--line); }
+
+  /* --- El mapa: paradas con nombre siempre visible --- */
+  .n-mapa { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 6px 0 4px; }
+  .n-mapa::before { content: ''; position: absolute; left: 50%; top: 30px; bottom: 30px; border-left: 4px dotted var(--line); translate: -2px 0; }
+  .n-parada { position: relative; display: flex; align-items: center; gap: 12px; width: 78%; min-height: 72px; }
+  .n-parada:nth-child(even) { align-self: flex-end; flex-direction: row-reverse; text-align: right; }
+  .n-parada__b { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; font-weight: 900;
+    background: var(--card); border: 3px solid var(--line); box-shadow: 0 4px 0 var(--line); position: relative; z-index: 1; }
+  .n-parada__txt { min-width: 0; }
+  .n-parada__t, .n-parada__p { display: block; }
+  .n-parada__t { font-size: 14px; font-weight: 800; color: var(--ink); line-height: 1.3; }
+  .n-parada__p { font-size: 12px; font-weight: 700; color: var(--texto-apoyo); margin-top: 2px; }
+  .n-parada--hecha .n-parada__b { border-color: var(--ok); box-shadow: 0 4px 0 var(--ok-sombra); color: var(--ok); }
+  .n-parada--actual .n-parada__b { width: 76px; height: 76px; border-color: var(--accion); background: var(--brand-soft); box-shadow: 0 5px 0 var(--accion-sombra), 0 0 0 8px rgba(255,107,26,.14); }
+  .n-parada--reto .n-parada__b { border-color: var(--reto); color: var(--reto); }
+  .n-parada--cerrada .n-parada__b { background: var(--line-2); font-size: 22px; }
+  .n-parada--cerrada .n-parada__t { color: var(--ink-2); }
+  .n-aqui { position: absolute; z-index: 2; top: -14px; left: 46px; font-size: 12px; font-weight: 900; color: #fff; background: var(--accion); padding: 3px 9px; border-radius: 99px; white-space: nowrap; }
+
+  /* --- Ejercicio: acierto con palabra y marca --- */
+  .n-lec-top { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 14px; background: var(--card); border-bottom: 2px solid var(--line-2); }
+  .n-lec-top .pbar { height: 14px; }
+  .n-cerrar-x { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; font-weight: 900; color: var(--ink-2); }
+  .n-vidas { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 6px; font-size: 16px; font-weight: 900; color: var(--mal); }
+  .n-vidas small { font-size: 12px; font-weight: 800; color: var(--texto-apoyo); }
+  .n-pie { padding: 14px 16px 18px; display: flex; flex-direction: column; gap: 10px; border-top: 2px solid var(--line-2); background: var(--card); }
+  .n-pie--ok { background: var(--green-soft); border-top-color: color-mix(in srgb, var(--ok) 35%, transparent); }
+  .n-pie__t { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 900; color: var(--ok); }
+
+  /* --- Chat con Chispa --- */
+  .n-puedo { display: flex; flex-direction: column; gap: 8px; }
+  .n-puedo__g { font-size: 12px; font-weight: 900; letter-spacing: .4px; text-transform: uppercase; color: var(--texto-apoyo); margin-top: 6px; }
+  .n-puedo__b { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 14px; border-radius: 16px; background: var(--card); border: 2px solid var(--line); font-size: 15px; font-weight: 800; color: var(--ink); text-align: left; }
+  .n-escribe { display: flex; gap: 8px; align-items: center; padding: 10px 12px 12px; background: var(--card); border-top: 2px solid var(--line-2); }
+  .n-escribe .input { min-height: 48px; border-color: var(--borde-campo); font-size: 16px; }
+  .n-escribe__b { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: var(--line-2); }
+  .n-escribe__b--enviar { background: var(--accion); color: #fff; font-weight: 900; }
+
+  /* --- Cabecera de Mi negocio y de Perfil --- */
+  .n-cab { display: flex; gap: 14px; align-items: center; padding: 16px; border-radius: 22px; background: var(--card); border: 2px solid var(--line-2); }
+  .n-cab__img { flex: none; width: 86px; height: 86px; border-radius: 20px; background: var(--brand-soft); display: grid; place-items: center; font-size: 50px; }
+  .n-medidor { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .n-medidor .pbar { height: 12px; }
+
+  /* --- Tu avance --- */
+  .n-avance { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .n-avance > button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px; min-height: 84px; border-radius: 18px; background: var(--card); border: 2px solid var(--line-2); text-align: left; }
+  .n-avance__v { display: flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 900; color: var(--ink); }
+  .n-avance__v .ico { font-size: 26px; }
+  .n-avance__e { font-size: 14px; font-weight: 800; color: var(--ink); }
+  .n-avance__p { font-size: 12px; font-weight: 700; color: var(--texto-apoyo); line-height: 1.35; }
+
+  @media (max-width: 560px) {
+    .n-escala-t code { width: 110px; }
+    .n-vs { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="lab-cab">
+  <div class="lab-cab__chispa n-render"><img src="3d/chispa-feliz-34.webp" alt="Chispa en 3D, de plastilina, con los brazos arriba"></div>
+  <span class="lab-sello">Maqueta · todavía no es la app</span>
+  <h1>Emprendo, más claro</h1>
+  <p>Lo que encontré al revisar la app como alguien que entra por primera vez, y cómo propongo ordenarla para que se entienda sin explicaciones. Con tu Chispa en 3D ya puesto donde ayuda.</p>
+</header>
+
+<nav class="lab-nav" aria-label="Partes de la propuesta">
+  <div class="lab-nav__in">
+    <a href="#diagnostico">1 · Lo que vi</a>
+    <a href="#mapa">2 · Mapa nuevo</a>
+    <a href="#secciones">3 · Secciones</a>
+    <a href="#pantallas">4 · Pantallas</a>
+    <a href="#sistema">5 · Sistema de diseño</a>
+    <a href="#tresde">6 · El 3D</a>
+    <a href="#plan">7 · Plan</a>
+    <a href="#prueba">8 · Prueba</a>
+    <button class="btn btn--ghost btn--sm" type="button" onclick="tema()">🌙 Claro / oscuro</button>
+  </div>
+</nav>
+
+<!-- ================================================================== 1 -->
+<section class="lab-sec" id="diagnostico">
+  <div class="lab-sec__cab">
+    <div class="lab-sec__n">1 · Diagnóstico</div>
+    <h2>Lo que vi</h2>
+    <p>Diez revisiones: nueve del código y las capturas, y un recorrido en vivo como alguien nuevo, con el teléfono vacío. La app ya enseña bien; lo que falla es orientarse. Estos son los seis problemas que más pesan.</p>
+  </div>
+
+  <div class="lab-rejilla lab-rejilla--3">
+    <div class="lab-carta">
+      <h4><span class="lab-letra">A</span>No sabes dónde estás ni cómo volver</h4>
+      <div class="lab-dato">3 de 5</div>
+      <ul>
+        <li>3 de 5 pestañas no tienen título visible, y en las otras dos el título no coincide con la pestaña («Tu expediente»).</li>
+        <li>Mi emprendimiento, la Liga y La Plaza no tienen flecha para regresar.</li>
+        <li>El «atrás» del teléfono te saca de la app; en iPhone, el gesto no hace nada.</li>
+      </ul>
+    </div>
+    <div class="lab-carta">
+      <h4><span class="lab-letra">B</span>La primera vez no dice qué hacer</h4>
+      <div class="lab-dato">12 toques</div>
+      <ul>
+        <li>Son 8 pasos y 12 toques antes del primer ejercicio.</li>
+        <li>«Comenzar mi primera misión» no abre ninguna misión: deja a la persona en el mapa, con cuatro cosas compitiendo por su atención.</li>
+        <li>La lección que toca queda fuera de la pantalla, detrás de tres paradas «opcional».</li>
+        <li>Quien todavía no tiene una idea no tiene cómo contestar la primera pregunta.</li>
+      </ul>
+    </div>
+    <div class="lab-carta">
+      <h4><span class="lab-letra">C</span>Una cosa con muchos nombres</h4>
+      <div class="lab-dato">9 nombres</div>
+      <ul>
+        <li>La misma tarea aparece con nueve nombres: misión del día, misión real, reto real, jefe final, desafío…</li>
+        <li>El negocio vive en dos pantallas que no se pasan los datos: el precio que guarda Chispa aparece «vacío» en la otra.</li>
+        <li>«Nivel», «perfil» y «vidas» o «energía» dicen dos cosas cada una.</li>
+      </ul>
+    </div>
+    <div class="lab-carta">
+      <h4><span class="lab-letra">D</span>Arriba todo son símbolos</h4>
+      <div class="lab-dato">5 iconos sin texto</div>
+      <ul>
+        <li>¿340 qué? ¿640 qué? Los números de arriba no dicen qué cuentan, y son la única puerta a la Tienda y a la Liga.</li>
+        <li>⚡ significa cinco cosas distintas; Bronce y Plata llevan el mismo trofeo.</li>
+        <li>En la lección, las vidas se ven como «5 5», sin el corazón.</li>
+      </ul>
+    </div>
+    <div class="lab-carta">
+      <h4><span class="lab-letra">E</span>Lo importante está escondido</h4>
+      <div class="lab-dato">4,3 pantallas</div>
+      <ul>
+        <li>Para llegar a Ajustes hay que bajar 4,3 pantallas dentro de Perfil.</li>
+        <li>La Plaza solo aparece cuando la app ya tiene tus datos, y «Así está bien» echa confeti aunque no se publique nada.</li>
+        <li>Si tocas «Ahora no», la tarea de la lección se pierde.</li>
+      </ul>
+    </div>
+    <div class="lab-carta">
+      <h4><span class="lab-letra">F</span>Se lee y se toca con esfuerzo</h4>
+      <div class="lab-dato">2,85 : 1</div>
+      <ul>
+        <li>El gris más usado no se lee bien al sol: tiene un contraste de 2,85 a 1 y debería llegar a 4,5.</li>
+        <li>El texto blanco sobre los botones naranja, verde y dorado tampoco pasa.</li>
+        <li>Los nombres de las pestañas miden 10 px y van en mayúsculas.</li>
+        <li>Varios botones miden menos de 44 px.</li>
+      </ul>
+    </div>
+    <div class="lab-carta lab-carta--bien">
+      <h4><span class="lab-letra">✓</span>Lo que ya está bien y se queda</h4>
+      <ul>
+        <li>Las preguntas del registro: puedes contestar hablando o tocando, y casi todas se pueden saltar.</li>
+        <li>Los 9 tipos de ejercicio, el botón «Explicar mi error» y la energía que nunca bloquea.</li>
+        <li>Las calculadoras de Chispa, que piden un dato a la vez.</li>
+        <li>Impulso explicado con honestidad.</li>
+        <li>Los 60 iconos de barro.</li>
+        <li>La opción de «menos movimiento».</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================================================================== 2 -->
+<section class="lab-sec" id="mapa">
+  <div class="lab-sec__cab">
+    <div class="lab-sec__n">2 · Mapa nuevo</div>
+    <h2>Las mismas cinco pestañas, con letreros claros</h2>
+    <p>Comparé tres formas de ordenar la app, y tres jueces las calificaron: una persona nueva, el producto y sus riesgos, y el diseño con la accesibilidad. Ganó la que cambia menos de lugar y arregla lo que confunde, con las mejores ideas de las otras dos. Quien ya usa la app encuentra todo donde estaba, con un nombre más claro.</p>
+  </div>
+  <div class="lab-rejilla">
+    <div class="lab-carta n-arbol">
+      <h4>🗺️ 1 · Aprender — «Tu ruta»</h4>
+      <ul>
+        <li><strong>Lo que sigue</strong>: la lección o el reto que toca, con su botón. Siempre primero.</li>
+        <li>Meta de hoy, en una línea · <strong>Esta semana</strong>, plegada (metas y plan de Impulso)</li>
+        <li>El mapa: 8 niveles, 50 lecciones y 8 retos reales, abierto en tu parada</li>
+        <li>Lección → resultados → <strong>tarea para tu negocio</strong> (opcional, no se pierde)</li>
+        <li>Hoja «Así vas»: racha, vidas, puntos y monedas</li>
+      </ul>
+    </div>
+    <div class="lab-carta n-arbol">
+      <h4>🧮 2 · Practicar — «Practicar»</h4>
+      <ul>
+        <li>Negocio de práctica de 12 semanas, con dinero de mentira. Meta: ganar $15,000.</li>
+        <li>Ensayar una plática con un cliente (con Chispa)</li>
+        <li class="n-apoyo">Cuando La Plaza tenga vecinos de verdad, ocupa esta pestaña y Practicar pasa a la ruta, después del nivel 3.</li>
+      </ul>
+    </div>
+    <div class="lab-carta n-arbol">
+      <h4><img src="3d/chispa-feliz-chica.webp" alt="" style="width:28px;height:28px;display:inline;vertical-align:-6px"> 3 · Mentor — «Chispa, tu mentor»</h4>
+      <ul>
+        <li>«Qué puedo hacer contigo»: sacar cuentas · revisar · ensayar una venta · planear</li>
+        <li>Calculadoras de precio, margen, cuánto vender para no perder…</li>
+        <li>Revisar todo mi negocio</li>
+      </ul>
+    </div>
+    <div class="lab-carta n-arbol">
+      <h4>📂 4 · Mi negocio — «Mi negocio»</h4>
+      <ul>
+        <li><strong>Lo que sigue</strong> en tu plan, y un solo medidor</li>
+        <li>Lo básico · Mi plan (12 partes) · Objetivos y pendientes · Mis notas</li>
+        <li><strong>Dar a conocer</strong>: Tu puesto en La Plaza (con su estado), Compartir un avance, Textos listos</li>
+        <li>‹ <strong>La Plaza</strong> › Tu puesto · Decorar · Conversaciones · Más opciones (denunciar, bloquear)</li>
+      </ul>
+    </div>
+    <div class="lab-carta n-arbol">
+      <h4><span class="n-tab__ini" style="display:inline-grid;vertical-align:-4px">A</span> 5 · Perfil — «Tu perfil»</h4>
+      <ul>
+        <li><strong>⚙️ Ajustes</strong>, arriba: Tu cuenta (entrar, cerrar sesión, borrar) · Suscripción · Tus datos · Apariencia · Sonido y voz · Cómo te responde Chispa</li>
+        <li>Tu avance · Tu liga · Tienda · Últimos 28 días · Insignias</li>
+      </ul>
+    </div>
+    <div class="lab-carta n-arbol">
+      <h4>👋 La primera vez</h4>
+      <ul>
+        <li>Bienvenida: Chispa se presenta (se toca y salta)</li>
+        <li>Tu idea es tuya → 4 preguntas («Todavía no tengo una idea» siempre a la mano) → Esto entendí</li>
+        <li>→ <strong>directo a tu primera lección</strong>: 9 toques, hoy son 12</li>
+      </ul>
+    </div>
+  </div>
+  <div class="lab-nota" style="margin-top:14px"><strong>Cada pantalla</strong> tiene su título visible. Las que no son pestaña llevan arriba «‹ y el lugar al que regresas», con la pestaña de la que vienes encendida. La flecha, el «atrás» de Android y el gesto del iPhone hacen lo mismo.</div>
+</section>
+
+<!-- ================================================================== 3 -->
+<section class="lab-sec" id="secciones">
+  <div class="lab-sec__cab">
+    <div class="lab-sec__n">3 · Secciones</div>
+    <h2>Sección, nombre, icono y para qué sirve</h2>
+    <p>Un nombre por cosa, en palabras de todos los días. Lo de la derecha es lo que se deja de decir.</p>
+  </div>
+  <div class="lab-tabla-envoltura">
+  <table class="lab-tabla">
+    <thead><tr><th>Sección</th><th>Nombre</th><th>Icono</th><th>Para qué sirve</th><th>Se deja de decir</th></tr></thead>
+    <tbody>
+      <tr><td>Pestaña 1</td><td><strong>Aprender</strong> · título «Tu ruta»</td><td>🗺️</td><td>Lo que sigue, la meta de hoy y el mapa de niveles.</td><td>«Ruta» como pestaña (en Guadalajara es el camión)</td></tr>
+      <tr><td>Pestaña 2</td><td><strong>Practicar</strong></td><td>🧮 caja registradora</td><td>Negocio de práctica de 12 semanas y ensayar ventas.</td><td>Simulador, fábrica</td></tr>
+      <tr><td>Pestaña 3</td><td><strong>Mentor</strong> · título «Chispa, tu mentor»</td><td><img src="3d/chispa-feliz-chica.webp" alt="" style="width:28px;height:28px"></td><td>Preguntar, sacar cuentas, revisar y ensayar.</td><td>El cerebro rosa; el rango «Mentor» pasa a «Guía»</td></tr>
+      <tr><td>Pestaña 4</td><td><strong>Mi negocio</strong></td><td>📂</td><td>Tus datos, tu plan, tus objetivos y darte a conocer.</td><td>Expediente, Mi emprendimiento, «perfil 40%»</td></tr>
+      <tr><td>Pestaña 5</td><td><strong>Perfil</strong> · título «Tu perfil»</td><td>tu inicial</td><td>Tu avance, la liga, la tienda y los ajustes.</td><td>Chispa como tu foto, «Nv 2»</td></tr>
+      <tr><td>Aprender</td><td><strong>Lección</strong></td><td>📖</td><td>Lo que aprendes dentro de la app, en 5 minutos.</td><td>Misión del día</td></tr>
+      <tr><td>Aprender</td><td><strong>Tarea para tu negocio</strong> · calificación de 0 a 100</td><td>✍️</td><td>Aplicar la lección a tu negocio. Opcional y no se pierde.</td><td>Misión real, misión aplicada, misión del mundo real</td></tr>
+      <tr><td>Aprender</td><td><strong>Reto real</strong></td><td>🚩</td><td>Lo que haces fuera de la app; abre el nivel siguiente.</td><td>Jefe final, desafío, Cazajefes</td></tr>
+      <tr><td>Aprender</td><td><strong>Meta de hoy</strong> · <strong>Metas de la semana</strong></td><td>⭐ · 🎯</td><td>Los puntos de hoy y las cinco metas con premio.</td><td>«Meta» para lo del negocio (eso es «Objetivos»)</td></tr>
+      <tr><td>Arriba</td><td><strong>Racha</strong> · <strong>Vidas</strong></td><td>🔥 · ❤️</td><td>Días seguidos y vidas para equivocarte. Solo en Aprender y en la lección, con su palabra.</td><td>Energía, la copa en la barra</td></tr>
+      <tr><td>Perfil</td><td><strong>Puntos</strong> · <strong>Monedas</strong> · <strong>Tienda</strong></td><td>⭐ · 🪙 · 🛍️</td><td>Lo que ganas y en qué lo cambias, con confirmación antes de gastar.</td><td>XP, la moneda con «$»</td></tr>
+      <tr><td>Perfil</td><td><strong>Tu liga</strong></td><td>🏆 medalla propia</td><td>La tabla de la semana, con la regla real y el aviso de participantes de práctica a la vista.</td><td>«Los 3 primeros suben el domingo»</td></tr>
+      <tr><td>Mi negocio</td><td><strong>Tu puesto</strong> en <strong>La Plaza</strong></td><td>🏪</td><td>Que otros negocios te conozcan. Dice si se ve: «Solo tú lo ves», «Visible» o «Cerrado».</td><td>Vitrina</td></tr>
+      <tr><td>La Plaza</td><td><strong>Me interesa</strong> → Esperando respuesta → <strong>Aceptar y conversar</strong></td><td>💬</td><td>Acercarte a otro negocio; se puede retirar.</td><td>Veo valor, saludo, acercarse</td></tr>
+      <tr><td>Perfil</td><td><strong>Ajustes</strong></td><td>⚙️ con su palabra</td><td>Tu cuenta primero; borrar la cuenta a tres toques.</td><td>«Ajustes» como subtítulo a 4 pantallas</td></tr>
+      <tr><td>Toda la app</td><td><strong>Emprendo</strong></td><td>Chispa</td><td>Un solo nombre visible.</td><td>Modo Emprendedor, EMPRENDO</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- ================================================================== 4 -->
+<section class="lab-sec" id="pantallas">
+  <div class="lab-sec__cab">
+    <div class="lab-sec__n">4 · Propuesta visual</div>
+    <h2>Las pantallas principales</h2>
+    <p>Con la ropa de verdad de la app y tu Chispa en 3D. Cada pantalla tiene su título arriba, un solo botón principal y una forma de regresar. Las caras de Chispa ya son tus 7 poses.</p>
+  </div>
+
+  <div class="lab-rejilla">
+
+    <!-- 1 · Bienvenida -->
+    <div class="lab-panel">
+      <div class="lab-panel__cab"><span class="lab-panel__n">1</span><span class="lab-panel__t">Bienvenida</span>
+        <p class="lab-panel__p">El único Chispa que se toca. Se presenta por su nombre, dice qué hace la app en una frase y lleva directo a empezar.</p></div>
+      <div class="lab-tel">
+        <div></div>
+        <div class="lab-tel__vista"><div class="screen" style="align-items:center;text-align:center;justify-content:center;min-height:100%;gap:14px">
+          <div class="chispa3d" data-chispa3d style="width:250px">
+            <div class="chispa3d__sombra"></div>
+            <img src="3d/chispa-feliz-visor.webp" alt="Chispa">
+            <span class="chispa3d__aviso">Tócame</span>
+          </div>
+          <div class="n-t1" style="font-size:30px">Hola, soy Chispa</div>
+          <p class="n-p" style="font-size:16px;max-width:290px">Te acompaño a pasar de tu idea a tu primera venta. Un paso cada día.</p>
+          <div class="n-grupo" style="width:100%;text-align:left">
+            <div class="n-fila" style="min-height:52px"><span>📖</span><span class="n-fila__txt"><span class="n-fila__t" style="font-size:15px">Lecciones de 5 minutos</span></span></div>
+            <div class="n-fila" style="min-height:52px"><span>✍️</span><span class="n-fila__txt"><span class="n-fila__t" style="font-size:15px">Tareas para tu negocio de verdad</span></span></div>
+            <div class="n-fila" style="min-height:52px"><span>💬</span><span class="n-fila__txt"><span class="n-fila__t" style="font-size:15px">Pregúntame lo que quieras</span></span></div>
+          </div>
+          <button class="btn n-btn btn--block btn--lg" type="button">Empezar</button>
+          <button class="btn n-btn n-btn--texto" type="button">Ya tenía Emprendo: recuperar mi avance</button>
+          <div class="n-apoyo">Sin cuentas ni contraseñas. Funciona sin internet.</div>
+        </div></div>
+        <div></div>
+      </div>
+    </div>
+
+    <!-- 2 · Primera pregunta -->
+    <div class="lab-panel">
+      <div class="lab-panel__cab"><span class="lab-panel__n">2</span><span class="lab-panel__t">La primera pregunta</span>
+        <p class="lab-panel__p">Dice cuántas faltan, deja hablar o escribir con el mismo peso y tiene salida para quien todavía no tiene idea.</p></div>
+      <div class="lab-tel">
+        <div class="n-head"><button class="n-head__volver" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Atrás</button><div class="n-head__t">Pregunta 1 de 3</div></div>
+        <div class="lab-tel__vista"><div class="screen">
+          <div class="pbar pbar--sm pbar--brand"><div class="pbar__fill" style="width:33%"></div></div>
+          <div class="chispa-dice">
+            <div class="n-render" style="width:80px;height:80px;flex:none"><img src="3d/chispa-explicando-chica.webp" alt=""></div>
+            <div class="speech">¿Cuál es tu idea de negocio? Cuéntamela como a una amiga.</div>
+          </div>
+          <div class="grid-2">
+            <button class="btn n-btn btn--block" type="button">🎤 Hablar</button>
+            <button class="btn n-btn btn--block" type="button">✍️ Escribir</button>
+          </div>
+          <div class="n-apoyo">Por ejemplo: velas aromáticas, tacos de canasta, uñas a domicilio.</div>
+          <div class="sep">o</div>
+          <button class="btn n-btn n-btn--sec btn--block" type="button">Todavía no tengo una idea</button>
+          <div class="n-apoyo" style="text-align:center">Te ayudo a encontrarla en las primeras lecciones.</div>
+        </div></div>
+        <div></div>
+      </div>
+    </div>
+
+    <!-- 3 · Tu ruta, primera vez -->
+    <div class="lab-panel">
+      <div class="lab-panel__cab"><span class="lab-panel__n">3</span><span class="lab-panel__t">Tu ruta, el primer día</span>
+        <p class="lab-panel__p">Una sola cosa arriba: tu primera lección. Lo demás aparece después. Arriba, la racha y los puntos con su nombre.</p></div>
+      <div class="lab-tel">
+        <header class="n-top"><div class="n-top__t"><span>🗺️</span>Tu ruta</div>
+          <button class="n-ind" type="button" aria-label="Racha: empieza hoy"><span class="n-ind__v"><span>🔥</span>hoy</span><span class="n-ind__e">racha</span></button>
+          <button class="n-ind" type="button" aria-label="5 vidas"><span class="n-ind__v"><span>❤️</span>5</span><span class="n-ind__e">vidas</span></button></header>
+        <div class="lab-tel__vista"><div class="screen">
+          <div class="n-sigue">
+            <div class="n-etiqueta">Empieza aquí</div>
+            <div class="n-sigue__chispa n-render"><img src="3d/chispa-feliz-34.webp" alt=""></div>
+            <div class="n-sigue__t">Tu primera lección: emprender no es tener una idea</div>
+            <div class="n-sigue__meta"><span>📖 Lección</span><span>⏳ 5 min</span></div>
+            <button class="btn n-btn btn--block" type="button">Empezar lección</button>
+          </div>
+          <div class="n-t2">Así funciona tu ruta</div>
+          <div class="n-grupo">
+            <div class="n-fila"><span>📖</span><span class="n-fila__txt"><span class="n-fila__t">Lección</span><span class="n-fila__p">Aprendes algo en 5 minutos</span></span></div>
+            <div class="n-fila"><span>✍️</span><span class="n-fila__txt"><span class="n-fila__t">Tarea para tu negocio</span><span class="n-fila__p">Lo aplicas a tus velas</span></span></div>
+            <div class="n-fila"><span>🚩</span><span class="n-fila__txt"><span class="n-fila__t">Reto real</span><span class="n-fila__p">Lo haces fuera de la app y abre el siguiente nivel</span></span></div>
+          </div>
+        </div></div>
+        <nav class="n-tabs" data-tabs="aprender"></nav>
+      </div>
+    </div>
+
+    <!-- 4 · Tu ruta, regresando -->
+    <div class="lab-panel">
+      <div class="lab-panel__cab"><span class="lab-panel__n">4</span><span class="lab-panel__t">Tu ruta, cuando regresas</span>
+        <p class="lab-panel__p">«Lo que sigue» arriba, siempre. La meta del día va aparte, en una línea. Las paradas llevan su nombre aunque estén cerradas, y el mapa se abre en la tuya.</p></div>
+      <div class="lab-tel">
+        <header class="n-top"><div class="n-top__t"><span>🗺️</span>Tu ruta</div>
+          <button class="n-ind" type="button"><span class="n-ind__v"><span>🔥</span>12</span><span class="n-ind__e">racha</span></button>
+          <button class="n-ind" type="button"><span class="n-ind__v"><span>❤️</span>5</span><span class="n-ind__e">vidas</span></button></header>
+        <div class="lab-tel__vista"><div class="screen">
+          <div class="n-sigue">
+            <div class="n-etiqueta">Lo que sigue</div>
+            <div class="n-sigue__chispa n-render"><img src="3d/chispa-feliz-34.webp" alt=""></div>
+            <div class="n-sigue__t">Cómo detectar problemas reales</div>
+            <div class="n-sigue__meta"><span>📖 Lección 3 de 8</span><span>⏳ 6 min</span></div>
+            <button class="btn n-btn btn--block" type="button">Seguir</button>
+            <div class="n-sigue__tarea">✍️ Tarea pendiente: tus 3 clientes · <b>Hacerla</b></div>
+          </div>
+          <button class="n-aviso n-aviso--info" type="button" style="width:100%;text-align:left;align-items:center"><span>🏪</span><span><strong>A Café Raíz le interesa tu puesto</strong>Contéstale en La Plaza</span><span class="n-fila__flecha">›</span></button>
+          <div class="row between"><span class="n-p" style="font-weight:800;color:var(--ink)">Meta de hoy</span><span class="n-estado n-estado--ok">✓ 30 de 30 puntos</span></div>
+          <button class="n-grupo n-fila" type="button" style="border-radius:20px"><span>🎯</span><span class="n-fila__txt"><span class="n-fila__t">Esta semana</span><span class="n-fila__p">2 de 5 metas · se reinicia el lunes</span></span><span class="n-fila__flecha">›</span></button>
+          <div class="n-nivel"><div class="n-nivel__emb">🔎</div><div><div class="n-nivel__t">Nivel 1 · Descubre</div><div class="n-nivel__p">Encuentras problemas reales · 2 de 8</div></div><button class="n-nivel__info" type="button" aria-label="Qué es este nivel">i</button></div>
+          <div class="n-mapa">
+            <div class="n-parada n-parada--hecha"><span class="n-parada__b">✓</span><span class="n-parada__txt"><span class="n-parada__t">Emprender no es tener una idea</span><span class="n-parada__p">Hecha</span></span></div>
+            <div class="n-parada n-parada--hecha"><span class="n-parada__b">✓</span><span class="n-parada__txt"><span class="n-parada__t">Tu cliente ideal</span><span class="n-parada__p">Hecha · ✍️ tarea pendiente</span></span></div>
+            <div class="n-parada n-parada--actual"><span class="n-aqui">Vas aquí</span><span class="n-parada__b">📖</span><span class="n-parada__txt"><span class="n-parada__t">Cómo detectar problemas reales</span><span class="n-parada__p">6 min</span></span></div>
+            <div class="n-parada n-parada--cerrada"><span class="n-parada__b">🔒</span><span class="n-parada__txt"><span class="n-parada__t">Tu primera entrevista</span><span class="n-parada__p">Se abre al terminar la anterior</span></span></div>
+            <div class="n-parada n-parada--reto"><span class="n-parada__b">🚩</span><span class="n-parada__txt"><span class="n-parada__t">Reto real: habla con 5 clientes</span><span class="n-parada__p">Fuera de la app · abre el nivel 2</span></span></div>
+          </div>
+        </div></div>
+        <nav class="n-tabs" data-tabs="aprender"></nav>
+      </div>
+    </div>
+
+    <!-- 5 · Lección -->
+    <div class="lab-panel">
+      <div class="lab-panel__cab"><span class="lab-panel__n">5</span><span class="lab-panel__t">La lección</span>
+        <p class="lab-panel__p">El corazón vuelve junto a sus vidas. El acierto dice «Correcto», con su marca, no solo en verde. Y el botón es el naranja de acción.</p></div>
+      <div class="lab-tel">
+        <div class="n-lec-top"><button class="n-cerrar-x" type="button" aria-label="Salir de la lección">✕</button><div class="pbar pbar--brand"><div class="pbar__fill" style="width:45%"></div></div><span class="n-vidas" aria-label="4 vidas"><span>❤️</span>4</span></div>
+        <div class="lab-tel__vista"><div class="screen">
+          <div class="n-etiqueta">Elige una</div>
+          <div class="n-t2" style="font-size:21px">¿Cuál de estas frases te dice que alguien de verdad compraría?</div>
+          <button class="opt" type="button"><span class="opt__key">1</span><span class="opt__body">«Qué buena idea, deberías hacerlo»</span></button>
+          <button class="opt is-correct" type="button"><span class="opt__key">2</span><span class="opt__body">«Te doy $200 de anticipo para apartar el mío»</span><span class="opt__mark">✓</span></button>
+          <button class="opt" type="button"><span class="opt__key">3</span><span class="opt__body">«Sí, yo lo compraría»</span></button>
+        </div></div>
+        <div class="n-pie n-pie--ok">
+          <div class="n-pie__t"><span>✅</span>Correcto</div>
+          <div class="n-p" style="color:var(--ink)">Quien pone dinero antes de tener el producto ya compró. Las otras dos son buenas intenciones.</div>
+          <button class="btn n-btn btn--block" type="button">Continuar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6 · Terminaste -->
+    <div class="lab-panel">
+      <div class="lab-panel__cab"><span class="lab-panel__n">6</span><span class="lab-panel__t">Terminaste la lección</span>
+        <p class="lab-panel__p">Un solo momento: lo que ganaste y lo que sigue. La tarea ya no se pierde: si la dejas para después, te espera en la ruta y en Mi negocio.</p></div>
+      <div class="lab-tel">
+        <div></div>
+        <div class="lab-tel__vista"><div class="screen" style="text-align:center;align-items:center">
+          <div class="n-render" style="width:190px;height:190px"><img src="3d/chispa-celebrando.webp" alt=""></div>
+          <div class="n-t1">¡Lo lograste!</div>
+          <p class="n-p">Ya sabes cómo se ve un cliente que de verdad compra.</p>
+          <div class="grid-3" style="width:100%">
+            <div class="metric"><span class="metric__label">Puntos</span><span class="metric__value">⭐ +20</span></div>
+            <div class="metric"><span class="metric__label">Monedas</span><span class="metric__value">🪙 +12</span></div>
+            <div class="metric"><span class="metric__label">Racha</span><span class="metric__value">🔥 13</span></div>
+          </div>
+          <div class="n-grupo" style="width:100%;text-align:left">
+            <div class="n-fila"><span>✍️</span><span class="n-fila__txt"><span class="n-fila__t">Tarea para tus velas</span><span class="n-fila__p">Escribe 3 frases que te dirían tus clientes · 5 min</span></span></div>
+          </div>
+          <button class="btn n-btn btn--block" type="button">Seguir</button>
+          <button class="btn n-btn n-btn--sec btn--block" type="button">Hacer la tarea ahora · opcional</button>
+        </div></div>
+        <div></div>
+      </div>
+    </div>
+
+    <!-- 7 · Chispa -->
+    <div class="lab-panel">
+      <div class="lab-panel__cab"><span class="lab-panel__n">7</span><span class="lab-panel__t">Chispa, tu mentor</span>
+        <p class="lab-panel__p">La pestaña lleva su cara y su nombre. Con el chat vacío enseña todo lo que sabe hacer, con palabras de quien vende, no frases que haya que adivinar.</p></div>
+      <div class="lab-tel">
+        <header class="n-top"><div class="n-top__t"><img src="3d/chispa-feliz-chica.webp" alt="" style="width:34px;height:34px">Chispa, tu mentor</div></header>
+        <div class="lab-tel__vista"><div class="screen" style="gap:10px">
+          <div class="chispa-dice">
+            <div class="n-render" style="width:72px;height:72px;flex:none"><img src="3d/chispa-explicando-chica.webp" alt=""></div>
+            <div class="speech">¿En qué te ayudo hoy? Puedo sacar cuentas contigo o practicar una venta.</div>
+          </div>
+          <div class="n-puedo">
+            <div class="n-puedo__g">Sacar cuentas</div>
+            <button class="n-puedo__b" type="button">¿Cuánto cobro por mis velas?</button>
+            <button class="n-puedo__b" type="button">¿Cuánto me queda de cada venta?</button>
+            <button class="n-puedo__b" type="button">¿Cuánto vendo para no perder?</button>
+            <div class="n-puedo__g">Ensayar una venta</div>
+            <button class="n-puedo__b" type="button">Cuando me dicen «está caro»</button>
+            <div class="n-puedo__g">Revisar y planear</div>
+            <button class="n-puedo__b" type="button">Revisa todo mi negocio</button>
+            <button class="n-puedo__b" type="button">¿Qué hago hoy?</button>
+          </div>
+        </div></div>
+        <div>
+          <div class="n-escribe"><input class="input" placeholder="Escribe tu duda…" aria-label="Escribe tu duda"><button class="n-escribe__b" type="button" aria-label="Hablar">🎤</button><button class="n-escribe__b n-escribe__b--enviar" type="button" aria-label="Enviar">➤</button></div>
+          <nav class="n-tabs" data-tabs="mentor"></nav>
+        </div>
+      </div>
+    </div>
+
+    <!-- 8 · Mi negocio -->
+    <div class="lab-panel">
+      <div class="lab-panel__cab"><span class="lab-panel__n">8</span><span class="lab-panel__t">Mi negocio</span>
+        <p class="lab-panel__p">Las dos pantallas de hoy se vuelven una. Un solo medidor, lo que sigue arriba, y cada sección dice con palabras si está lista.</p></div>
+      <div class="lab-tel">
+        <header class="n-top"><div class="n-top__t"><span>📂</span>Mi negocio</div></header>
+        <div class="lab-tel__vista"><div class="screen">
+          <div class="n-cab">
+            <div class="n-cab__img">🕯️</div>
+            <div style="min-width:0;flex:1"><div class="n-t2" style="font-size:19px">Velas Luna</div><div class="n-apoyo">Velas aromáticas hechas a mano</div>
+              <div class="n-medidor"><div class="pbar pbar--sm pbar--brand"><div class="pbar__fill" style="width:33%"></div></div><span class="n-apoyo" style="font-weight:800">Tu plan: 4 de 12 secciones listas</span></div></div>
+          </div>
+          <div class="n-aviso n-aviso--info" style="align-items:center"><span>✍️</span><span><strong>Lo que sigue</strong>El problema que resuelves</span><span class="n-aviso__accion">Escribirlo</span></div>
+          <div class="n-grupo">
+            <div class="n-grupo__t n-etiqueta">Lo básico</div>
+            <button class="n-fila" type="button"><span>💡</span><span class="n-fila__txt"><span class="n-fila__t">Tu idea</span><span class="n-fila__p">Velas de soya para regalar</span></span><span class="n-estado n-estado--ok">✓ Lista</span></button>
+            <button class="n-fila" type="button"><span>👥</span><span class="n-fila__txt"><span class="n-fila__t">A quién le vendes</span><span class="n-fila__p">Mujeres de 25 a 40 que regalan detalles</span></span><span class="n-estado n-estado--ok">✓ Lista</span></button>
+            <button class="n-fila" type="button"><span>🏷️</span><span class="n-fila__txt"><span class="n-fila__t">Costos y precio</span><span class="n-fila__p">Vendes a $120 · te cuesta $45 · Lo guardó Chispa</span></span><span class="n-estado n-estado--ok">✓ Lista</span></button>
+          </div>
+          <div class="n-grupo">
+            <div class="n-grupo__t n-etiqueta">Tu plan · 12 secciones</div>
+            <button class="n-fila" type="button"><span>🧩</span><span class="n-fila__txt"><span class="n-fila__t">El problema que resuelves</span><span class="n-fila__p">Se llena en la lección 3 de Descubre</span></span><span class="n-estado n-estado--pend">Pendiente</span></button>
+            <button class="n-fila" type="button"><span>📣</span><span class="n-fila__txt"><span class="n-fila__t">Dónde vendes</span><span class="n-fila__p">Instagram y bazares</span></span><span class="n-estado n-estado--falta">! Le falta algo</span></button>
+            <button class="n-fila" type="button"><span class="n-fila__txt" style="padding-left:38px"><span class="n-fila__t" style="color:var(--accion)">Ver las 12 secciones</span></span><span class="n-fila__flecha">›</span></button>
+          </div>
+          <div class="n-grupo">
+            <div class="n-grupo__t n-etiqueta">Dar a conocer tu negocio</div>
+            <button class="n-fila" type="button"><span>🎨</span><span class="n-fila__txt"><span class="n-fila__t">Imagen para compartir</span><span class="n-fila__p">Lista para tus historias</span></span><span class="n-fila__flecha">›</span></button>
+            <button class="n-fila" type="button"><span>🏪</span><span class="n-fila__txt"><span class="n-fila__t">Tu puesto en La Plaza</span><span class="n-fila__p">Guardado en tu teléfono</span></span><span class="n-estado n-estado--privado">🔒 Solo tú lo ves</span></button>
+          </div>
+        </div></div>
+        <nav class="n-tabs" data-tabs="negocio"></nav>
+      </div>
+    </div>
+
+    <!-- 9 · La Plaza -->
+    <div class="lab-panel">
+      <div class="lab-panel__cab"><span class="lab-panel__n">9</span><span class="lab-panel__t">La Plaza</span>
+        <p class="lab-panel__p">Se ve antes de prepararte nada, y siempre dice si otros ven tu puesto. Una sola palabra: <strong>tu puesto</strong>. «Así está bien» ya no echa confeti sin publicar.</p></div>
+      <div class="lab-tel">
+        <div class="n-head"><button class="n-head__volver" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Mi negocio</button><div class="n-head__t">La Plaza</div></div>
+        <div class="lab-tel__vista"><div class="screen">
+          <div class="n-render" style="height:150px;background:linear-gradient(180deg,#FFF3E6,transparent);border-radius:22px;font-size:84px">🏪<span class="n-pend">dibujo: la plaza</span></div>
+          <div class="n-t2" style="font-size:19px">Aquí te conocen otros negocios como el tuyo</div>
+          <div class="n-apoyo" style="margin-top:-8px">Es para hacer contactos, no para venderle a clientes.</div>
+          <div class="n-grupo">
+            <div class="n-fila" style="align-items:flex-start"><span>🏪</span><span class="n-fila__txt"><span class="n-fila__t">Tu puesto: Velas Luna</span><span class="n-fila__p">Ya está armado con lo que me contaste.</span></span><span class="n-estado n-estado--privado">🔒 Solo tú lo ves</span></div>
+          </div>
+          <div class="n-aviso n-aviso--info"><span>💬</span><span><strong>Para que otros te vean</strong>Entra con tu correo. Te mando un código, sin contraseñas.</span></div>
+          <button class="btn n-btn btn--block" type="button">Abrir mi puesto en La Plaza</button>
+          <button class="btn n-btn n-btn--sec btn--block" type="button">Ver y corregir mi puesto</button>
+          <button class="btn n-btn n-btn--texto" type="button">+ Invitar a alguien</button>
+          <div class="n-apoyo" style="text-align:center">La Plaza es para mayores de 18 años. En cada puesto puedes denunciar o bloquear desde «⋯ Más».</div>
+        </div></div>
+        <nav class="n-tabs" data-tabs="negocio"></nav>
+      </div>
+    </div>
+
+    <!-- 10 · Perfil -->
+    <div class="lab-panel">
+      <div class="lab-panel__cab"><span class="lab-panel__n">10</span><span class="lab-panel__t">Perfil: tu avance</span>
+        <p class="lab-panel__p">Solo tú, no tu negocio. Ajustes arriba, a un toque. Cada número dice qué es, y desde aquí se llega a canjear monedas y a la liga.</p></div>
+      <div class="lab-tel">
+        <header class="n-top"><div class="n-top__t"><span class="n-tab__ini" style="width:30px;height:30px">A</span>Tu perfil</div><button class="n-ind n-ind--btn" type="button" style="flex-direction:row;gap:6px;padding:0 12px"><span>⚙️</span><span style="font-weight:900;font-size:14px">Ajustes</span></button></header>
+        <div class="lab-tel__vista"><div class="screen">
+          <div class="n-cab">
+            <div class="n-cab__img" style="font-size:40px;font-weight:900;color:var(--accion)">A</div>
+            <div><div class="n-t2" style="font-size:20px">Ana</div><div class="n-apoyo">Tu título: Exploradora · 60 puntos para Aprendiz</div></div>
+          </div>
+          <div class="n-avance">
+            <button type="button"><span class="n-avance__v"><span>🔥</span>12</span><span class="n-avance__e">Racha</span><span class="n-avance__p">Días seguidos aprendiendo</span></button>
+            <button type="button"><span class="n-avance__v"><span>❤️</span>5</span><span class="n-avance__e">Vidas</span><span class="n-avance__p">Vuelve 1 cada 30 min</span></button>
+            <button type="button"><span class="n-avance__v"><span>⭐</span>640</span><span class="n-avance__e">Puntos</span><span class="n-avance__p">Ver la liga ›</span></button>
+            <button type="button"><span class="n-avance__v"><span>🪙</span>340</span><span class="n-avance__e">Monedas</span><span class="n-avance__p">Canjear monedas ›</span></button>
+          </div>
+          <button class="n-grupo n-fila" type="button" style="border-radius:20px"><span>🏆</span><span class="n-fila__txt"><span class="n-fila__t">Liga Plata</span><span class="n-fila__p">Sube con tus puntos · Oro desde 800</span></span><span class="n-fila__flecha">›</span></button>
+          <button class="n-grupo n-fila" type="button" style="border-radius:20px"><span>🎖️</span><span class="n-fila__txt"><span class="n-fila__t">Insignias</span><span class="n-fila__p">2 de 27</span></span><span class="n-fila__flecha">›</span></button>
+          <button class="n-grupo n-fila" type="button" style="border-radius:20px;border-color:rgba(255,107,26,.3)"><span>🎒</span><span class="n-fila__txt"><span class="n-fila__t">Emprendo Impulso</span><span class="n-fila__p">Suscripción · 99 MXN al mes</span></span><span class="n-fila__flecha">›</span></button>
+        </div></div>
+        <nav class="n-tabs" data-tabs="perfil"></nav>
+      </div>
+    </div>
+
+    <!-- 11 · Ajustes -->
+    <div class="lab-panel">
+      <div class="lab-panel__cab"><span class="lab-panel__n">11</span><span class="lab-panel__t">Ajustes</span>
+        <p class="lab-panel__p">Su propia pantalla, en grupos con nombre. Borrar la cuenta se encuentra en segundos, y lo técnico de la IA se va a «Opciones avanzadas».</p></div>
+      <div class="lab-tel">
+        <div class="n-head"><button class="n-head__volver" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Perfil</button><div class="n-head__t">Ajustes</div></div>
+        <div class="lab-tel__vista"><div class="screen" style="gap:12px">
+          <div class="n-grupo"><div class="n-grupo__t n-etiqueta">Tu cuenta</div>
+            <div class="n-fila"><span>💬</span><span class="n-fila__txt"><span class="n-fila__t">ana@gmail.com</span><span class="n-fila__p">Con él entras a La Plaza y a Impulso</span></span></div>
+            <button class="n-fila" type="button"><span class="n-fila__txt" style="padding-left:38px"><span class="n-fila__t">Cerrar sesión</span></span><span class="n-fila__flecha">›</span></button>
+            <button class="n-fila n-fila--peligro" type="button"><span class="n-fila__txt" style="padding-left:38px"><span class="n-fila__t">Borrar mi cuenta</span></span><span class="n-fila__flecha">›</span></button></div>
+          <div class="n-grupo"><div class="n-grupo__t n-etiqueta">Suscripción</div>
+            <button class="n-fila" type="button"><span>🎒</span><span class="n-fila__txt"><span class="n-fila__t">Emprendo Impulso</span><span class="n-fila__p">Ver, recuperar o cancelar</span></span><span class="n-fila__flecha">›</span></button></div>
+          <div class="n-grupo"><div class="n-grupo__t n-etiqueta">Cómo se ve y se oye</div>
+            <div class="n-fila"><span>🌙</span><span class="n-fila__txt"><span class="n-fila__t">Modo oscuro</span></span><span class="n-estado n-estado--pend">Apagado</span></div>
+            <button class="n-fila" type="button"><span>🎨</span><span class="n-fila__txt"><span class="n-fila__t">Colores y ropa de Chispa</span></span><span class="n-fila__flecha">›</span></button>
+            <div class="n-fila"><span>🔊</span><span class="n-fila__txt"><span class="n-fila__t">Leer en voz alta</span></span><span class="n-estado n-estado--ok">✓ Encendido</span></div></div>
+          <div class="n-grupo"><div class="n-grupo__t n-etiqueta">Aprender</div>
+            <button class="n-fila" type="button"><span>⏳</span><span class="n-fila__txt"><span class="n-fila__t">Meta diaria</span><span class="n-fila__p">10 minutos al día</span></span><span class="n-fila__flecha">›</span></button>
+            <button class="n-fila" type="button"><span>💬</span><span class="n-fila__txt"><span class="n-fila__t">Cómo te contesta Chispa</span><span class="n-fila__p">Con mis cálculos, sin internet</span></span><span class="n-fila__flecha">›</span></button></div>
+          <div class="n-grupo"><div class="n-grupo__t n-etiqueta">Tus datos</div>
+            <button class="n-fila" type="button"><span>⬇️</span><span class="n-fila__txt"><span class="n-fila__t">Guardar una copia</span><span class="n-fila__p">Para pasarte a otro teléfono</span></span><span class="n-fila__flecha">›</span></button>
+            <button class="n-fila n-fila--peligro" type="button"><span>🗑️</span><span class="n-fila__txt"><span class="n-fila__t">Borrar mi progreso de este teléfono</span></span><span class="n-fila__flecha">›</span></button></div>
+        </div></div>
+        <nav class="n-tabs" data-tabs="perfil"></nav>
+      </div>
+    </div>
+
+    <!-- 12 · Hoja: qué son los números -->
+    <div class="lab-panel">
+      <div class="lab-panel__cab"><span class="lab-panel__n">12</span><span class="lab-panel__t">Al tocar un número de arriba</span>
+        <p class="lab-panel__p">Una hoja que explica todo de una vez y se cierra con un botón de verdad. La primera semana se abre sola una vez.</p></div>
+      <div class="lab-tel">
+        <header class="n-top"><div class="n-top__t"><span>🗺️</span>Tu ruta</div>
+          <button class="n-ind" type="button"><span class="n-ind__v"><span>🔥</span>12</span><span class="n-ind__e">racha</span></button>
+          <button class="n-ind" type="button"><span class="n-ind__v"><span>❤️</span>5</span><span class="n-ind__e">vidas</span></button></header>
+        <div class="lab-tel__vista" style="position:relative"><div class="screen"><div class="n-sigue" style="opacity:.6"><div class="n-etiqueta">Lo que sigue</div><div class="n-sigue__t">Cómo detectar problemas reales</div></div></div></div>
+        <nav class="n-tabs" data-tabs="aprender"></nav>
+        <div class="n-capa">
+          <div class="n-hoja">
+            <div class="n-hoja__cab"><div class="n-t2">Así vas</div><button class="n-cerrar" type="button">Cerrar</button></div>
+            <div class="n-grupo">
+              <div class="n-fila"><span>🔥</span><span class="n-fila__txt"><span class="n-fila__t">12 días de racha</span><span class="n-fila__p">Cumple tu meta diaria para no perderla</span></span></div>
+              <div class="n-fila"><span>⭐</span><span class="n-fila__txt"><span class="n-fila__t">640 puntos</span><span class="n-fila__p">Los ganas con cada lección. Te suben de liga.</span></span></div>
+              <div class="n-fila"><span>❤️</span><span class="n-fila__txt"><span class="n-fila__t">5 vidas</span><span class="n-fila__p">Cada error gasta una. Vuelve una cada 30 min.</span></span></div>
+              <div class="n-fila"><span>🪙</span><span class="n-fila__txt"><span class="n-fila__t">340 monedas</span><span class="n-fila__p">No son pesos: se canjean por pistas y ayudas.</span></span></div>
+            </div>
+            <button class="btn n-btn btn--block" type="button">Ver todo mi avance</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 13 · Practicar -->
+    <div class="lab-panel">
+      <div class="lab-panel__cab"><span class="lab-panel__n">13</span><span class="lab-panel__t">Practicar</span>
+        <p class="lab-panel__p">El simulador, con nombre que dice qué haces. La meta real a la vista, cada número con su etiqueta y la aclaración de que son números de ejemplo.</p></div>
+      <div class="lab-tel">
+        <header class="n-top"><div class="n-top__t"><span>🧮</span>Practicar</div></header>
+        <div class="lab-tel__vista"><div class="screen">
+          <div class="chispa-dice">
+            <div class="n-render" style="width:76px;height:76px;flex:none"><img src="3d/chispa-dinero-chica.webp" alt=""></div>
+            <div class="speech">Un negocio de práctica, con dinero de mentira. Equivócate aquí, no en tu negocio.</div>
+          </div>
+          <div class="n-grupo" style="padding:14px 16px;display:flex;flex-direction:column;gap:8px">
+            <div class="row between"><span class="n-t2">Meta: ganar $15,000</span><span class="n-apoyo" style="font-weight:800">Semana 1 de 12</span></div>
+            <div class="pbar pbar--sm pbar--brand"><div class="pbar__fill" style="width:8%"></div></div>
+            <div class="grid-2"><div class="metric"><span class="metric__label">Efectivo</span><span class="metric__value">$12,000</span></div><div class="metric"><span class="metric__label">Ganancia</span><span class="metric__value">$0</span></div></div>
+            <span class="n-apoyo">Números de ejemplo, no los de tu negocio.</span>
+          </div>
+          <div class="n-grupo">
+            <div class="n-fila"><span>🏷️</span><span class="n-fila__txt"><span class="n-fila__t">Precio de venta</span><span class="n-fila__p">Te cuesta $62 hacer cada uno</span></span><span class="n-t2">$150</span></div>
+            <div class="n-fila"><span>📦</span><span class="n-fila__txt"><span class="n-fila__t">Material que compras</span><span class="n-fila__p">Cuesta $0 en total</span></span><span class="n-t2">0</span></div>
+            <div class="n-fila"><span>📣</span><span class="n-fila__txt"><span class="n-fila__t">Publicidad</span><span class="n-fila__p">Sube la demanda, baja tu efectivo</span></span><span class="n-t2">$0</span></div>
+          </div>
+          <button class="btn n-btn btn--block" type="button">Jugar esta semana</button>
+          <button class="btn n-btn n-btn--texto" type="button">Ensayar una plática con un cliente</button>
+        </div></div>
+        <nav class="n-tabs" data-tabs="practicar"></nav>
+      </div>
+    </div>
+
+    <!-- 14 · Más opciones en La Plaza -->
+    <div class="lab-panel">
+      <div class="lab-panel__cab"><span class="lab-panel__n">14</span><span class="lab-panel__t">Más opciones, en cada puesto</span>
+        <p class="lab-panel__p">Lo que Apple pide y hoy solo existe dentro de una conversación aceptada: denunciar y bloquear, por separado, desde cualquier puesto, acercamiento o conversación.</p></div>
+      <div class="lab-tel">
+        <div class="n-head"><button class="n-head__volver" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>La Plaza</button><div class="n-head__t">Café Raíz</div></div>
+        <div class="lab-tel__vista"><div class="screen"><div class="n-grupo" style="padding:16px;opacity:.55"><div class="n-t2">Café Raíz</div><div class="n-apoyo">Café de olla para oficinas</div></div></div></div>
+        <nav class="n-tabs" data-tabs="negocio"></nav>
+        <div class="n-capa">
+          <div class="n-hoja">
+            <div class="n-hoja__cab"><div class="n-t2">Más opciones</div><button class="n-cerrar" type="button">Cerrar</button></div>
+            <div class="n-grupo">
+              <button class="n-fila" type="button"><span class="n-fila__txt"><span class="n-fila__t">Bloquear a Café Raíz</span><span class="n-fila__p">Ya no verás su puesto ni podrá escribirte.</span></span><span class="n-fila__flecha">›</span></button>
+              <button class="n-fila n-fila--peligro" type="button"><span class="n-fila__txt"><span class="n-fila__t">Denunciar este puesto</span><span class="n-fila__p">Me dices qué pasó y lo revisamos. Te pregunto antes de mandarlo.</span></span><span class="n-fila__flecha">›</span></button>
+              <button class="n-fila" type="button"><span class="n-fila__txt"><span class="n-fila__t">Ocultar esta conversación</span><span class="n-fila__p">Solo en tu teléfono.</span></span><span class="n-fila__flecha">›</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ================================================================== 5 -->
+<section class="lab-sec" id="sistema">
+  <div class="lab-sec__cab">
+    <div class="lab-sec__n">5 · Sistema de diseño</div>
+    <h2>Las mismas reglas en todas las pantallas</h2>
+    <p>La app ya tenía una buena base: una sola tipografía, iconos propios y a Chispa. Lo que faltaba era que cada cosa significara siempre lo mismo. Estas reglas son cortas a propósito, para que se cumplan.</p>
+  </div>
+
+  <h3>Letra: cinco estilos y ninguno más</h3>
+  <div class="lab-carta n-escala-t">
+    <div><code>Título de pantalla · 26/900</code><span class="n-t1">Tu ruta</span></div>
+    <div><code>Sección · 17/800</code><span class="n-t2">Lo que sigue</span></div>
+    <div><code>Cuerpo · 15/600</code><span class="n-p">Lo que dice Chispa y todo lo que hay que leer va en tinta, nunca en gris claro.</span></div>
+    <div><code>Apoyo · 13/600</code><span class="n-apoyo">Notas cortas, duraciones y pistas. Nunca más pequeño.</span></div>
+    <div><code>Etiqueta · 12/800</code><span class="n-etiqueta">Nivel 1 · Descubre</span></div>
+  </div>
+  <p class="lab-nota" style="margin-top:12px">Los botones dejan de ir en MAYÚSCULAS: «Empezar lección» se lee más rápido que «EMPEZAR LECCIÓN». Las mayúsculas quedan solo para etiquetas de una o dos palabras. Una sola fuente, Nunito, que ya viaja con la app.</p>
+
+  <h3>Color: un significado por color</h3>
+  <div class="lab-tabla-envoltura">
+  <table class="lab-tabla">
+    <thead><tr><th>Color</th><th>Significa</th><th>Se usa en</th><th>No se usa para</th><th>Contraste</th></tr></thead>
+    <tbody>
+      <tr><td><div class="n-muestra-color"><i style="background:var(--accion);color:#fff">Aa</i><strong>Naranja de acción</strong></div></td><td><strong>Haz esto</strong></td><td>El botón principal de cada pantalla. Uno por pantalla.</td><td>Decorar, la racha ni lo que ya está hecho.</td><td>4,81 : 1 ✓</td></tr>
+      <tr><td><div class="n-muestra-color"><i style="background:#FF6B1A;color:#10203A">Aa</i><strong>Naranja de marca</strong></div></td><td><strong>Emprendo y Chispa</strong></td><td>Chispa, el arranque y los fondos grandes.</td><td>Texto blanco encima (2,85 : 1).</td><td>Con tinta: 5,71 : 1 ✓</td></tr>
+      <tr><td><div class="n-muestra-color"><i style="background:var(--ok);color:#fff">Aa</i><strong>Verde</strong></div></td><td><strong>Bien hecho</strong></td><td>Respuesta correcta, sección lista, guardado.</td><td>Botones para avanzar, ni el nivel 1.</td><td>5,02 : 1 ✓</td></tr>
+      <tr><td><div class="n-muestra-color"><i style="background:var(--mal);color:#fff">Aa</i><strong>Rojo</strong></div></td><td><strong>Algo salió mal</strong></td><td>Errores y borrar. Las vidas usan el corazón con su número.</td><td>Puntos de aviso que son buenas noticias.</td><td>5,62 : 1 ✓</td></tr>
+      <tr><td><div class="n-muestra-color"><i style="background:#FFC800;color:#10203A">Aa</i><strong>Dorado</strong></div></td><td><strong>Lo que ganas</strong></td><td>Puntos, monedas, insignias, ligas.</td><td>Advertencias, ni «hecho» en la ruta.</td><td>Con tinta: 10,48 : 1 ✓</td></tr>
+      <tr><td><div class="n-muestra-color"><i style="background:var(--info);color:#fff">Aa</i><strong>Azul</strong></div></td><td><strong>Elegido o para saber</strong></td><td>Opción seleccionada, foco del teclado, avisos para informar.</td><td>El número de monedas.</td><td>5,93 : 1 ✓</td></tr>
+      <tr><td><div class="n-muestra-color"><i style="background:var(--reto);color:#fff">Aa</i><strong>Morado</strong></div></td><td><strong>Reto real</strong></td><td>Lo que se hace fuera de la app.</td><td>La IA ni el simulador.</td><td>6,53 : 1 ✓</td></tr>
+      <tr><td><div class="n-muestra-color"><i style="background:var(--texto-apoyo);color:#fff">Aa</i><strong>Gris de apoyo</strong></div></td><td><strong>Nota al margen</strong></td><td>Duraciones, pistas, fechas. 13 px o más.</td><td>Títulos, lo que dice Chispa, cifras.</td><td>4,82 : 1 ✓ (antes 2,85)</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="lab-nota" style="margin-top:12px">Los ocho colores de los niveles se quedan, pero solo pintan la franja del nivel, y siempre con su nombre escrito. Los colores por tipo de negocio siguen pintando la cabecera de <strong>Mi negocio</strong> y lo de Chispa; nunca un estado.</p>
+
+  <h3>Espacio y toque</h3>
+  <div class="lab-rejilla">
+    <div class="lab-carta">
+      <h4>Todo lo que se toca mide al menos 44 px</h4>
+      <div class="n-toque">
+        <div style="width:44px;height:44px">44</div>
+        <div style="width:48px;height:48px">48</div>
+        <div style="width:150px;height:52px">botón · 52</div>
+      </div>
+      <p style="margin-top:10px">Si el dibujo es más chico, como un icono, el área que se toca crece igual. Las acciones que se usan mucho llegan a 48 px.</p>
+    </div>
+    <div class="lab-carta">
+      <h4>Espacios de la app</h4>
+      <p>Usa siempre la misma escala: 4, 8, 12, 16, 20, 24, 32 y 44. Cada pantalla deja 20 de margen y 16 entre bloques. Las esquinas van redondeadas en 10, 14, 20 o 28, y cualquier otro número se cambia por el más cercano de esta lista.</p>
+    </div>
+  </div>
+
+  <h3>Componentes que se repiten</h3>
+  <div class="lab-rejilla">
+    <div class="lab-carta" style="display:flex;flex-direction:column;gap:12px">
+      <h4>Botones: cuatro, en dos tamaños</h4>
+      <button class="btn n-btn btn--block" type="button">Empezar lección</button>
+      <button class="btn n-btn n-btn--sec btn--block" type="button">Ahora no</button>
+      <button class="btn n-btn n-btn--texto" type="button">Ver todas las lecciones</button>
+      <button class="btn n-btn n-btn--peligro btn--block" type="button">Borrar mi cuenta</button>
+      <p>Principal, secundario, de texto y de peligro, siempre con verbo y objeto: dicen lo que va a pasar. Hay un solo botón principal por pantalla.</p>
+    </div>
+    <div class="lab-carta" style="display:flex;flex-direction:column;gap:12px">
+      <h4>Tarjeta y fila que se toca</h4>
+      <div class="n-grupo">
+        <button class="n-fila" type="button"><span>📖</span><span class="n-fila__txt"><span class="n-fila__t">Encontrar a tu cliente ideal</span><span class="n-fila__p">Lección · 7 min</span></span><span class="n-estado n-estado--ok">✓ Lista</span></button>
+        <button class="n-fila" type="button"><span>✍️</span><span class="n-fila__txt"><span class="n-fila__t">Tarea para tu negocio</span><span class="n-fila__p">Escribe 3 posibles clientes</span></span><span class="n-estado n-estado--pend">Pendiente</span></button>
+      </div>
+      <p>Cada estado lleva palabra e icono, no solo color.</p>
+    </div>
+    <div class="lab-carta" style="display:flex;flex-direction:column;gap:12px">
+      <h4>Campo de texto</h4>
+      <div class="n-campo"><label for="m-precio">¿En cuánto vendes cada vela?</label><input id="m-precio" class="input" inputmode="decimal" placeholder="Por ejemplo: 120"><span class="n-apoyo">Lo guardo en Mi negocio, en «Costos y precio».</span></div>
+      <div class="n-campo n-campo--mal"><label for="m-correo">Tu correo</label><input id="m-correo" class="input" value="ana@gmail"><span class="n-campo__error">❌ Le falta el final, por ejemplo «.com»</span></div>
+    </div>
+    <div class="lab-carta" style="display:flex;flex-direction:column;gap:10px">
+      <h4>Avisos: cuatro, siempre con palabra</h4>
+      <div class="n-aviso n-aviso--info"><span>💬</span><span><strong>Para saber</strong>Chispa contesta sin internet con sus cálculos.</span></div>
+      <div class="n-aviso n-aviso--ok"><span>✅</span><span><strong>Guardado</strong>Tu precio quedó en Mi negocio.</span><span class="n-aviso__accion">Deshacer</span></div>
+      <div class="n-aviso n-aviso--cuidado"><span>⚠️</span><span><strong>Cuidado</strong>A este precio pierdes $12 por vela.</span></div>
+      <div class="n-aviso n-aviso--mal"><span>❌</span><span><strong>No se pudo enviar</strong>Revisa tu internet. Tu texto sigue aquí.</span><span class="n-aviso__accion">Reintentar</span></div>
+    </div>
+  </div>
+
+  <h3>Una sola familia de iconos</h3>
+  <div class="lab-sec__cab" style="margin-bottom:12px"><p>Todo es <strong>barro</strong>: el mismo material, la misma luz desde arriba a la izquierda. Lo pequeño (64 px o menos) se dibuja en SVG, que es ligero y nítido. Lo grande (96 px o más) sale de tus modelos 3D. Cada icono significa una sola cosa:</p></div>
+  <div class="n-iconos">
+    <div><span>🗺️</span><span><b>Ruta</b><small>Aprender, la pestaña</small></span></div>
+    <div><span>📂</span><span><b>Mi negocio</b><small>Datos y plan, la pestaña</small></span></div>
+    <div><span>🏪</span><span><b>La Plaza</b><small>Tu puesto y los de otros</small></span></div>
+    <div><span>👤</span><span><b>Tú</b><small>Tu avance y ajustes</small></span></div>
+    <div><span>📖</span><span><b>Lección</b><small>Lo que aprendes aquí</small></span></div>
+    <div><span>✍️</span><span><b>Tarea</b><small>Aplicarlo a tu negocio</small></span></div>
+    <div><span>🚩</span><span><b>Reto real</b><small>Se hace fuera de la app</small></span></div>
+    <div><span>🔥</span><span><b>Racha</b><small>Días seguidos</small></span></div>
+    <div><span>❤️</span><span><b>Vidas</b><small>Ya no se llaman «energía»</small></span></div>
+    <div><span>⭐</span><span><b>Puntos</b><small>Ya no cambia de dibujo</small></span></div>
+    <div><span>🪙</span><span><b>Monedas</b><small>Sin «$»: no son pesos</small></span></div>
+    <div><span>🏆</span><span><b>Liga</b><small>Una medalla distinta por liga</small></span></div>
+    <div><span>🎁</span><span><b>Canjear</b><small>Antes «Tienda»</small></span></div>
+    <div><span>⚙️</span><span><b>Ajustes</b><small>Solo ajustes</small></span></div>
+    <div><span>💡</span><span><b>Tu idea</b><small>Ya no es «pista» ni «error»</small></span></div>
+    <div><span>✅</span><span><b>Hecho</b><small>Correcto, guardado</small></span></div>
+    <div><span>❌</span><span><b>Error</b><small>Algo no salió</small></span></div>
+    <div><span>⏳</span><span><b>Esperando</b><small>Y los minutos que dura</small></span></div>
+    <div><span>🔒</span><span><b>Bloqueado</b><small>Aún no toca</small></span></div>
+    <div><span>⚡</span><span><b>Puntos dobles</b><small>Solo «x2», nada más</small></span></div>
+  </div>
+
+  <h3>Emojis: cuándo sí y cuándo no</h3>
+  <div class="lab-rejilla">
+    <div class="lab-carta"><h4>✅ Sí</h4><ul>
+      <li>Junto a una palabra que ya dice lo mismo («🔥 12 días»).</li>
+      <li>Dentro de las lecciones y los ejemplos, como adorno, siempre que haya un icono de barro para él.</li>
+      <li>En lo que escribe la persona: sus emojis son suyos y no se tocan.</li>
+    </ul></div>
+    <div class="lab-carta"><h4>❌ No</h4><ul>
+      <li>Nunca como la única etiqueta de un botón, una pestaña o un número.</li>
+      <li>Nunca el mismo emoji con dos significados.</li>
+      <li>Nunca un emoji del sistema que no tenga icono de barro: se dibuja o se cambia por texto.</li>
+      <li>Nunca en botones que borran, pagan o publican: ahí va solo texto.</li>
+    </ul></div>
+  </div>
+
+  <h3>Cargando, vacío, error y listo</h3>
+  <div class="lab-sec__cab" style="margin-bottom:12px"><p>Cuatro momentos que hoy se resuelven cada uno a su manera. Propuesta: siempre Chispa con la pose que toca, una frase corta y, si hace falta, un solo botón.</p></div>
+  <div class="lab-rejilla lab-rejilla--3">
+    <div class="n-mini">
+      <div class="n-render"><img src="3d/chispa-pensando.webp" alt=""></div>
+      <div class="n-t2">Dame un segundo…</div>
+      <div class="n-apoyo">Estoy sacando tu precio.</div>
+      <span class="dots"><i></i><i></i><i></i></span>
+    </div>
+    <div class="n-mini">
+      <div class="n-render"><img src="3d/chispa-explicando.webp" alt=""></div>
+      <div class="n-t2">Aquí va tu cliente ideal</div>
+      <div class="n-apoyo">Se llena en la lección 2 de Descubre.</div>
+      <button class="btn n-btn n-btn--sm" type="button">Escribirlo ahora</button>
+    </div>
+    <div class="n-mini">
+      <div class="n-render"><img src="3d/chispa-triste.webp" alt=""></div>
+      <div class="n-t2">No pude mandarlo</div>
+      <div class="n-apoyo">Revisa tu internet. Tu texto sigue aquí.</div>
+      <button class="btn n-btn n-btn--sm" type="button">Intentar otra vez</button>
+    </div>
+    <div class="n-mini">
+      <div class="n-render"><img src="3d/chispa-celebrando.webp" alt=""></div>
+      <div class="n-t2">¡Listo, quedó guardado!</div>
+      <div class="n-apoyo">Lo ves en Mi negocio › Costos y precio.</div>
+      <button class="btn n-btn n-btn--texto" type="button">Deshacer</button>
+    </div>
+  </div>
+
+  <h3>Accesibilidad: lo que se revisa antes de publicar</h3>
+  <div class="lab-rejilla">
+    <div class="lab-carta"><ul>
+      <li><strong>Contraste:</strong> 4,5 : 1 en texto y 3 : 1 en bordes de campos e iconos que informan.</li>
+      <li><strong>Letra:</strong> lo que se lee, a 15 px; notas, a 13; y 12 px solo en etiquetas de una o dos palabras, como los nombres de las pestañas. Nunca menos.</li>
+      <li><strong>Toque:</strong> 44 px de mínimo, con espacio entre botones vecinos.</li>
+      <li><strong>Nunca solo color:</strong> acierto con ✓ y «Correcto», error con ✕ y «Así no», pestaña activa con pastilla y negrita.</li>
+    </ul></div>
+    <div class="lab-carta"><ul>
+      <li><strong>Lector de pantalla:</strong> cada número de arriba dice su nombre («Racha: 12 días»), y los interruptores dicen si están encendidos.</li>
+      <li><strong>Menos movimiento:</strong> Chispa queda quieto, en foto, y sin saltos.</li>
+      <li><strong>Atrás del teléfono:</strong> regresa a la pantalla anterior, igual que la flecha.</li>
+      <li><strong>Modo oscuro:</strong> cada pantalla se revisa en los dos temas.</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ================================================================== 6 -->
+<section class="lab-sec" id="tresde">
+  <div class="lab-sec__cab">
+    <div class="lab-sec__n">6 · El 3D</div>
+    <h2>Tu Chispa, en su lugar</h2>
+    <p>Tu modelo ya está aquí. Lo reduje de 10,8 MB a 651 KB sin que se note, y saqué fotos que pesan 42 KB. La regla: <strong>casi siempre basta una foto</strong>. Moverse solo vale la pena donde sorprende o explica algo.</p>
+  </div>
+
+  <div class="lab-rejilla">
+    <div class="lab-carta" style="display:flex;flex-direction:column;gap:12px">
+      <h4>Toca a Chispa</h4>
+      <div class="chispa3d" data-chispa3d style="max-width:320px;width:100%;margin:0 auto">
+        <div class="chispa3d__sombra"></div>
+        <img src="3d/chispa-feliz-visor.webp" alt="Chispa en 3D">
+        <span class="chispa3d__aviso">Tócalo</span>
+      </div>
+      <p>Es el mismo modelo que hiciste. Se carga solo cuando lo tocas: entonces salta, rebota suave y gira con el dedo. Fuera de la pantalla se pausa y, con «menos movimiento», se queda en foto.</p>
+    </div>
+    <div class="lab-carta" style="display:flex;flex-direction:column;gap:12px">
+      <h4>Antes y después</h4>
+      <div class="n-vs">
+        <div><div class="n-vs__dib"><div class="mascot" data-chispa-plano="happy"></div></div><div class="n-apoyo">Hoy: dibujo plano</div></div>
+        <div><div class="n-vs__dib n-render"><img src="3d/chispa-feliz-frente.webp" alt="Chispa 3D"></div><div class="n-apoyo">Con tu modelo</div></div>
+      </div>
+      <p>El ícono de la app ya era el Chispa de plastilina; adentro era otro. Así, el que ves en el teléfono es el mismo que te recibe.</p>
+    </div>
+  </div>
+
+  <h3>Cuándo foto, cuándo clip, cuándo 3D</h3>
+  <div class="lab-tabla-envoltura">
+  <table class="lab-tabla">
+    <thead><tr><th>Tipo</th><th>Dónde</th><th>Peso</th><th>Por qué</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Foto</strong> (WebP con fondo transparente)</td><td>Chispa en cada momento grande (bienvenida, celebraciones, avisos, pantallas vacías), los dibujos de cada sección, los 8 niveles, las medallas de liga.</td><td>20 a 45 KB cada una</td><td>Se ve nítida, no gasta batería y funciona sin internet. Es el 95 % de los casos.</td></tr>
+      <tr><td><strong>Clip corto</strong> (1 a 2 s, una sola vez)</td><td>Terminar una lección o un nivel, abrir tu puesto en La Plaza, Chispa pensando mientras contesta.</td><td>100 a 300 KB</td><td>El movimiento celebra o enseña que algo cambió. Con «menos movimiento», queda la foto.</td></tr>
+      <tr><td><strong>3D que se toca</strong></td><td>Solo la bienvenida, la primera vez. Más adelante, quizá «Decorar mi puesto».</td><td>651 KB de modelo + 168 KB de motor, una sola vez</td><td>La primera impresión. Se carga solo ahí y se guarda para usarlo sin internet.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3>Lo que pesa cada cosa</h3>
+  <div class="lab-carta" style="display:flex;flex-direction:column;gap:14px">
+    <div class="n-peso"><span class="n-p"><strong>Tu modelo original</strong></span><span class="n-t2">10,8 MB</span><div class="n-peso__barra"><i style="width:100%"></i></div></div>
+    <div class="n-peso"><span class="n-p"><strong>Modelo reducido</strong> · 13 mil triángulos, texturas de 1024 px</span><span class="n-t2">651 KB</span><div class="n-peso__barra"><i style="width:6%"></i></div></div>
+    <div class="n-peso"><span class="n-p"><strong>Motor 3D</strong> (three.js, comprimido)</span><span class="n-t2">168 KB</span><div class="n-peso__barra"><i style="width:1.6%"></i></div></div>
+    <div class="n-peso"><span class="n-p"><strong>Una foto de Chispa</strong> a 1024 px</span><span class="n-t2">42 KB</span><div class="n-peso__barra"><i style="width:.5%"></i></div></div>
+    <p class="n-apoyo">Para comparar, todo el JavaScript de la app pesa 1,8 MB. Por eso el 3D que se toca va en un solo lugar y nunca en el chat, en listas ni dentro de una lección.</p>
+  </div>
+
+  <h3 id="modelar">Lo que necesito que modeles</h3>
+  <div class="lab-sec__cab" style="margin-bottom:12px"><p>En orden. Lo primero cambia más la app con menos trabajo. Cada uno va en su propio archivo .glb, de pie, sin fondo y con el mismo material y la misma luz que tu Chispa. La hoja de referencia de abajo sirve para que tu IA no cambie la forma.</p></div>
+
+  <h3 style="margin-top:8px">Primero: Chispa con sus caras <span class="n-prio" style="background:var(--ok)">✓ 7 de 7</span></h3>
+  <p class="n-apoyo" style="margin:-4px 0 12px">Ya las hiciste todas, y con el mismo cuerpo: les saqué una foto a cada una con el mismo encuadre, así que se pueden cambiar sin que Chispa brinque de lugar. Solo falta una más: <strong>reposo</strong>, con los brazos relajados abajo y una sonrisa suave, para cuando Chispa está quieta. Y para que Chispa parpadee y se mueva, mira <a href="chispa-vivo.html" style="color:var(--accion);font-weight:900">Chispa vivo</a>.</p>
+  <div class="lab-rejilla lab-rejilla--3">
+    <div class="n-modelo n-modelo--listo"><div class="n-modelo__img"><img src="3d/chispa-feliz-chica.webp" alt=""></div><div><b>Feliz ✓ ya está</b><code>chispa-feliz.glb</code><p>El que me mandaste. Para saludar, motivar y la bienvenida.</p></div></div>
+    <div class="n-modelo n-modelo--listo"><div class="n-modelo__img"><img src="3d/chispa-explicando-chica.webp" alt=""></div><div><b>Explicando ✓ ya está</b><code>chispa-explicando.glb</code><p>Boca medio abierta, un brazo señalando hacia su lado derecho. Va junto a los textos y en pantallas vacías.</p></div></div>
+    <div class="n-modelo n-modelo--listo"><div class="n-modelo__img"><img src="3d/chispa-pensando-chica.webp" alt=""></div><div><b>Pensando ✓ ya está</b><code>chispa-pensando.glb</code><p>Mira hacia arriba de lado, con una mano en la barbilla y la boca chiquita. Para cuando carga o calcula.</p></div></div>
+    <div class="n-modelo n-modelo--listo"><div class="n-modelo__img"><img src="3d/chispa-celebrando-chica.webp" alt=""></div><div><b>Celebrando ✓ ya está</b><code>chispa-celebrando.glb</code><p>Ojos cerrados de gusto (^ ^), boca muy abierta, brazos arriba, como saltando. Para el fin de lección y de nivel.</p></div></div>
+    <div class="n-modelo n-modelo--listo"><div class="n-modelo__img"><img src="3d/chispa-triste-chica.webp" alt=""></div><div><b>Triste ✓ ya está</b><code>chispa-triste.glb</code><p>Mira hacia abajo, cejas tristes, sonrisa chiquita, brazos abajo. Para los errores y los días sin entrar. Acompaña, no llora.</p></div></div>
+    <div class="n-modelo n-modelo--listo"><div class="n-modelo__img"><img src="3d/chispa-sorpresa-chica.webp" alt=""></div><div><b>Sorpresa ✓ ya está</b><code>chispa-sorpresa.glb</code><p>Ojos muy abiertos, boca en «o», manos en las mejillas. Para los avisos importantes.</p></div></div>
+    <div class="n-modelo n-modelo--listo"><div class="n-modelo__img"><img src="3d/chispa-dinero-chica.webp" alt=""></div><div><b>Con dinero ✓ ya está</b><code>chispa-dinero.glb</code><p>Sonriendo y abrazando una moneda dorada con una estrella grabada, sin «$». Para precios, el simulador y las ganancias.</p></div></div>
+  </div>
+
+  <h3>Después: un dibujo por sección <span class="n-prio">4</span></h3>
+  <p class="n-apoyo" style="margin:-4px 0 12px">Van grandes en el título de cada pantalla y en sus puertas, para que se reconozca la sección antes de leer. En la barra de abajo siguen los iconos de barro, que se ven mejor de chicos.</p>
+  <div class="lab-rejilla lab-rejilla--3" id="modelar-secciones">
+    <div class="n-modelo"><div class="n-modelo__img">🗺️</div><div><b>La ruta</b><code>seccion-ruta.glb</code><p>Un camino de plastilina con tres banderines de colores y una meta al final.</p></div></div>
+    <div class="n-modelo"><div class="n-modelo__img">📂</div><div><b>Mi negocio</b><code>seccion-mi-negocio.glb</code><p>Un cuaderno grueso con tapa naranja y pestañas de colores en el canto: el plan del negocio.</p></div></div>
+    <div class="n-modelo"><div class="n-modelo__img">🏪</div><div><b>La Plaza</b><code>seccion-plaza-base.glb</code> + <code>seccion-plaza-toldo.glb</code><p>Un puesto de mercado: mostrador de madera y letrero vacío. El toldo naranja de festón en <strong>otro archivo</strong>, para animarlo al abrir tu puesto.</p></div></div>
+    <div class="n-modelo"><div class="n-modelo__img">🧮</div><div><b>Practicar</b><code>seccion-practicar.glb</code><p>Una caja registradora de juguete, para el simulador con dinero de mentira.</p></div></div>
+  </div>
+
+  <h3>Luego: los 8 niveles de la ruta <span class="n-prio">8</span></h3>
+  <p class="n-apoyo" style="margin:-4px 0 12px">Un objeto por nivel. Van en la franja de cada nivel, siempre con su nombre escrito. En plastilina, cada uno del color de su nivel.</p>
+  <div class="lab-rejilla lab-rejilla--3">
+    <div class="n-modelo"><div class="n-modelo__img">🔎</div><div><b>1 · Descubre</b><code>nivel-1-descubre.glb</code><p>Una lupa.</p></div></div>
+    <div class="n-modelo"><div class="n-modelo__img">🧪</div><div><b>2 · Valida</b><code>nivel-2-valida.glb</code><p>Un frasco de prueba con burbujas.</p></div></div>
+    <div class="n-modelo"><div class="n-modelo__img">🧰</div><div><b>3 · Construye</b><code>nivel-3-construye.glb</code><p>Una caja de herramientas abierta.</p></div></div>
+    <div class="n-modelo"><div class="n-modelo__img">🤝</div><div><b>4 · Vende</b><code>nivel-4-vende.glb</code><p>Dos manos dándose un apretón.</p></div></div>
+    <div class="n-modelo"><div class="n-modelo__img">🧮</div><div><b>5 · Administra</b><code>nivel-5-administra.glb</code><p>Una libreta de cuentas con un lápiz.</p></div></div>
+    <div class="n-modelo"><div class="n-modelo__img">🌱</div><div><b>6 · Crece</b><code>nivel-6-crece.glb</code><p>Una maceta con una planta creciendo.</p></div></div>
+    <div class="n-modelo"><div class="n-modelo__img">📋</div><div><b>7 · Sistematiza</b><code>nivel-7-sistematiza.glb</code><p>Una tabla con una lista de pasos palomeados. El engrane se queda solo para Ajustes.</p></div></div>
+    <div class="n-modelo"><div class="n-modelo__img">🚀</div><div><b>8 · Escala</b><code>nivel-8-escala.glb</code><p>Un cohete despegando.</p></div></div>
+  </div>
+
+  <h3>Al final: lo que ganas <span class="n-prio">12</span></h3>
+  <p class="n-apoyo" style="margin:-4px 0 12px">Las celebraciones, la pantalla de tu avance y las ligas. Cada liga con <strong>forma distinta</strong>, no solo de otro color, para que se distingan sin color.</p>
+  <div class="lab-rejilla lab-rejilla--3">
+    <div class="n-modelo"><div class="n-modelo__img">🔥</div><div><b>Racha</b><code>premio-racha.glb</code><p>Una flama. Yo saco una versión gris para la racha apagada.</p></div></div>
+    <div class="n-modelo"><div class="n-modelo__img">❤️</div><div><b>Vidas</b><code>premio-vidas.glb</code><p>Un corazón gordito.</p></div></div>
+    <div class="n-modelo"><div class="n-modelo__img">🪙</div><div><b>Monedas</b><code>premio-moneda.glb</code><p>Una moneda dorada con la estrella de Chispa grabada. Sin «$»: no son pesos.</p></div></div>
+    <div class="n-modelo"><div class="n-modelo__img">⭐</div><div><b>Puntos</b><code>premio-puntos.glb</code><p>Una estrella dorada de cinco puntas.</p></div></div>
+    <div class="n-modelo"><div class="n-modelo__img">🏆</div><div><b>7 medallas de liga</b><code>liga-bronce.glb … liga-leyenda.glb</code><p>Bronce, un escudo. Plata, una estrella. Oro, una copa. Zafiro, una gota. Rubí, un corazón facetado. Diamante, un diamante. Leyenda, una corona.</p></div></div>
+    <div class="n-modelo"><div class="n-modelo__img">🎒</div><div><b>Impulso</b><code>chispa-impulso.glb</code><p>Chispa con una mochila propulsora. Es el símbolo de la suscripción, para que no se confunda con nada gratis.</p></div></div>
+  </div>
+
+  <div class="lab-nota" style="margin-top:16px">
+    <strong>Lo que no tienes que hacer:</strong>
+    <ul style="padding-left:18px;list-style:disc;margin-top:6px">
+      <li><strong>Animarlos.</strong> El salto, el giro y el rebote los hago yo con el modelo, como el Chispa de arriba.</li>
+      <li><strong>Hacer los iconos chicos</strong> de la barra y de los textos. Esos siguen siendo los de barro en SVG, que se ven más nítidos de chicos.</li>
+      <li><strong>Preocuparte por el peso.</strong> Yo los reduzco, como hice con el tuyo.</li>
+    </ul>
+  </div>
+
+  <div class="lab-carta" style="margin-top:16px">
+    <h4>Hoja de referencia de Chispa</h4>
+    <img src="3d/chispa-hoja-referencia.png" alt="Chispa de frente, de tres cuartos, de lado y de espalda, con sus colores" style="width:100%;border-radius:14px;margin-top:6px">
+    <p style="margin-top:10px">Pásasela a tu IA con cada pedido: «mismo personaje, misma forma, misma estrella; cambia solo la cara y los brazos».</p>
+  </div>
+</section>
+
+<!-- ================================================================== 7 -->
+<section class="lab-sec" id="plan">
+  <div class="lab-sec__cab">
+    <div class="lab-sec__n">7 · Plan</div>
+    <h2>Por etapas, de lo urgente a lo bonito</h2>
+    <p>Cada etapa se puede publicar sola y conserva todos tus datos. Antes de programar cada una va su maqueta; después, la prueba con 2 o 3 personas nuevas; luego sale en la web y, con una versión nueva, en el iPhone. La versión 1.0 que está en revisión con Apple no se toca.</p>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="n-etapa"><span class="n-etapa__n">1</span><div><h4>Lo que pide Apple y lo que hoy atora</h4><ul>
+      <li>En La Plaza, «⋯ Más opciones» en cada puesto, acercamiento y conversación, con Denunciar y Bloquear por separado. Además, «Solo para mayores de 18» antes del código.</li>
+      <li>Ajustes en su propia pantalla, con Tu cuenta primero: borrar la cuenta queda a tres toques.</li>
+      <li>El chat ya no te saca con «mi negocio» y ya no se confunde con «cacao». El teclado vuelve a letras.</li>
+      <li>El corazón vuelve junto a las vidas en la lección, y se va el formulario de programador.</li>
+      <li>Se quitan las frases que prometen de más.</li>
+      <li>Se reescribe la nota para el revisor de Apple.</li></ul>
+      <div class="n-etapa__riesgo">Riesgo bajo. Puede salir como 1.0.1 en cuanto aprueben la 1.0.</div></div></div>
+    <div class="n-etapa"><span class="n-etapa__n">2</span><div><h4>Que se lea al sol</h4><ul>
+      <li>Los colores nuevos medidos: el naranja de acción y el gris que sí se lee.</li>
+      <li>Cinco estilos de letra y botones sin MAYÚSCULAS.</li>
+      <li>Todo lo que se toca mide 44 px o más.</li>
+      <li>Las pestañas llevan pastilla y nada depende solo del color.</li>
+      <li>Se revisa el modo oscuro pantalla por pantalla.</li></ul>
+      <div class="n-etapa__riesgo">Riesgo bajo: cambia el aspecto, no el funcionamiento.</div></div></div>
+    <div class="n-etapa"><span class="n-etapa__n">3</span><div><h4>Volver siempre</h4><ul>
+      <li>La flecha, el atrás de Android y el gesto del iPhone hacen lo mismo.</li>
+      <li>Cabecera fija «‹ lugar» en cada pantalla que no es pestaña.</li>
+      <li>Las hojas se cierran con «Cerrar».</li>
+      <li>Se conservan el aviso al salir de una lección y el no volver a un pago cerrado.</li></ul>
+      <div class="n-etapa__riesgo">Riesgo medio: es lo más delicado. El gesto del iPhone necesita una compilación nueva.</div></div></div>
+    <div class="n-etapa"><span class="n-etapa__n">4</span><div><h4>Un nombre por cosa</h4><ul>
+      <li>Pestañas: Aprender · Practicar · Mentor · Mi negocio · Perfil.</li>
+      <li>Títulos visibles y el glosario de la tabla de arriba.</li>
+      <li>Racha y vidas con su palabra, solo donde se aprende.</li>
+      <li>La liga explica su regla real y la Tienda pide confirmación.</li>
+      <li>Quien ya usaba la app ve una sola vez «Acomodé unos nombres».</li></ul>
+      <div class="n-etapa__riesgo">Riesgo bajo: casi todo es texto. Se rehacen las capturas para Apple.</div></div></div>
+    <div class="n-etapa"><span class="n-etapa__n">5</span><div><h4>La primera vez, con tu Chispa en 3D</h4><ul>
+      <li>Bienvenida con Chispa, que se carga en 3D solo si lo tocas.</li>
+      <li>«Todavía no tengo una idea» y lo de cada pregunta se guarda al momento.</li>
+      <li>Al terminar las preguntas, la app va directo a la primera lección.</li>
+      <li>Al terminar la lección, «Seguir»; la tarea queda como opcional y no se pierde.</li>
+      <li>Tus 7 fotos de Chispa en los momentos grandes, y <a href="chispa-vivo.html" style="color:var(--accion);font-weight:900">Chispa vivo</a> provisional.</li></ul>
+      <div class="n-etapa__riesgo">Riesgo medio: toca el registro y los resultados.</div></div></div>
+    <div class="n-etapa"><span class="n-etapa__n">6</span><div><h4>Mi negocio en un solo lugar, y La Plaza clara</h4><ul>
+      <li>Las dos pantallas del negocio se vuelven una.</li>
+      <li>Lo que guarda Chispa aparece en su parte del plan con «Lo guardó Chispa».</li>
+      <li>«Mis notas» guarda lo que no tiene parte del plan, para que nada se esconda.</li>
+      <li>Hay un solo medidor de avance.</li>
+      <li>En La Plaza, el estado del puesto es el que confirma el servidor. Además:
+        <ul>
+          <li>Se puede invitar a alguien.</li>
+          <li>Se puede retirar un «Me interesa».</li>
+          <li>Un aviso te dice cuando alguien se acerca.</li>
+        </ul></li></ul>
+      <div class="n-etapa__riesgo">Riesgo medio: los datos no se mueven, pero cambia dónde se ven. Se prueba que todo siga en la copia y en la exportación.</div></div></div>
+    <div class="n-etapa"><span class="n-etapa__n">7</span><div><h4>Todo de barro, y Chispa con Rive</h4><ul>
+      <li>Los iconos de barro que faltan, uno por significado.</li>
+      <li>Los dibujos de cada sección, los 8 niveles y las medallas.</li>
+      <li>Chispa definitivo en Rive, cuando estén sus piezas y el archivo.</li></ul>
+      <div class="n-etapa__riesgo">Riesgo bajo. El peso se controla: lo 3D se guarda al usarse, no al instalar.</div></div></div>
+  </div>
+</section>
+
+<!-- ================================================================== 8 -->
+<section class="lab-sec" id="prueba">
+  <div class="lab-sec__cab">
+    <div class="lab-sec__n">8 · Prueba</div>
+    <h2>La prueba con alguien que nunca la ha visto</h2>
+    <p>Antes y después de cada etapa. Si alguien nuevo puede empezar, encontrar a Chispa y terminar una tarea sin que le expliques nada, la etapa funciona.</p>
+  </div>
+
+  <div class="lab-rejilla">
+    <div class="lab-carta">
+      <h4>Con quién y cómo</h4>
+      <ul>
+        <li><strong>De 3 a 5 personas</strong> que vendan algo o quieran empezar, y que nunca hayan abierto Emprendo. Al menos una con Android, una con iPhone y una mayor de 45.</li>
+        <li><strong>En su propio teléfono</strong>, con la app recién instalada, sin datos.</li>
+        <li><strong>15 minutos.</strong> Te sientas a un lado, no tocas el teléfono y no ayudas.</li>
+        <li><strong>Que piense en voz alta</strong> mientras lo usa.</li>
+      </ul>
+    </div>
+    <div class="lab-carta">
+      <h4>Lo que le dices al empezar</h4>
+      <p>«Estoy probando la app, no a ti. No hay respuestas malas. Dime en voz alta lo que piensas mientras la usas. No te voy a ayudar, porque quiero ver dónde se atora la app, no tú».</p>
+    </div>
+  </div>
+
+  <h3>Las tareas (sin decir nombres de pantallas)</h3>
+  <div class="lab-rejilla">
+    <div class="lab-carta n-tarea"><span class="n-tarea__n">1</span><div><h4>«Empieza a usarla como si la acabaras de bajar»</h4><p><strong>Se logra si</strong> llega al primer ejercicio sola. Anota cuántos toques y cuántos segundos le toma.</p></div></div>
+    <div class="lab-carta n-tarea"><span class="n-tarea__n">2</span><div><h4>«Pregúntale a la app cuánto deberías cobrar»</h4><p><strong>Se logra si</strong> encuentra a Chispa y sale con un precio.</p></div></div>
+    <div class="lab-carta n-tarea"><span class="n-tarea__n">3</span><div><h4>«¿Dónde quedó guardado ese precio?»</h4><p><strong>Se logra si</strong> lo encuentra en Mi negocio, a la primera.</p></div></div>
+    <div class="lab-carta n-tarea"><span class="n-tarea__n">4</span><div><h4>«Haz que otros negocios puedan ver el tuyo»</h4><p><strong>Se logra si</strong> llega a La Plaza y entiende si su puesto ya se ve. No hace falta que lo publique.</p></div></div>
+    <div class="lab-carta n-tarea"><span class="n-tarea__n">5</span><div><h4>«Pon la app en modo oscuro»</h4><p><strong>Se logra si</strong> encuentra los Ajustes sin bajar más de una pantalla.</p></div></div>
+    <div class="lab-carta n-tarea"><span class="n-tarea__n">6</span><div><h4>Al final: «¿Qué es Chispa? ¿Y los números de arriba?»</h4><p><strong>Se logra si</strong> lo explica con sus palabras: tu mentor, la racha, las vidas, los puntos.</p></div></div>
+  </div>
+
+  <h3>Qué anotar y cuándo está bien</h3>
+  <div class="lab-rejilla">
+    <div class="lab-carta"><ul>
+      <li>Dónde se queda quieta más de 5 segundos.</li>
+      <li>Qué toca primero en cada pantalla.</li>
+      <li>Si usa el «atrás» del teléfono y qué pasa.</li>
+      <li>Las palabras que no entiende, tal cual las dice.</li>
+      <li>Cada vez que pregunta «¿y ahora qué?».</li>
+    </ul></div>
+    <div class="lab-carta lab-carta--bien"><h4>La etapa pasa si…</h4><ul>
+      <li>4 de cada 5 personas hacen las tareas 1 a 4 sin ayuda.</li>
+      <li>Nadie se atora más de 30 segundos en una pantalla.</li>
+      <li>Todas saben quién es Chispa al terminar.</li>
+      <li>Si no pasa: se arreglan los 3 tropiezos más repetidos y se prueba con 2 personas nuevas.</li>
+    </ul></div>
+  </div>
+</section>
+
+<script>
+  /* La barra de abajo de todos los teléfonos sale de aquí: cambiar una
+     pestaña es cambiar esta lista y nada más. Va antes de iconos.js para que
+     sus emojis también salgan de barro. */
+  var PESTANAS = [
+    { k: 'aprender',  t: 'Aprender',   i: '🗺️' },
+    { k: 'practicar', t: 'Practicar',  i: '🧮' },
+    { k: 'mentor',    t: 'Mentor',     img: '3d/chispa-feliz-cara.webp' },
+    { k: 'negocio',   t: 'Mi negocio', i: '📂', punto: true },
+    { k: 'perfil',    t: 'Perfil',     ini: 'A' }
+  ];
+  document.querySelectorAll('[data-tabs]').forEach(function (nav) {
+    var activa = nav.getAttribute('data-tabs');
+    nav.style.setProperty('--n', PESTANAS.length);
+    nav.setAttribute('aria-label', 'Secciones');
+    nav.innerHTML = PESTANAS.map(function (p) {
+      var ico = p.img ? '<span class="n-tab__chispa"><img src="' + p.img + '" alt=""></span>'
+              : p.ini ? '<span class="n-tab__ini">' + p.ini + '</span>'
+              : '<span>' + p.i + '</span>';
+      if (p.punto && nav.hasAttribute('data-punto')) ico += '<span class="n-tab__punto" aria-label="Algo nuevo"></span>';
+      return '<button class="n-tab' + (p.k === activa ? ' is-active' : '') + '" type="button"' +
+             (p.k === activa ? ' aria-current="page"' : '') + '>' + ico + p.t + '</button>';
+    }).join('');
+  });
+</script>
+<script src="../js/core/mascot.js"></script>
+<script src="../js/data/iconos.js"></script>
+<script src="../js/core/iconos.js"></script>
+<script>
+  /* El dibujo plano de hoy, para comparar. */
+  document.querySelectorAll('[data-chispa-plano]').forEach(function (el) {
+    el.innerHTML = window.Mascot ? Mascot.svg(el.getAttribute('data-chispa-plano'), { plano: true }) : '';
+  });
+  function tema() {
+    var h = document.documentElement;
+    if (h.getAttribute('data-theme') === 'dark') h.removeAttribute('data-theme');
+    else h.setAttribute('data-theme', 'dark');
+  }
+</script>
+
+<!-- El Chispa que se mueve. El modelo viaja en un script aparte (3d/chispa-feliz-glb.js)
+     para que funcione también abriendo este archivo directo, sin servidor. Se pide
+     solo cuando el primer Chispa 3D entra en pantalla. -->
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const QUIETO = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REPOSO = 0.17;
+let modeloPromesa = null;
+
+function pideModelo() {
+  if (modeloPromesa) return modeloPromesa;
+  modeloPromesa = new Promise((ok, mal) => {
+    if (window.CHISPA_GLB) return ok(window.CHISPA_GLB);
+    const s = document.createElement('script');
+    s.src = '3d/chispa-feliz-glb.js';
+    s.onload = () => window.CHISPA_GLB ? ok(window.CHISPA_GLB) : mal(new Error('sin modelo'));
+    s.onerror = mal;
+    document.head.appendChild(s);
+  }).then(src => new GLTFLoader().loadAsync(src));
+  return modeloPromesa;
+}
+
+function montar(el, saltar) {
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); }
+  catch (e) { return; }                               // sin WebGL se queda la foto
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.NeutralToneMapping;
+  el.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.85;
+  const clave = new THREE.DirectionalLight(0xffffff, 2.0); clave.position.set(-1.3, 2.1, 1.7);
+  const relleno = new THREE.DirectionalLight(0xfff0e0, 0.55); relleno.position.set(1.6, 0.5, 1.3);
+  const borde = new THREE.DirectionalLight(0xffffff, 0.9); borde.position.set(0.6, 1.6, -2.2);
+  scene.add(clave, relleno, borde);
+
+  const camera = new THREE.PerspectiveCamera(24, 1, 1, 5000);
+  const pivote = new THREE.Group();
+  scene.add(pivote);
+  let listo = false, alto = 98, fondo = 33;
+
+  function encuadra() {
+    const r = el.getBoundingClientRect();
+    if (!r.width) return;
+    renderer.setSize(r.width, r.height, false);
+    camera.aspect = r.width / r.height;
+    camera.updateProjectionMatrix();
+    const dist = (alto * 1.22 / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) + fondo;
+    camera.position.set(0, alto * 0.55, dist);
+    camera.lookAt(0, alto * 0.5, 0);
+  }
+
+  pideModelo().then((g) => {
+    const modelo = g.scene.clone(true);
+    const caja = new THREE.Box3().setFromObject(modelo);
+    const c = caja.getCenter(new THREE.Vector3());
+    modelo.position.set(-c.x, -caja.min.y, -c.z);
+    alto = caja.max.y - caja.min.y;
+    fondo = (caja.max.z - caja.min.z) / 2;
+    pivote.add(modelo);
+    listo = true;
+    encuadra();
+    renderer.render(scene, camera);
+    el.classList.add('is-3d');
+    if (saltar) { salto = 0; el.classList.add('ya-salto'); }
+  }).catch(() => {});
+  new ResizeObserver(encuadra).observe(el);
+
+  let giro = REPOSO, giroMeta = REPOSO, arrastre = null, salto = -1;
+  el.addEventListener('pointerdown', (e) => { arrastre = { x: e.clientX, giro: giroMeta, movio: false }; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', (e) => {
+    if (!arrastre) return;
+    const dx = e.clientX - arrastre.x;
+    if (Math.abs(dx) > 5) arrastre.movio = true;
+    giroMeta = arrastre.giro + dx * 0.013;
+  });
+  el.addEventListener('pointerup', () => {
+    if (arrastre && !arrastre.movio && salto < 0) { salto = 0; el.classList.add('ya-salto'); }
+    if (arrastre && arrastre.movio) el.classList.add('ya-salto');
+    arrastre = null;
+  });
+  el.addEventListener('pointercancel', () => { arrastre = null; });
+
+  let visible = true, antes = performance.now();
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(el);
+  const suave = (k) => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+
+  function cuadro(ahora) {
+    requestAnimationFrame(cuadro);
+    const dt = Math.min((ahora - antes) / 1000, 0.05);
+    antes = ahora;
+    if (!visible || !listo || document.hidden) return;
+    const t = ahora / 1000;
+    if (!arrastre) giroMeta += (REPOSO - giroMeta) * (1 - Math.exp(-dt * 2.4));
+    giro += (giroMeta - giro) * (1 - Math.exp(-dt * 12));
+    let y = 0, sx = 1, sy = 1, vuelta = 0;
+    if (!QUIETO) {
+      y = Math.sin(t * 2.2) * alto * 0.012;
+      sy = 1 + Math.sin(t * 2.2 + 1.1) * 0.012;
+      sx = 1 / Math.sqrt(sy);
+    }
+    if (salto >= 0) {
+      salto += dt / 0.95;
+      const s = salto;
+      if (s < 0.16) { const k = s / 0.16; sy *= 1 - 0.13 * k; sx *= 1 + 0.07 * k; }
+      else if (s < 0.78) {
+        const k = (s - 0.16) / 0.62, a = Math.sin(k * Math.PI);
+        sy *= (1 - 0.13 * Math.max(0, 1 - k * 5)) * (1 + 0.07 * a);
+        sx *= 1 / Math.sqrt(1 + 0.07 * a);
+        y += QUIETO ? 0 : a * alto * 0.24;
+        vuelta = QUIETO ? 0 : suave(k) * Math.PI * 2;
+      } else if (s < 1) { const k = (s - 0.78) / 0.22, a = Math.sin(k * Math.PI); sy *= 1 - 0.09 * a; sx *= 1 + 0.05 * a; }
+      else salto = -1;
+    }
+    pivote.position.y = y;
+    pivote.scale.set(sx, sy, sx);
+    pivote.rotation.y = giro + vuelta;
+    el.style.setProperty('--salto', (y / alto).toFixed(3));
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(cuadro);
+}
+
+/* Lo 3D se carga solo si la persona toca a Chispa: nadie baja unos 800 KB
+   sin pedirlo. Hasta entonces es una foto. */
+document.querySelectorAll('[data-chispa3d]').forEach((el) => {
+  el.addEventListener('pointerup', () => montar(el, true), { once: true });
+});
+</script>
+</body>
+</html>
