@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lecciones como juegos</title>
+
+<!--
+  LECCIONES COMO JUEGOS — maqueta
+
+  Cómo se verían las actividades del día si cada ejercicio es un juego corto,
+  con personajes que te hablan, al estilo de las apps de idiomas. No es la
+  pantalla de verdad: lesson.js no se ha tocado. Lo que sí es de verdad son
+  los colores (css/tokens.css), la tipografía y las fotos de Chispa
+  (lab/3d/*-chica.webp).
+
+  Casi todos los teléfonos se pueden jugar. Las clases nuevas empiezan por
+  .jg- y viven aquí; si se aprueba, se mudan a css/screens.css.
+
+  Los personajes viven en lab/elenco (un archivo .js y uno .css por cada
+  uno) y esta página los carga de ahí. Su hoja completa, con todos sus
+  momentos y tamaños, es lab/elenco/index.html.
+-->
+
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="elenco/base.css">
+<link rel="stylesheet" href="elenco/lupe.css">
+<link rel="stylesheet" href="elenco/beto.css">
+<link rel="stylesheet" href="elenco/vale.css">
+<link rel="stylesheet" href="elenco/mau.css">
+<link rel="stylesheet" href="elenco/ramiro.css">
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg-2); color: var(--ink); font-family: var(--font); }
+  body { padding: 28px 16px 90px; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+
+  /* ------------------------- el laboratorio ------------------------- */
+  .lab-cab { max-width: 860px; margin: 0 auto 30px; text-align: center; }
+  .lab-cab h1 { font-size: var(--fs-3xl); font-weight: 900; letter-spacing: -.6px; margin-bottom: 10px; }
+  .lab-cab p { color: var(--ink-2); font-size: var(--fs-md); font-weight: 700; line-height: 1.6; }
+  .lab-mandos { margin-top: 16px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .lab-boton {
+    padding: 10px 18px; border-radius: var(--r-full); font-weight: 900; font-size: var(--fs-sm);
+    background: var(--card); border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line);
+  }
+  .lab-titulo {
+    max-width: 1500px; margin: 54px auto 18px; font-size: var(--fs-2xl); font-weight: 900;
+    letter-spacing: -.4px; padding-left: 4px;
+  }
+  .lab-sub { max-width: 1500px; margin: -10px auto 22px; color: var(--ink-2); font-weight: 700; padding-left: 4px; }
+
+  /* ------------------------- el elenco ------------------------- */
+  .elenco {
+    max-width: 1500px; margin: 0 auto; display: grid; gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  }
+  .ficha {
+    background: var(--card); border: 2px solid var(--line); border-radius: var(--r-lg);
+    padding: 16px; display: flex; flex-direction: column; align-items: center; text-align: center;
+  }
+  .ficha .cara { width: 116px; height: 130px; display: grid; place-items: center; }
+  .ficha .cara img { width: 120px; }
+  .ficha h3 { font-size: var(--fs-lg); font-weight: 900; margin-top: 6px; }
+  .ficha .rol { color: var(--brand); font-weight: 900; font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .6px; margin: 2px 0 8px; }
+  .ficha p { color: var(--ink-2); font-size: var(--fs-sm); font-weight: 700; line-height: 1.5; }
+  .ficha .dice { margin-top: 10px; font-style: italic; color: var(--ink); font-size: var(--fs-sm); font-weight: 800; }
+
+  /* la ficha completa: quién es, cómo habla y cómo reacciona */
+  .elenco { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); align-items: start; }
+  .ficha { align-items: stretch; text-align: left; }
+  .ficha .cara { align-self: center; width: 150px; height: 200px; place-items: end center; }
+  .ficha .cara svg { width: 150px; }
+  .ficha .cara img { width: 150px; }
+  .ficha h3, .ficha .rol { text-align: center; }
+  .ficha .edad { color: var(--ink-3); font-size: var(--fs-sm); font-weight: 800; }
+  .ficha .habla { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 12px 0; }
+  .ficha .habla span { background: var(--brand-soft); color: var(--brand); border-radius: 99px; padding: 3px 10px; font-size: 12px; font-weight: 900; }
+  .ficha .gustos { display: grid; grid-template-columns: 20px 1fr; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--ink-2); line-height: 1.4; }
+  .ficha .gustos b { color: var(--ink); font-weight: 900; }
+  .ficha .dice { min-height: 4.4em; margin-top: 14px; padding: 10px 12px; border-radius: 14px; background: var(--bg-2); text-align: center; display: grid; place-items: center; }
+  .animos { display: flex; gap: 6px; margin-top: 10px; }
+  .animos button { flex: 1; padding: 7px 2px; border: 2px solid var(--line); border-radius: 10px; font-size: 11.5px; font-weight: 900; color: var(--ink-2); box-shadow: 0 2px 0 var(--line); }
+  .animos button.activo { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); box-shadow: 0 2px 0 var(--brand); }
+  .ficha .lema { text-align: center; color: var(--ink); font-weight: 800; }
+  .ficha .gustos { margin-top: 12px; }
+  .ficha details { margin-top: 12px; border-top: 2px solid var(--line); padding-top: 10px; }
+  .ficha summary { cursor: pointer; font-size: 12.5px; font-weight: 900; color: var(--blue); list-style: none; }
+  .ficha summary::-webkit-details-marker { display: none; }
+  .ficha summary::after { content: ' ▾'; }
+  .ficha details[open] summary::after { content: ' ▴'; }
+  .ficha details p { margin-top: 8px; }
+  /* Chispa es una foto: flota, y su sombra se encoge cuando sube */
+  .cara--chispa { position: relative; }
+  .cara--chispa img { position: relative; z-index: 1; animation: flota 3.5s var(--ease-in-out) infinite; }
+  .cara--chispa::after {
+    content: ''; position: absolute; left: 50%; bottom: 2px; width: 84px; height: 12px; margin-left: -42px;
+    border-radius: 50%; background: rgba(0,0,0,.22); animation: sombra 3.5s var(--ease-in-out) infinite;
+  }
+  @keyframes flota { 50% { transform: translateY(-5px); } }
+  @keyframes sombra { 50% { transform: scale(.86); opacity: .7; } }
+  @media (prefers-reduced-motion: reduce) { .cara--chispa img, .cara--chispa::after { animation: none; } }
+
+  /* ------------------------- rejilla de teléfonos ------------------------- */
+  .rejilla {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+    gap: 40px 26px; max-width: 1500px; margin: 0 auto; align-items: start;
+  }
+  .pieza { display: flex; flex-direction: column; align-items: center; }
+  .pieza .nota { max-width: 340px; margin-top: 14px; }
+  .nota .num {
+    display: inline-block; background: var(--brand); color: #fff; font-weight: 900; font-size: var(--fs-xs);
+    border-radius: var(--r-full); padding: 2px 9px; margin-bottom: 6px;
+  }
+  .nota h3 { font-size: var(--fs-lg); font-weight: 900; margin-bottom: 4px; }
+  .nota p { color: var(--ink-2); font-size: var(--fs-sm); font-weight: 700; line-height: 1.55; }
+  .nota .ensena { margin-top: 6px; color: var(--ink); }
+  .nota .sinIA { display: inline-block; margin-top: 8px; font-size: var(--fs-xs); font-weight: 900; color: var(--green); }
+  .nota .reinicia { margin-top: 8px; font-size: var(--fs-xs); font-weight: 900; color: var(--blue); text-decoration: underline; }
+
+  /* ------------------------- el teléfono ------------------------- */
+  .tel {
+    width: 340px; height: 720px; border-radius: 44px; background: var(--bg);
+    border: 10px solid #05080E; box-shadow: var(--sh-3); position: relative; overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+  .tel__estado {
+    height: 34px; flex: none; display: flex; justify-content: space-between; align-items: center;
+    padding: 0 22px; font-size: 13px; font-weight: 900;
+  }
+  .tel__cab { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 18px 4px; position: relative; }
+  .tel__x { font-size: 26px; color: var(--ink-3); line-height: 1; width: 26px; }
+  .barra { flex: 1; height: 16px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .barra i {
+    display: block; height: 100%; border-radius: 99px; width: 30%;
+    background: linear-gradient(90deg, var(--brand-2), var(--brand)); transition: width .4s var(--ease-out);
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,.12), inset 0 3px 0 rgba(255,255,255,.3);
+  }
+  .energia { display: flex; align-items: center; gap: 4px; font-weight: 900; color: var(--gold); font-size: 15px; }
+  .combo {
+    position: absolute; left: 58px; top: -6px; font-size: 11px; font-weight: 1000; color: var(--brand);
+    letter-spacing: .5px; opacity: 0; transform: translateY(4px); transition: .25s var(--ease-out);
+  }
+  .combo.ver { opacity: 1; transform: none; }
+
+  .tel__cuerpo { flex: 1; padding: 10px 18px 0; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .consigna { font-size: var(--fs-xl); font-weight: 900; letter-spacing: -.3px; margin: 6px 0 12px; }
+  .etiqueta-dificil { display: flex; align-items: center; gap: 6px; color: var(--red); font-weight: 1000; font-size: 13px; letter-spacing: .5px; margin-top: 4px; }
+
+  .tel__pie { flex: none; padding: 12px 18px 22px; position: relative; }
+  .btn {
+    width: 100%; padding: 14px; border-radius: var(--r-md); font-weight: 1000; letter-spacing: .6px;
+    font-size: var(--fs-md); text-transform: uppercase; background: var(--green); color: #fff;
+    box-shadow: 0 4px 0 var(--green-dark); transition: transform .08s;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--green-dark); }
+  .btn[disabled] { background: var(--line); color: var(--ink-3); box-shadow: none; cursor: default; }
+  .btn--azul { background: var(--blue); box-shadow: 0 4px 0 var(--blue-dark); }
+  .btn--rojo { background: var(--red); box-shadow: 0 4px 0 var(--red-dark); }
+  .link-bajo { display: block; margin: 14px auto 0; color: var(--ink-3); font-weight: 1000; font-size: 13px; letter-spacing: .5px; text-transform: uppercase; }
+
+  /* la hoja de respuesta que sube al comprobar */
+  .hoja {
+    position: absolute; inset: auto 0 0 0; padding: 16px 18px 22px; transform: translateY(100%);
+    transition: transform .3s var(--ease-out); z-index: 5;
+  }
+  .hoja.ver { transform: none; }
+  .hoja.ok { background: var(--green-soft); }
+  .hoja.mal { background: var(--red-soft); }
+  .hoja__fila { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 12px; }
+  .hoja__fila img { width: 58px; margin-top: -26px; flex: none; }
+  .hoja h4 { font-size: var(--fs-xl); font-weight: 1000; }
+  .hoja.ok h4 { color: var(--green); }
+  .hoja.mal h4 { color: var(--red); }
+  .hoja p { font-size: var(--fs-sm); font-weight: 800; line-height: 1.45; margin-top: 2px; }
+  .hoja.ok p { color: var(--green); }
+  .hoja.mal p { color: var(--red); }
+  .hoja .cita { margin-top: 5px; font-style: italic; font-weight: 900; opacity: .9; }
+
+  /* ------------------------- personajes -------------------------
+     Cómo respiran, parpadean y esperan viene de lab/elenco/base.css y de
+     un archivo .css por personaje. Aquí solo va la escena que los rodea. */
+
+  .escena { display: flex; align-items: flex-end; gap: 6px; }
+  .globo {
+    position: relative; border: 2px solid var(--line); border-radius: 18px; padding: 12px 14px;
+    font-weight: 800; font-size: var(--fs-md); line-height: 1.4; background: var(--card); margin-bottom: 44px;
+  }
+  .globo::before {
+    content: ''; position: absolute; left: -11px; bottom: 16px; width: 18px; height: 18px;
+    background: var(--card); border-left: 2px solid var(--line); border-bottom: 2px solid var(--line);
+    transform: rotate(45deg);
+  }
+  .globo u { text-decoration: none; border-bottom: 2px dotted var(--ink-3); }
+
+  /* ------------------------- 1 · camino del día ------------------------- */
+  .cab-home { display: flex; justify-content: space-between; align-items: center; padding: 6px 18px 10px; font-weight: 1000; }
+  .cab-home span { display: flex; align-items: center; gap: 4px; }
+  .unidad {
+    margin: 0 14px; border-radius: var(--r-lg); background: var(--lv1); color: #fff; padding: 12px 16px;
+    box-shadow: 0 4px 0 var(--green-dark);
+  }
+  .unidad small { font-weight: 1000; opacity: .85; font-size: 12px; letter-spacing: .5px; text-transform: uppercase; }
+  .unidad b { display: block; font-size: var(--fs-lg); font-weight: 1000; }
+  .camino { position: relative; flex: 1; overflow: hidden; }
+  .nodo {
+    position: absolute; width: 66px; height: 60px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 26px; background: var(--lv1); box-shadow: 0 7px 0 var(--green-dark);
+  }
+  .nodo.bloq { background: var(--line); box-shadow: 0 7px 0 var(--line-2); filter: grayscale(1); opacity: .8; }
+  .nodo.hoy { outline: 6px solid color-mix(in srgb, var(--lv1) 35%, transparent); outline-offset: 5px; }
+  .nodo .tag {
+    position: absolute; top: -34px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+    background: var(--card); border: 2px solid var(--line); color: var(--lv1); font-size: 12px; font-weight: 1000;
+    padding: 4px 10px; border-radius: 10px; letter-spacing: .4px;
+  }
+  .meta-dia {
+    margin: 0 14px 12px; border: 2px solid var(--line); border-radius: var(--r-lg); padding: 10px 12px;
+    display: flex; align-items: center; gap: 10px; background: var(--card);
+  }
+  .meta-dia b { font-size: var(--fs-sm); font-weight: 1000; }
+  .meta-dia .mini { height: 10px; border-radius: 9px; background: var(--line); margin-top: 6px; overflow: hidden; }
+  .meta-dia .mini i { display: block; height: 100%; width: 66%; background: var(--gold); }
+
+  /* ------------------------- 2 · arma la respuesta ------------------------- */
+  .renglon {
+    min-height: 104px; border-top: 2px solid var(--line); border-bottom: 2px solid var(--line);
+    background: repeating-linear-gradient(transparent 0 50px, var(--line) 50px 52px);
+    display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; padding: 6px 0;
+  }
+  .banco { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 22px; }
+  .ficha-palabra {
+    padding: 9px 13px; border: 2px solid var(--line); border-radius: 12px; font-weight: 800; font-size: var(--fs-md);
+    box-shadow: 0 3px 0 var(--line); background: var(--card); transition: transform .12s var(--spring);
+  }
+  .ficha-palabra:active { transform: translateY(2px); }
+  .ficha-palabra.hueco { visibility: hidden; }
+
+  /* ------------------------- 3 · completa el número ------------------------- */
+  .cuenta {
+    border: 2px solid var(--line); border-radius: var(--r-lg); padding: 18px; font-size: var(--fs-lg); font-weight: 800;
+    line-height: 2.1; background: var(--card-2);
+  }
+  .cuenta input {
+    width: 70px; font: inherit; font-weight: 1000; text-align: center; color: var(--blue); background: transparent;
+    border: 0; border-bottom: 3px solid var(--blue); outline: none;
+  }
+  .ticket {
+    margin-top: 14px; border: 2px dashed var(--line); border-radius: var(--r-md); padding: 10px 14px;
+    font-size: var(--fs-sm); font-weight: 800; color: var(--ink-2); display: grid; grid-template-columns: 1fr auto; gap: 4px;
+  }
+
+  /* ------------------------- 4 · pares ------------------------- */
+  .pares { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+  .par {
+    min-height: 62px; border: 2px solid var(--line); border-radius: var(--r-md); padding: 8px; font-weight: 800;
+    font-size: var(--fs-sm); box-shadow: 0 3px 0 var(--line); background: var(--card); display: grid; place-items: center;
+    text-align: center; line-height: 1.25; transition: .15s;
+  }
+  .par .emo { font-size: 24px; display: block; }
+  .par.sel { border-color: var(--blue); box-shadow: 0 3px 0 var(--blue); background: var(--blue-soft); color: var(--blue); }
+  .par.bien { border-color: var(--green); color: var(--green); background: var(--green-soft); box-shadow: none; }
+  .par.hecho { opacity: .35; box-shadow: none; pointer-events: none; }
+  .par.error { border-color: var(--red); color: var(--red); background: var(--red-soft); animation: tiembla .35s; }
+  @keyframes tiembla { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+  /* ------------------------- 5 · desliza ------------------------- */
+  .mazo { position: relative; height: 290px; margin: 6px 10px 0; }
+  .carta {
+    position: absolute; inset: 0; border: 2px solid var(--line); border-radius: 24px; background: var(--card);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    font-size: var(--fs-2xl); font-weight: 1000; text-align: center; padding: 20px; touch-action: none; user-select: none;
+    box-shadow: 0 5px 0 var(--line);
+  }
+  .carta .emo { font-size: 58px; }
+  .carta small { font-size: var(--fs-sm); color: var(--ink-3); font-weight: 800; }
+  .carta.atras1 { transform: translateY(10px) scale(.95); opacity: .7; }
+  .carta.atras2 { transform: translateY(20px) scale(.9); opacity: .4; }
+  .carta .sello {
+    position: absolute; top: 18px; padding: 4px 10px; border: 3px solid; border-radius: 10px; font-size: 15px;
+    letter-spacing: 1px; opacity: 0; text-transform: uppercase;
+  }
+  .carta .sello.izq { left: 16px; color: var(--purple); transform: rotate(-12deg); }
+  .carta .sello.der { right: 16px; color: var(--teal); transform: rotate(12deg); }
+  .lados { display: flex; justify-content: space-between; gap: 12px; margin-top: 30px; }
+  .lado {
+    flex: 1; padding: 12px 6px; border-radius: var(--r-md); font-weight: 1000; font-size: var(--fs-sm); color: #fff;
+    letter-spacing: .4px;
+  }
+  .lado.izq { background: var(--purple); box-shadow: 0 4px 0 var(--purple-dark); }
+  .lado.der { background: var(--teal); box-shadow: 0 4px 0 var(--teal-dark); }
+  .reloj { height: 6px; border-radius: 9px; background: var(--line); overflow: hidden; margin-bottom: 8px; }
+  .reloj i { display: block; height: 100%; width: 100%; background: var(--gold); }
+  .marcador { text-align: center; font-weight: 1000; color: var(--ink-2); font-size: var(--fs-sm); }
+
+  /* ------------------------- 6 · chat ------------------------- */
+  .chat-cab { display: flex; align-items: center; gap: 10px; padding: 6px 16px 10px; border-bottom: 2px solid var(--line); }
+  .chat-cab .av { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--blue-soft); flex: none; }
+  .chat-cab .av svg { width: 52px; margin: -8px 0 0 -6px; }
+  .chat-cab b { display: block; font-weight: 1000; }
+  .chat-cab small { color: var(--green); font-weight: 800; font-size: 12px; }
+  .hilo { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .msj {
+    max-width: 82%; padding: 9px 12px; border-radius: 16px; font-weight: 700; font-size: var(--fs-sm); line-height: 1.4;
+    animation: entra .25s var(--ease-out);
+  }
+  @keyframes entra { from { opacity: 0; transform: translateY(6px); } }
+  .msj.el { background: var(--card); border: 2px solid var(--line); border-bottom-left-radius: 4px; align-self: flex-start; }
+  .msj.yo { background: var(--brand); color: #fff; border-bottom-right-radius: 4px; align-self: flex-end; }
+  .msj.escribe { color: var(--ink-3); letter-spacing: 3px; }
+  .msj.sistema {
+    align-self: center; background: var(--gold-soft); color: var(--gold-dark); font-weight: 1000; font-size: 12px;
+    border-radius: 99px; padding: 5px 12px; letter-spacing: .3px;
+  }
+  /* el «visto» lleva sus dos palomitas azules, como en el chat de verdad */
+  .msj.sistema.visto { background: var(--bg-2); color: var(--ink-2); }
+  .msj.sistema.visto::before { content: '✓✓ '; color: #34B7F1; letter-spacing: -3px; margin-right: 5px; }
+  .opciones { padding: 10px 14px 20px; display: flex; flex-direction: column; gap: 8px; border-top: 2px solid var(--line); }
+  .opcion {
+    text-align: left; padding: 10px 12px; border: 2px solid var(--line); border-radius: 14px; font-weight: 800;
+    font-size: var(--fs-sm); background: var(--card); box-shadow: 0 3px 0 var(--line); line-height: 1.35;
+  }
+
+  /* ------------------------- 7 · regateo ------------------------- */
+  .regateo-num { display: flex; justify-content: space-between; margin: 14px 2px 6px; font-weight: 1000; }
+  .regateo-num div { text-align: center; flex: 1; }
+  .regateo-num small { display: block; font-size: 11px; color: var(--ink-3); letter-spacing: .5px; text-transform: uppercase; }
+  .regateo-num b { font-size: var(--fs-2xl); }
+  .rango { width: 100%; accent-color: var(--brand); height: 30px; }
+  .termo { height: 14px; border-radius: 9px; background: var(--line); overflow: hidden; margin-top: 6px; }
+  .termo i { display: block; height: 100%; transition: width .2s, background .2s; }
+  .pista { font-size: var(--fs-xs); font-weight: 800; color: var(--ink-3); margin-top: 6px; text-align: center; }
+
+  /* ------------------------- 8 · encuentra el error ------------------------- */
+  .post { border: 2px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--card); }
+  .post__foto {
+    height: 120px; background: linear-gradient(135deg, #f7c6e0, #c9a7f5 60%, #9fd3f7); display: grid; place-items: center; font-size: 54px;
+  }
+  .post__txt { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .frase {
+    text-align: left; padding: 6px 9px; border-radius: 10px; font-weight: 800; font-size: var(--fs-sm);
+    border: 2px solid transparent; background: var(--bg-2);
+  }
+  .frase.sel { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
+  .frase.bien { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+  .frase.error { border-color: var(--red); background: var(--red-soft); color: var(--red); }
+
+  /* ------------------------- 9 · dilo en voz alta ------------------------- */
+  .microfono {
+    width: 170px; height: 90px; margin: 22px auto 0; display: grid; place-items: center; border-radius: 22px;
+    background: var(--blue); box-shadow: 0 6px 0 var(--blue-dark); color: #fff;
+  }
+  .microfono svg { width: 34px; height: 34px; }
+  .ondas { display: flex; gap: 5px; height: 34px; align-items: center; justify-content: center; margin-top: 18px; opacity: 0; }
+  .ondas.ver { opacity: 1; }
+  .ondas i { width: 6px; border-radius: 9px; background: var(--blue); height: 8px; animation: onda .9s infinite; }
+  .ondas i:nth-child(2) { animation-delay: .1s; } .ondas i:nth-child(3) { animation-delay: .2s; }
+  .ondas i:nth-child(4) { animation-delay: .3s; } .ondas i:nth-child(5) { animation-delay: .4s; }
+  @keyframes onda { 50% { height: 32px; } }
+  .frase-meta { text-align: center; font-weight: 900; font-size: var(--fs-lg); line-height: 1.4; }
+  .frase-meta .dicha { color: var(--green); }
+
+  /* ------------------------- 10 · terminaste ------------------------- */
+  .fin { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 20px; }
+  .fin h2 { font-size: var(--fs-2xl); font-weight: 1000; color: var(--gold); margin-top: 6px; }
+  .fin p { color: var(--ink-2); font-weight: 800; margin-top: 6px; line-height: 1.45; }
+  .cajitas { display: flex; gap: 10px; margin-top: 22px; width: 100%; }
+  .cajita { flex: 1; border-radius: var(--r-md); border: 2px solid; overflow: hidden; }
+  .cajita small { display: block; color: #fff; font-size: 11px; font-weight: 1000; padding: 4px; letter-spacing: .5px; text-transform: uppercase; }
+  .cajita b { display: block; padding: 10px 2px; font-size: var(--fs-lg); font-weight: 1000; }
+  .cajita.oro { border-color: var(--gold); } .cajita.oro small { background: var(--gold); } .cajita.oro b { color: var(--gold); }
+  .cajita.verde { border-color: var(--green); } .cajita.verde small { background: var(--green); } .cajita.verde b { color: var(--green); }
+  .cajita.azul { border-color: var(--blue); } .cajita.azul small { background: var(--blue); } .cajita.azul b { color: var(--blue); }
+
+  /* ------------------------- ideas ------------------------- */
+  .ideas { max-width: 1500px; margin: 0 auto; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  .idea { background: var(--card); border: 2px solid var(--line); border-radius: var(--r-lg); padding: 16px; }
+  .idea .emo { font-size: 30px; }
+  .idea h3 { font-size: var(--fs-lg); font-weight: 1000; margin: 6px 0 4px; }
+  .idea p { color: var(--ink-2); font-size: var(--fs-sm); font-weight: 700; line-height: 1.5; }
+  .idea .tags { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+  .idea .tags span { font-size: 11px; font-weight: 1000; padding: 3px 8px; border-radius: 99px; background: var(--bg-2); color: var(--ink-2); }
+  .idea .tags .nivel { background: var(--brand-soft); color: var(--brand); }
+
+  @media (max-width: 400px) {
+    .tel { width: 100%; max-width: 340px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="lab-cab">
+  <h1>Lecciones como juegos</h1>
+  <p>Cada ejercicio es un juego de 20 segundos, y quien te habla es un personaje del barrio, no un párrafo.
+     Chispa te acompaña y los clientes te ponen a prueba. Casi todos los teléfonos se pueden jugar.</p>
+  <div class="lab-mandos">
+    <button class="lab-boton" id="tema">☀️ Ver en claro</button>
+  </div>
+</header>
+
+<!-- ================================================================== -->
+<h2 class="lab-titulo">El elenco</h2>
+<p class="lab-sub">Cada quien tiene su edad, su manera de hablar, sus manías y su forma de moverse mientras espera. Toca los botones de cada ficha para ver cómo reacciona cuando aciertas o fallas.</p>
+<div class="elenco" id="elenco"></div>
+
+<!-- ================================================================== -->
+<h2 class="lab-titulo">Un día de lecciones</h2>
+<p class="lab-sub">Una lección mezcla 8–12 de estos juegos. Del 2 al 9 se pueden jugar; el 1 y el 10 son la entrada y la salida.</p>
+
+<div class="rejilla">
+
+  <!-- 1 · CAMINO -->
+  <div class="pieza">
+    <div class="tel">
+      <div class="tel__estado"><span>9:41</span><span>●●● 🔋</span></div>
+      <div class="cab-home">
+        <span style="color:var(--green)">🌱 Descubre</span><span style="color:var(--brand)">🔥 12</span><span style="color:var(--blue)">💎 340</span><span style="color:var(--gold)">⚡ 5</span>
+      </div>
+      <div class="unidad"><small>Sección 1 · Unidad 2</small><b>Encuentra a tu cliente</b></div>
+      <div class="camino" id="camino"></div>
+      <div class="meta-dia">
+        <img src="3d/chispa-feliz-chica.webp" alt="" width="40">
+        <div style="flex:1"><b>Meta de hoy: 3 lecciones</b><div class="mini"><i></i></div></div>
+        <b style="color:var(--gold)">2/3</b>
+      </div>
+    </div>
+    <div class="nota">
+      <span class="num">1</span>
+      <h3>El camino del día</h3>
+      <p>Lecciones pequeñas en fila, y al final de cada unidad un reto con un personaje («Véndele a Doña Lupe»). Chispa te espera en la lección de hoy.</p>
+    </div>
+  </div>
+
+  <!-- 2 · ARMA LA RESPUESTA -->
+  <div class="pieza">
+    <div class="tel" id="g-arma">
+      <div class="tel__estado"><span>9:41</span><span>●●● 🔋</span></div>
+      <div class="tel__cab"><span class="tel__x">✕</span><div class="barra"><i style="width:22%"></i></div><span class="energia">⚡ 5</span></div>
+      <div class="tel__cuerpo">
+        <div class="consigna">Contesta a Doña Lupe</div>
+        <div class="escena">
+          <div data-pj="lupe" style="width:120px;flex:none"></div>
+          <div class="globo">Ay, corazón, ¿por qué tu pan está <u>más caro</u> que el de la esquina? Convénceme.</div>
+        </div>
+        <div class="renglon" data-renglon></div>
+        <div class="banco" data-banco></div>
+      </div>
+      <div class="tel__pie"><button class="btn" data-comprobar disabled>Comprobar</button></div>
+    </div>
+    <div class="nota">
+      <span class="num">2</span>
+      <h3>Arma la respuesta</h3>
+      <p>Un cliente te reclama y tú armas la respuesta con fichas. Hay fichas trampa («ni modo», «barato»).</p>
+      <p class="ensena">Enseña: a defender tu precio con lo que lo hace distinto.</p>
+      <span class="sinIA">✓ Sin IA</span><br><button class="reinicia" data-reinicia="arma">Jugar otra vez</button>
+    </div>
+  </div>
+
+  <!-- 3 · COMPLETA EL NÚMERO -->
+  <div class="pieza">
+    <div class="tel" id="g-numero">
+      <div class="tel__estado"><span>9:41</span><span>●●● 🔋</span></div>
+      <div class="tel__cab"><span class="tel__x">✕</span><div class="barra"><i style="width:34%"></i></div><span class="energia">⚡ 5</span></div>
+      <div class="tel__cuerpo">
+        <div class="etiqueta-dificil">🏋️ EJERCICIO DIFÍCIL</div>
+        <div class="consigna">¿Cuánto gana Beto?</div>
+        <div class="escena">
+          <div data-pj="beto" style="width:110px;flex:none"></div>
+          <div class="globo">¿Qué crees? Cada concha me cuesta $6 y la vendo en $10. Antes ni lo apuntaba.</div>
+        </div>
+        <div class="cuenta">Beto gana <b>$<input data-respuesta inputmode="numeric" maxlength="3" aria-label="Ganancia por pieza"></b> por cada concha.</div>
+        <div class="ticket"><span>Precio de venta</span><b>$10</b><span>Costo de hacerla</span><b>− $6</b><span>Le queda</span><b>?</b></div>
+      </div>
+      <div class="tel__pie"><button class="btn" data-comprobar disabled>Comprobar</button></div>
+    </div>
+    <div class="nota">
+      <span class="num">3</span>
+      <h3>Completa el número</h3>
+      <p>Una cuenta del día a día con un hueco. Escribes el número; sale el teclado de números.</p>
+      <p class="ensena">Enseña: margen, costo unitario, punto de equilibrio, cambio.</p>
+      <span class="sinIA">✓ Sin IA</span><br><button class="reinicia" data-reinicia="numero">Jugar otra vez</button>
+    </div>
+  </div>
+
+  <!-- 4 · PARES -->
+  <div class="pieza">
+    <div class="tel" id="g-pares">
+      <div class="tel__estado"><span>9:41</span><span>●●● 🔋</span></div>
+      <div class="tel__cab"><span class="combo" data-combo>COMBO x2</span><span class="tel__x">✕</span><div class="barra"><i style="width:46%"></i></div><span class="energia">⚡ 5</span></div>
+      <div class="tel__cuerpo">
+        <div class="consigna">Junta cada cosa con lo que es</div>
+        <div class="pares" data-pares></div>
+      </div>
+      <div class="tel__pie"><button class="btn" disabled data-comprobar>Continuar</button></div>
+    </div>
+    <div class="nota">
+      <span class="num">4</span>
+      <h3>Selecciona los pares</h3>
+      <p>Tocas uno de cada lado. Si aciertas varios seguidos sale el combo.</p>
+      <p class="ensena">Enseña: vocabulario del negocio (fijo, variable, ganancia, precio…).</p>
+      <span class="sinIA">✓ Sin IA</span><br><button class="reinicia" data-reinicia="pares">Jugar otra vez</button>
+    </div>
+  </div>
+
+  <!-- 5 · DESLIZA -->
+  <div class="pieza">
+    <div class="tel" id="g-desliza">
+      <div class="tel__estado"><span>9:41</span><span>●●● 🔋</span></div>
+      <div class="tel__cab"><span class="tel__x">✕</span><div class="barra"><i style="width:58%"></i></div><span class="energia">⚡ 5</span></div>
+      <div class="tel__cuerpo">
+        <div class="consigna">¿Fijo o variable? ¡Rápido!</div>
+        <div class="reloj"><i data-reloj></i></div>
+        <div class="mazo" data-mazo></div>
+        <div class="lados"><button class="lado izq" data-lado="fijo">← FIJO</button><button class="lado der" data-lado="variable">VARIABLE →</button></div>
+        <p class="marcador" data-marcador style="margin-top:14px">Desliza la tarjeta o toca un botón</p>
+      </div>
+      <div class="tel__pie"></div>
+    </div>
+    <div class="nota">
+      <span class="num">5</span>
+      <h3>Desliza la tarjeta</h3>
+      <p>Tarjetas a contrarreloj: a la izquierda o a la derecha. Es el repaso rápido del día.</p>
+      <p class="ensena">Enseña: clasificar sin pensar de más (fijo/variable, negocio/casa, sí compra/no compra).</p>
+      <span class="sinIA">✓ Sin IA</span><br><button class="reinicia" data-reinicia="desliza">Jugar otra vez</button>
+    </div>
+  </div>
+
+  <!-- 6 · CHAT -->
+  <div class="pieza">
+    <div class="tel" id="g-chat">
+      <div class="tel__estado"><span>9:41</span><span>●●● 🔋</span></div>
+      <div class="chat-cab"><span class="tel__x">✕</span><div class="av" data-pj="mau" data-mini></div><div><b>Mau</b><small>en línea</small></div></div>
+      <div class="hilo" data-hilo></div>
+      <div class="opciones" data-opciones></div>
+    </div>
+    <div class="nota">
+      <span class="num">6</span>
+      <h3>El chat con el cliente</h3>
+      <p>Un WhatsApp de mentira. Eliges qué contestar y la plática cambia: puedes cerrar la venta o perderla.</p>
+      <p class="ensena">Enseña: preguntar antes de dar precio, y cerrar con anticipo.</p>
+      <span class="sinIA">✓ Sin IA · conversación escrita con ramas</span><br><button class="reinicia" data-reinicia="chat">Jugar otra vez</button>
+    </div>
+  </div>
+
+  <!-- 7 · REGATEO -->
+  <div class="pieza">
+    <div class="tel" id="g-regateo">
+      <div class="tel__estado"><span>9:41</span><span>●●● 🔋</span></div>
+      <div class="tel__cab"><span class="tel__x">✕</span><div class="barra"><i style="width:66%"></i></div><span class="energia">⚡ 5</span></div>
+      <div class="tel__cuerpo">
+        <div class="consigna">Don Ramiro quiere descuento</div>
+        <div class="escena">
+          <div data-pj="ramiro" style="width:112px;flex:none" data-cara></div>
+          <div class="globo" data-dice>A ver, a ver… le llevo 50 frascos. Hagamos números: ¿cuánto me deja?</div>
+        </div>
+        <div class="regateo-num">
+          <div><small>Precio por frasco</small><b data-precio>$50</b></div>
+          <div><small>Te queda</small><b data-gana style="color:var(--green)">$20</b></div>
+        </div>
+        <input type="range" class="rango" min="0" max="15" value="0" data-rango aria-label="Descuento">
+        <div class="termo"><i data-termo></i></div>
+        <p class="pista">Cada frasco te cuesta $30 de hacer</p>
+      </div>
+      <div class="tel__pie"><button class="btn" data-comprobar>Ofrecer</button></div>
+    </div>
+    <div class="nota">
+      <span class="num">7</span>
+      <h3>El regateo</h3>
+      <p>Mueves el descuento y ves en vivo cuánto te queda. Don Ramiro cambia de cara. Hay un punto justo: ni lo pierdes ni regalas tu trabajo.</p>
+      <p class="ensena">Enseña: descuentos sin quebrar.</p>
+      <span class="sinIA">✓ Sin IA</span><br><button class="reinicia" data-reinicia="regateo">Jugar otra vez</button>
+    </div>
+  </div>
+
+  <!-- 8 · ENCUENTRA EL ERROR -->
+  <div class="pieza">
+    <div class="tel" id="g-error">
+      <div class="tel__estado"><span>9:41</span><span>●●● 🔋</span></div>
+      <div class="tel__cab"><span class="tel__x">✕</span><div class="barra"><i style="width:74%"></i></div><span class="energia">⚡ 5</span></div>
+      <div class="tel__cuerpo">
+        <div class="consigna">¿Qué le está quitando ventas a Vale?</div>
+        <div class="escena" style="margin-bottom:10px">
+          <div data-pj="vale" style="width:78px;flex:none"></div>
+          <div class="globo" style="margin-bottom:24px;font-size:var(--fs-sm)">Literal me dan mil likes y nadie compra.</div>
+        </div>
+        <div class="post">
+          <div class="post__foto" style="height:72px;font-size:40px">👚</div>
+          <div class="post__txt" data-frases></div>
+        </div>
+      </div>
+      <div class="tel__pie"><button class="btn" data-comprobar disabled>Comprobar</button></div>
+    </div>
+    <div class="nota">
+      <span class="num">8</span>
+      <h3>Encuentra el error</h3>
+      <p>Una publicación, un mensaje o una cotización con una frase que estorba. La tocas.</p>
+      <p class="ensena">Enseña: a ver tus propios anuncios con ojos de cliente.</p>
+      <span class="sinIA">✓ Sin IA</span><br><button class="reinicia" data-reinicia="error">Jugar otra vez</button>
+    </div>
+  </div>
+
+  <!-- 9 · DILO EN VOZ ALTA -->
+  <div class="pieza">
+    <div class="tel" id="g-voz">
+      <div class="tel__estado"><span>9:41</span><span>●●● 🔋</span></div>
+      <div class="tel__cab"><span class="tel__x">✕</span><div class="barra"><i style="width:84%"></i></div><span class="energia">⚡ 5</span></div>
+      <div class="tel__cuerpo" style="align-items:center">
+        <div class="consigna" style="align-self:flex-start">Dile tu frase a Mau</div>
+        <div data-pj="mau" style="width:130px"></div>
+        <p class="frase-meta" data-meta>«Pasteles para <span>12 personas</span>, <span>con tu nombre</span>, <span>listos el sábado</span>»</p>
+        <div class="ondas" data-ondas><i></i><i></i><i></i><i></i><i></i></div>
+        <button class="microfono" data-mic aria-label="Hablar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg></button>
+        <span class="link-bajo">No puedo hablar ahora</span>
+      </div>
+      <div class="tel__pie"></div>
+    </div>
+    <div class="nota">
+      <span class="num">9</span>
+      <h3>Dilo en voz alta</h3>
+      <p>Practicas tu frase de venta hablando. Cada parte se ilumina cuando la dices. Aquí está simulado: toca el micrófono.</p>
+      <p class="ensena">Enseña: perder el miedo a decir tu precio y tu oferta.</p>
+      <span class="sinIA">✓ Sin IA · usa el dictado del teléfono, que la app ya tiene</span><br><button class="reinicia" data-reinicia="voz">Jugar otra vez</button>
+    </div>
+  </div>
+
+  <!-- 10 · TERMINASTE -->
+  <div class="pieza">
+    <div class="tel">
+      <div class="tel__estado"><span>9:41</span><span>●●● 🔋</span></div>
+      <div class="fin">
+        <div style="display:flex;align-items:flex-end">
+          <img src="3d/chispa-celebrando-chica.webp" alt="" width="150">
+          <div data-pj="lupe" data-animo="acierto" style="width:100px;margin-left:-26px"></div>
+        </div>
+        <h2>¡Doña Lupe ya te compró!</h2>
+        <p style="font-style:italic;color:var(--ink)">«Apúntame seis para mañana… y el pilón, que sean siete.»</p>
+        <p>Defendiste tu precio sin bajarlo.</p>
+        <div class="cajitas">
+          <div class="cajita oro"><small>XP</small><b>⚡ 24</b></div>
+          <div class="cajita verde"><small>Aciertos</small><b>🎯 92%</b></div>
+          <div class="cajita azul"><small>Tiempo</small><b>⏱ 2:41</b></div>
+        </div>
+      </div>
+      <div class="tel__pie"><button class="btn btn--azul">Continuar</button></div>
+    </div>
+    <div class="nota">
+      <span class="num">10</span>
+      <h3>Terminaste</h3>
+      <p>Chispa celebra junto con el personaje de la lección. Los tres números de siempre: XP, aciertos y tiempo.</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- ================================================================== -->
+<h2 class="lab-titulo">Más juegos para después</h2>
+<p class="lab-sub">No están dibujados todavía. Todos funcionan sin IA.</p>
+<div class="ideas" id="ideas"></div>
+
+<!-- El elenco: primero los textos, luego el dibujo y al final un archivo por personaje. -->
+<script src="elenco/datos.js"></script>
+<script src="elenco/dibujo.js"></script>
+<script src="elenco/lupe.js"></script>
+<script src="elenco/beto.js"></script>
+<script src="elenco/vale.js"></script>
+<script src="elenco/mau.js"></script>
+<script src="elenco/ramiro.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* =================================================================
+     EL ELENCO vive en lab/elenco: datos.js (quién es cada quien),
+     dibujo.js (cómo se dibuja una persona) y un archivo por personaje.
+     Esta página los carga antes que este código, así que aquí ya existen
+     ELENCO, CHISPA y persona(id, momento).
+     ================================================================= */
+
+  function pintar(nodo, animo) {
+    nodo.innerHTML = persona(nodo.getAttribute('data-pj'), animo || nodo.getAttribute('data-animo'));
+    nodo.setAttribute('data-animo-actual', animo || nodo.getAttribute('data-animo') || 'normal');
+  }
+  function reaccion(nodo, animo, gesto) {
+    pintar(nodo, animo);
+    if (!gesto) return;
+    var svg = nodo.querySelector('svg');
+    svg.classList.add(gesto);
+  }
+  document.querySelectorAll('[data-pj]').forEach(function (n) { pintar(n); });
+
+  /* ---------------- el elenco ---------------- */
+  var ETIQUETAS = { reposo: 'Así es', acierto: 'Aciertas', fallo: 'Fallas', sorpresa: 'Sorpresa' };
+  function foto(pose) { return '<img src="3d/chispa-' + pose + '-chica.webp" alt="Chispa">'; }
+  function cara(id, momento) {
+    return id === 'chispa' ? foto(CHISPA.fotos[momento]) : persona(id, momento);
+  }
+  function fila(icono, etiqueta, texto) {
+    return texto ? '<span>' + icono + '</span><span><b>' + etiqueta + '</b> ' + texto + '</span>' : '';
+  }
+  function ficha(id) {
+    var p = id === 'chispa' ? CHISPA : ELENCO[id];
+    return '<div class="ficha" data-ficha="' + id + '">' +
+      '<div class="cara' + (id === 'chispa' ? ' cara--chispa' : '') + '">' + cara(id, 'reposo') + '</div>' +
+      '<h3>' + p.nombre + (p.edad ? ' <span class="edad">· ' + p.edad + ' años</span>' : '') + '</h3>' +
+      '<div class="rol">' + p.rol + '</div>' +
+      '<p class="lema">' + p.lema + '</p>' +
+      '<div class="habla">' + p.habla.map(function (h) { return '<span>' + h + '</span>'; }).join('') + '</div>' +
+      '<p class="dice" data-dice>' + p.frases.reposo + '</p>' +
+      '<div class="animos">' + Object.keys(ETIQUETAS).map(function (k) {
+        return '<button data-momento="' + k + '"' + (k === 'reposo' ? ' class="activo"' : '') + '>' + ETIQUETAS[k] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="gustos">' +
+        fila('🚦', 'Su señal.', p.senal) +
+        fila('📚', 'Contigo practicas', p.ensena + '.') +
+      '</div>' +
+      '<details><summary>Su historia y sus manías</summary>' +
+        '<p>' + p.bio + '</p>' +
+        '<div class="gustos">' +
+          fila('🪙', 'Cuenta en', p.moneda + '.') +
+          fila('💛', 'Le encanta', p.encanta + '.') +
+          fila('🙄', 'No soporta', p.choca + '.') +
+          fila('😂', 'Su chiste.', p.chiste) +
+          fila('🤝', 'Con los demás.', p.relacion) +
+        '</div>' +
+      '</details></div>';
+  }
+  var elenco = document.getElementById('elenco');
+  elenco.innerHTML = ['chispa'].concat(Object.keys(ELENCO)).map(function (id) { return ficha(id); }).join('');
+  elenco.querySelectorAll('.ficha').forEach(function (f) {
+    var id = f.getAttribute('data-ficha'), p = id === 'chispa' ? CHISPA : ELENCO[id];
+    var espera = null;
+    f.querySelectorAll('[data-momento]').forEach(function (b) {
+      b.onclick = function () {
+        var k = b.getAttribute('data-momento'), marco = f.querySelector('.cara');
+        clearTimeout(espera);
+        f.querySelectorAll('[data-momento]').forEach(function (x) { x.classList.toggle('activo', x === b); });
+        marco.innerHTML = cara(id, k);
+        var svg = marco.querySelector('svg');
+        if (svg && k === 'acierto') svg.classList.add('brinca');
+        if (svg && k === 'fallo' && id === 'lupe') svg.classList.add('niega');
+        /* Chispa nunca regaña: medio segundo triste y enseguida te explica */
+        if (id === 'chispa' && k === 'fallo') espera = setTimeout(function () { marco.innerHTML = foto('explicando'); }, 750);
+        f.querySelector('[data-dice]').textContent = p.frases[k];
+      };
+    });
+  });
+
+  /* ---------------- camino ---------------- */
+  var camino = document.getElementById('camino');
+  var nodos = [
+    { x: 125, y: 40, e: '✓', c: '' }, { x: 60, y: 120, e: '✓', c: '' }, { x: 130, y: 200, e: '⭐', c: 'hoy' },
+    { x: 195, y: 280, e: '📖', c: 'bloq' }, { x: 130, y: 360, e: '🎁', c: 'bloq' }
+  ];
+  camino.innerHTML = nodos.map(function (n) {
+    return '<div class="nodo ' + n.c + '" style="left:' + n.x + 'px;top:' + n.y + 'px">' + (n.c === 'hoy' ? '<span class="tag">EMPEZAR</span>' : '') + n.e + '</div>';
+  }).join('') +
+    '<img src="3d/chispa-feliz-chica.webp" alt="" style="position:absolute;left:206px;top:150px;width:92px">' +
+    '<div style="position:absolute;left:18px;top:300px;width:84px">' + persona('lupe', 'normal') + '</div>' +
+    '<div style="position:absolute;left:4px;top:278px;font-size:11px;font-weight:1000;color:var(--brand);background:var(--card);border:2px solid var(--line);border-radius:10px;padding:3px 8px">RETO: VÉNDELE</div>';
+
+  /* =================================================================
+     LA HOJA DE RESPUESTA (verde o roja) — común a todos los juegos
+     ================================================================= */
+  /* Chispa nunca regaña. Si aciertas, celebra (o abraza su moneda cuando lo
+     que lograste fue cobrar o sacar cuánto te queda). Si fallas, se pone
+     triste medio segundo y enseguida te lo explica. */
+  function hoja(tel, ok, titulo, texto, cita, foto) {
+    var vieja = tel.querySelector('.hoja');
+    if (vieja) vieja.remove();
+    var h = document.createElement('div');
+    h.className = 'hoja ' + (ok ? 'ok' : 'mal');
+    h.innerHTML = '<div class="hoja__fila"><img src="3d/chispa-' + (ok ? (foto || 'celebrando') : 'triste') + '-chica.webp" alt="">' +
+      '<div><h4>' + titulo + '</h4><p>' + texto + '</p>' + (cita ? '<p class="cita">' + cita + '</p>' : '') + '</div></div>' +
+      '<button class="btn ' + (ok ? '' : 'btn--rojo') + '">' + (ok ? 'Continuar' : 'Entendido') + '</button>';
+    tel.appendChild(h);
+    h.getBoundingClientRect();
+    setTimeout(function () { h.classList.add('ver'); }, 20);
+    if (!ok) setTimeout(function () { h.querySelector('img').src = '3d/chispa-explicando-chica.webp'; }, 750);
+    h.querySelector('button').onclick = function () { h.classList.remove('ver'); };
+  }
+  function avanza(tel, pct) { var b = tel.querySelector('.barra i'); if (b) b.style.width = pct + '%'; }
+
+  var JUEGOS = {};
+
+  /* ---------------- 2 · arma la respuesta ---------------- */
+  JUEGOS.arma = function () {
+    var tel = document.getElementById('g-arma');
+    var meta = ['Es', 'de', 'masa madre', 'y', 'dura', '3 días'];
+    var fichas = ['dura', 'ni modo', 'Es', '3 días', 'de', 'barato', 'y', 'masa madre'];
+    var renglon = tel.querySelector('[data-renglon]'), banco = tel.querySelector('[data-banco]');
+    var btn = tel.querySelector('[data-comprobar]'), lupe = tel.querySelector('[data-pj]');
+    var elegidas = [];
+    pintar(lupe); avanza(tel, 22);
+    renglon.innerHTML = '';
+    banco.innerHTML = fichas.map(function (f, i) { return '<button class="ficha-palabra" data-i="' + i + '">' + f + '</button>'; }).join('');
+    banco.querySelectorAll('button').forEach(function (b) {
+      b.onclick = function () {
+        if (b.classList.contains('hueco')) return;
+        b.classList.add('hueco');
+        var copia = document.createElement('button');
+        copia.className = 'ficha-palabra'; copia.textContent = b.textContent;
+        copia.onclick = function () {
+          copia.remove(); b.classList.remove('hueco');
+          elegidas.splice(elegidas.indexOf(b.textContent), 1); btn.disabled = !elegidas.length;
+        };
+        renglon.appendChild(copia); elegidas.push(b.textContent); btn.disabled = false;
+      };
+    });
+    btn.disabled = true;
+    btn.onclick = function () {
+      var orden = [].map.call(renglon.children, function (c) { return c.textContent; });
+      if (orden.join(' ') === meta.join(' ')) {
+        reaccion(lupe, 'acierto', 'brinca'); avanza(tel, 34);
+        hoja(tel, true, '¡Esa la sacaste tú!', 'No bajaste el precio: explicaste por qué vale.', '«¿Dura tres días? Ándale pues, así sí. Apúntame seis.» — Doña Lupe');
+      } else {
+        reaccion(lupe, 'fallo', 'niega');
+        hoja(tel, false, 'Casi la sacamos', 'Era «Es de masa madre y dura 3 días». Di qué lo hace distinto.', '«¡Ay, no! Con eso no abro el monedero.» — Doña Lupe');
+      }
+    };
+  };
+
+  /* ---------------- 3 · número ---------------- */
+  JUEGOS.numero = function () {
+    var tel = document.getElementById('g-numero');
+    var inp = tel.querySelector('[data-respuesta]'), btn = tel.querySelector('[data-comprobar]'), beto = tel.querySelector('[data-pj]');
+    inp.value = ''; btn.disabled = true; pintar(beto); avanza(tel, 34);
+    inp.oninput = function () { inp.value = inp.value.replace(/\D/g, ''); btn.disabled = !inp.value; };
+    btn.onclick = function () {
+      if (inp.value === '4') {
+        reaccion(beto, 'acierto', 'brinca'); avanza(tel, 46);
+        hoja(tel, true, '¡Ya prendió!', '$10 − $6 = $4. Ese es su margen: lo que le queda por pieza.', '«¡De rechupete! Cuatro por concha: eso sí lo apunto.» — Beto', 'dinero');
+      } else {
+        reaccion(beto, 'fallo');
+        hoja(tel, false, 'Va de nuez', 'Eran $4: lo que te queda es el precio menos lo que te cuesta hacerla.', '«No pasa nada: yo quemé doscientas conchas mi primer año.» — Beto');
+      }
+    };
+  };
+
+  /* ---------------- 4 · pares ---------------- */
+  JUEGOS.pares = function () {
+    var tel = document.getElementById('g-pares');
+    var datos = [
+      ['🏠', 'Renta del local', 'Costo fijo'],
+      ['🌾', 'Harina', 'Costo variable'],
+      ['💵', 'Lo que cobras', 'Precio'],
+      ['🐷', 'Lo que te queda', 'Ganancia'],
+      ['📦', 'Bolsas y cajas', 'Empaque']
+    ];
+    var izq = datos.map(function (d, i) { return { k: i, html: '<span class="emo">' + d[0] + '</span>' + d[1] }; });
+    var der = datos.map(function (d, i) { return { k: i, html: d[2] }; }).sort(function () { return Math.random() - .5; });
+    var cont = tel.querySelector('[data-pares]'), combo = tel.querySelector('[data-combo]'), btn = tel.querySelector('[data-comprobar]');
+    var html = '';
+    for (var i = 0; i < datos.length; i++) {
+      html += '<button class="par" data-lado="i" data-k="' + izq[i].k + '">' + izq[i].html + '</button>';
+      html += '<button class="par" data-lado="d" data-k="' + der[i].k + '">' + der[i].html + '</button>';
+    }
+    cont.innerHTML = html; btn.disabled = true; combo.classList.remove('ver'); avanza(tel, 46);
+    var sel = null, racha = 0, hechos = 0;
+    cont.querySelectorAll('.par').forEach(function (b) {
+      b.onclick = function () {
+        if (!sel || sel.dataset.lado === b.dataset.lado) {
+          if (sel) sel.classList.remove('sel');
+          sel = b; b.classList.add('sel'); return;
+        }
+        var a = sel; sel = null; a.classList.remove('sel');
+        if (a.dataset.k === b.dataset.k) {
+          a.classList.add('bien'); b.classList.add('bien'); racha++; hechos++;
+          if (racha >= 2) { combo.textContent = 'COMBO x' + racha; combo.classList.add('ver'); }
+          setTimeout(function () { a.classList.add('hecho'); b.classList.add('hecho'); }, 350);
+          avanza(tel, 46 + hechos * 2.4);
+          if (hechos === datos.length) {
+            btn.disabled = false;
+            setTimeout(function () { hoja(tel, true, '¡Así se hace!', racha === datos.length ? 'Sin un solo error. Combo perfecto.' : 'Ya hablas como quien tiene negocio.'); }, 450);
+          }
+        } else {
+          racha = 0; combo.classList.remove('ver');
+          [a, b].forEach(function (x) { x.classList.add('error'); setTimeout(function () { x.classList.remove('error'); }, 400); });
+        }
+      };
+    });
+  };
+
+  /* ---------------- 5 · desliza ---------------- */
+  JUEGOS.desliza = function () {
+    var tel = document.getElementById('g-desliza');
+    var cartas = [
+      ['🏠', 'Renta', 'fijo', 'Pagas lo mismo vendas o no'],
+      ['🌾', 'Harina', 'variable', 'Más pan, más harina'],
+      ['📶', 'Internet', 'fijo', 'Mismo pago cada mes'],
+      ['🛍️', 'Bolsas', 'variable', 'Una por venta'],
+      ['🛵', 'Envío por pedido', 'variable', 'Solo si hay pedido'],
+      ['🧑‍🍳', 'Sueldo de tu ayudante', 'fijo', 'Le pagas igual cada semana']
+    ];
+    var mazo = tel.querySelector('[data-mazo]'), marc = tel.querySelector('[data-marcador]'), reloj = tel.querySelector('[data-reloj]');
+    var idx = 0, aciertos = 0, t0 = null, DUR = 30000, vivo = true;
+    avanza(tel, 58);
+    clearInterval(JUEGOS._reloj);
+    reloj.style.width = '100%';
+    /* El reloj arranca con la primera tarjeta, no al abrir la página. */
+    function arrancar() {
+      if (t0) return;
+      t0 = Date.now();
+      JUEGOS._reloj = setInterval(function () {
+        var r = Math.max(0, 1 - (Date.now() - t0) / DUR);
+        reloj.style.width = (r * 100) + '%';
+        if (!r) { clearInterval(JUEGOS._reloj); terminar(); }
+      }, 120);
+    }
+
+    function dibujar() {
+      mazo.innerHTML = '';
+      for (var j = Math.min(idx + 2, cartas.length - 1); j >= idx; j--) {
+        var c = cartas[j], d = document.createElement('div');
+        d.className = 'carta' + (j === idx + 1 ? ' atras1' : j === idx + 2 ? ' atras2' : '');
+        d.innerHTML = '<span class="sello izq">Fijo</span><span class="sello der">Variable</span><span class="emo">' + c[0] + '</span>' + c[1];
+        mazo.appendChild(d);
+        if (j === idx) arrastrable(d);
+      }
+      marc.textContent = idx + 1 <= cartas.length ? ('Tarjeta ' + (idx + 1) + ' de ' + cartas.length + ' · ' + aciertos + ' aciertos') : '';
+    }
+    function arrastrable(d) {
+      var x0 = null, dx = 0;
+      d.onpointerdown = function (e) { arrancar(); x0 = e.clientX; d.setPointerCapture(e.pointerId); d.style.transition = 'none'; };
+      d.onpointermove = function (e) {
+        if (x0 === null) return; dx = e.clientX - x0;
+        d.style.transform = 'translateX(' + dx + 'px) rotate(' + dx / 14 + 'deg)';
+        d.querySelector('.izq').style.opacity = Math.max(0, -dx / 80);
+        d.querySelector('.der').style.opacity = Math.max(0, dx / 80);
+      };
+      d.onpointerup = function () {
+        x0 = null; d.style.transition = 'transform .25s';
+        if (Math.abs(dx) > 80) responder(dx < 0 ? 'fijo' : 'variable');
+        else { d.style.transform = ''; d.querySelectorAll('.sello').forEach(function (s) { s.style.opacity = 0; }); }
+        dx = 0;
+      };
+    }
+    function responder(lado) {
+      if (!vivo || idx >= cartas.length) return;
+      arrancar();
+      var c = cartas[idx], d = mazo.lastElementChild, ok = c[2] === lado;
+      d.style.transition = 'transform .3s, opacity .3s';
+      d.style.transform = 'translateX(' + (lado === 'fijo' ? -380 : 380) + 'px) rotate(' + (lado === 'fijo' ? -20 : 20) + 'deg)';
+      d.style.opacity = 0;
+      if (ok) aciertos++;
+      marc.innerHTML = ok ? '<span style="color:var(--green)">✓ ' + c[3] + '</span>' : '<span style="color:var(--red)">✗ Es ' + c[2] + ': ' + c[3].toLowerCase() + '</span>';
+      idx++;
+      avanza(tel, 58 + idx * 1.4);
+      setTimeout(function () { if (idx >= cartas.length) terminar(); else { dibujar(); } }, 700);
+    }
+    function terminar() {
+      if (!vivo) return; vivo = false; clearInterval(JUEGOS._reloj);
+      var ok = aciertos >= cartas.length - 1;
+      hoja(tel, ok, aciertos + ' de ' + cartas.length, ok ? 'Los fijos se pagan aunque no vendas. Por eso hay que conocerlos primero.' : 'Pregúntate: ¿esto lo pago aunque no venda nada? Si sí, es fijo.');
+    }
+    tel.querySelectorAll('[data-lado]').forEach(function (b) { b.onclick = function () { responder(b.dataset.lado); }; });
+    dibujar();
+  };
+
+  /* ---------------- 6 · chat ---------------- */
+  JUEGOS.chat = function () {
+    var tel = document.getElementById('g-chat');
+    var hilo = tel.querySelector('[data-hilo]'), ops = tel.querySelector('[data-opciones]');
+    var guion = {
+      inicio: { el: 'q onda, info? cuanto el pastel de chocolate', op: [
+        ['$350', 'uy ta caro jaja, nomas andaba viendo', 'caro'],
+        ['¡Hola, Mau! Depende: ¿para cuántas personas y para cuándo lo ocupas?', 'para 12. es el cumple de mi hermana el sabado', 'oferta'],
+        ['Precio por inbox 📩', 'pues… ya estoy en inbox jaja', 'caro']
+      ]},
+      caro: { el: null, op: [
+        ['¿Para cuántas personas y para cuándo? Así te digo cuál te conviene.', 'para 12. es el cumple de mi hermana el sabado', 'oferta'],
+        ['Te lo dejo en $300', 'mmm deja lo pienso y ahorita te aviso 👀', 'pierde']
+      ]},
+      oferta: { el: null, op: [
+        ['Para 12 te queda el mediano: $350 con letrero de “Feliz cumple”. ¿Te lo aparto con $100 para el sábado?', 'va va, ya te transferi los 100, te mando captura', 'gana'],
+        ['$350. ¿Te mando el catálogo?', 'si mandalo, ahorita lo veo', 'pierde'],
+        ['$350', 'mmm deja lo pienso y ahorita te aviso 👀', 'pierde']
+      ]}
+    };
+    hilo.innerHTML = ''; ops.innerHTML = '';
+    var estado = tel.querySelector('.chat-cab small');
+    estado.textContent = 'en línea'; estado.style.color = '';
+    function msj(cls, txt) { var m = document.createElement('div'); m.className = 'msj ' + cls; m.textContent = txt; hilo.appendChild(m); hilo.scrollTop = 1e4; return m; }
+    function el(txt, luego) {
+      estado.textContent = 'escribiendo…';
+      var e = msj('el escribe', '•••');
+      setTimeout(function () { estado.textContent = 'en línea'; e.classList.remove('escribe'); e.textContent = txt; hilo.scrollTop = 1e4; luego && luego(); }, 900);
+    }
+    function paso(id) {
+      if (id === 'gana') {
+        msj('sistema', '💰 VENTA CERRADA · anticipo de $100');
+        return setTimeout(function () { hoja(tel, true, '¡Vendiste!', 'Preguntaste primero y apartaste con anticipo y fecha. Así Mau no se hace humo.', '«oye y tambien haces cupcakes? info? 👀» — Mau', 'dinero'); }, 500);
+      }
+      if (id === 'pierde') {
+        msj('sistema visto', 'Visto · Mau dejó de contestar');
+        estado.textContent = 'últ. vez hace 3 h'; estado.style.color = 'var(--ink-3)';
+        return setTimeout(function () { hoja(tel, false, 'Te dejó en visto', 'Pregúntale para qué lo quiere, recomiéndale una sola opción y aparta con anticipo y fecha.', '«q onda, todavia sigue disponible?» — Mau, tres días después'); }, 500);
+      }
+      var n = guion[id];
+      ops.innerHTML = n.op.map(function (o, i) { return '<button class="opcion" data-i="' + i + '">' + o[0] + '</button>'; }).join('');
+      ops.querySelectorAll('button').forEach(function (b) {
+        b.onclick = function () {
+          var o = n.op[+b.dataset.i]; ops.innerHTML = '';
+          msj('yo', o[0]);
+          setTimeout(function () { el(o[1], function () { setTimeout(function () { paso(o[2]); }, 400); }); }, 300);
+        };
+      });
+    }
+    el(guion.inicio.el, function () { paso('inicio'); });
+  };
+
+  /* ---------------- 7 · regateo ---------------- */
+  JUEGOS.regateo = function () {
+    var tel = document.getElementById('g-regateo');
+    var r = tel.querySelector('[data-rango]'), precio = tel.querySelector('[data-precio]'), gana = tel.querySelector('[data-gana]');
+    var termo = tel.querySelector('[data-termo]'), cara = tel.querySelector('[data-cara]'), dice = tel.querySelector('[data-dice]');
+    var btn = tel.querySelector('[data-comprobar]');
+    var ultimo = null;
+    function mostrar() {
+      var d = +r.value, g = 20 - d;
+      precio.textContent = '$' + (50 - d); gana.textContent = '$' + g;
+      gana.style.color = g >= 12 ? 'var(--green)' : g >= 9 ? 'var(--gold)' : 'var(--red)';
+      termo.style.width = (g / 20 * 100) + '%';
+      termo.style.background = g >= 12 ? 'var(--green)' : g >= 9 ? 'var(--gold)' : 'var(--red)';
+      /* su bigote avisa: puntas abajo, se va; puntas arriba, le late; si se ríe, ganó él */
+      var animo = d === 0 ? 'reposo' : d < 5 ? 'seva' : d < 9 ? 'sorpresa' : 'fallo';
+      if (animo !== ultimo) { pintar(cara, animo); ultimo = animo; }
+      dice.textContent = d === 0 ? 'A ver, a ver… le llevo 50 frascos. Hagamos números: ¿cuánto me deja?'
+        : d < 5 ? 'Con eso no sale. Así mejor me voy con otro.'
+        : d < 9 ? 'Je. Ni usted ni yo: ese precio me late.' : '¡Trato hecho! Je, je… y eso que yo no dije nada.';
+    }
+    r.value = 0; ultimo = null; mostrar(); avanza(tel, 66);
+    r.oninput = mostrar;
+    btn.onclick = function () {
+      var d = +r.value;
+      if (d >= 5 && d <= 8) { reaccion(cara, 'acierto', 'brinca'); hoja(tel, true, '¡Buen trato!', 'Cerraste 50 frascos y te quedan $' + (20 - d) + ' en cada uno. Eso son $' + (20 - d) * 50 + '.', '«Trato hecho: usted cede, yo cedo. Palabra es palabra.» — Don Ramiro', 'dinero'); }
+      else if (d < 5) { reaccion(cara, 'seva'); hoja(tel, false, 'Se fue con otro', 'Por mayoreo, un descuento pequeño es normal. Perdimos 50 ventas por $5.', '«Mi compadre me los deja más baratos. Ahí nos vemos.» — Don Ramiro'); }
+      else { reaccion(cara, 'fallo', 'brinca'); hoja(tel, false, 'Te compró… y casi regalas', 'Solo te quedan $' + (20 - d) + ' por frasco. Antes de bajar tanto, pide algo a cambio: pago por adelantado o un pedido cada mes.', '«Je, je… hasta me dio pena. Cuide su trabajo.» — Don Ramiro'); }
+    };
+  };
+
+  /* ---------------- 8 · encuentra el error ---------------- */
+  JUEGOS.error = function () {
+    var tel = document.getElementById('g-error');
+    var frases = ['✨ Nueva colección de blusas bordadas', 'Hechas a mano en Oaxaca 🌺', 'Tallas de la CH a la XG', 'Precio por inbox 📩', 'Envíos a todo México 🚚'];
+    var MAL = 3, cont = tel.querySelector('[data-frases]'), btn = tel.querySelector('[data-comprobar]'), elegida = null;
+    var vale = tel.querySelector('[data-pj]');
+    pintar(vale);
+    cont.innerHTML = frases.map(function (f, i) { return '<button class="frase" data-i="' + i + '">' + f + '</button>'; }).join('');
+    btn.disabled = true; avanza(tel, 74);
+    cont.querySelectorAll('.frase').forEach(function (b) {
+      b.onclick = function () {
+        cont.querySelectorAll('.frase').forEach(function (x) { x.classList.remove('sel'); });
+        b.classList.add('sel'); elegida = +b.dataset.i; btn.disabled = false;
+      };
+    });
+    btn.onclick = function () {
+      var b = cont.children[elegida]; b.classList.remove('sel');
+      if (elegida === MAL) { b.classList.add('bien'); reaccion(vale, 'acierto', 'brinca'); hoja(tel, true, '¡Lo viste!', 'Viste el anuncio con ojos de cliente: sin precio a la vista, la gente se va sin preguntar.', '«¡No manches! Tienes ojo de cliente. Ya puse el precio.» — Vale'); }
+      else { b.classList.add('error'); cont.children[MAL].classList.add('bien'); reaccion(vale, 'fallo'); hoja(tel, false, 'Nos agarró en curva', 'Era «Precio por inbox»: sin precio a la vista, la mayoría se va sin preguntar.', '«Me muero… yo también me iba con esa.» — Vale'); }
+    };
+  };
+
+  /* ---------------- 9 · voz (simulada) ---------------- */
+  JUEGOS.voz = function () {
+    var tel = document.getElementById('g-voz');
+    var mic = tel.querySelector('[data-mic]'), ondas = tel.querySelector('[data-ondas]'), partes = tel.querySelectorAll('[data-meta] span');
+    var mau = tel.querySelector('[data-pj]');
+    partes.forEach(function (p) { p.classList.remove('dicha'); });
+    ondas.classList.remove('ver'); pintar(mau); avanza(tel, 84);
+    mic.onclick = function () {
+      ondas.classList.add('ver');
+      partes.forEach(function (p, i) { setTimeout(function () { p.classList.add('dicha'); }, 700 + i * 700); });
+      setTimeout(function () {
+        ondas.classList.remove('ver'); reaccion(mau, 'acierto', 'brinca'); avanza(tel, 92);
+        hoja(tel, true, '¡Se escuchó clarísimo!', 'Dijiste para cuántos, qué incluye y cuándo. Esa es una oferta completa.', '«ah ok, eso si me late. con cuanto lo aparto?» — Mau');
+      }, 700 + partes.length * 700 + 300);
+    };
+  };
+
+  Object.keys(JUEGOS).forEach(function (k) { if (k.charAt(0) !== '_') JUEGOS[k](); });
+  document.querySelectorAll('[data-reinicia]').forEach(function (b) {
+    b.onclick = function () {
+      var tel = document.getElementById('g-' + b.dataset.reinicia), h = tel.querySelector('.hoja');
+      if (h) h.remove();
+      JUEGOS[b.dataset.reinicia]();
+    };
+  });
+
+  /* ---------------- ideas ---------------- */
+  var ideas = [
+    ['🏪', 'Un día en el puesto', 'El reto de unidad. Llegan cinco clientes en fila, cada uno con una petición; atiendes con tarjetas y al cierre ves tu caja del día.', 'Reto de unidad', 'Todos los niveles'],
+    ['🧮', 'La caja registradora', 'Contrarreloj: cobras, das cambio y anotas la venta. Cada acierto suma a la caja.', 'Juego rápido', 'Administra'],
+    ['🐖', 'Las dos alcancías', 'Arrastra cada gasto a «Negocio» o «Casa». Si se mezclan, la alcancía del negocio se vacía sola.', 'Arrastrar', 'Administra'],
+    ['📸', 'Arma la foto', 'Eliges fondo, luz y ángulo para la foto del producto de Vale, y los likes y las preguntas reaccionan en vivo.', 'Escena', 'Crece'],
+    ['🕵️', 'Detective de quejas', 'Lees cinco reseñas y marcas cuál es el problema de verdad detrás de todas.', 'Tocar', 'Descubre'],
+    ['🎯', '¿Quién sí compra?', 'Pasan personajes con su historia y eliges a quién le hablarías primero. Es tu cliente ideal sin la palabra «segmento».', 'Desliza', 'Descubre'],
+    ['🥊', 'Duelo de objeciones', 'Doña Lupe te lanza objeciones seguidas y tienes 3 vidas. Cada respuesta buena la ablanda un poco.', 'Jefe de unidad', 'Vende'],
+    ['📈', 'El punto justo', 'Arrastras una línea en una gráfica hasta donde ya no pierdes dinero. Es el punto de equilibrio sin fórmula.', 'Arrastrar', 'Construye'],
+    ['🧾', 'Arma la cotización', 'Pones las piezas de una cotización en orden (qué, cuánto, cuándo, anticipo) y Don Ramiro la firma o la rechaza.', 'Ordenar', 'Vende'],
+    ['🔊', 'Escucha al cliente', 'Oyes un audio de WhatsApp de Mau y eliges qué quería de verdad. Necesita voces grabadas para cada personaje.', 'Audio', 'Vende'],
+    ['📓', 'La libreta del día', 'Ves una escena del puesto y anotas lo que se vendió. Al final cuadras: ¿cuánto entró?', 'Escribir números', 'Administra'],
+    ['🔁', 'Repaso de errores', 'Cada día, Chispa junta lo que fallaste en la semana en una lección de 2 minutos.', 'Repaso', 'Todos los niveles']
+  ];
+  document.getElementById('ideas').innerHTML = ideas.map(function (i) {
+    return '<div class="idea"><div class="emo">' + i[0] + '</div><h3>' + i[1] + '</h3><p>' + i[2] + '</p><div class="tags"><span>' + i[3] + '</span><span class="nivel">' + i[4] + '</span></div></div>';
+  }).join('');
+
+  /* ---------------- tema ---------------- */
+  var bt = document.getElementById('tema');
+  bt.onclick = function () {
+    var oscuro = document.documentElement.getAttribute('data-theme') === 'dark';
+    document.documentElement.setAttribute('data-theme', oscuro ? 'light' : 'dark');
+    bt.textContent = oscuro ? '🌙 Ver en oscuro' : '☀️ Ver en claro';
+  };
+})();
+</script>
+</body>
+</html>

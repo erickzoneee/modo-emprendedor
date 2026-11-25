@@ -1,0 +1,69 @@
+/* Beto — manías.
+   Tic de espera (4 s, el más rápido del elenco): da tres toques al aire con el
+   lápiz, pierde la cuenta, le brota un «?», se rasca el gorro con el lápiz, el
+   gorro se ladea y le cae un polvito de harina sobre la libreta.
+   El cordón va amarrado a la libreta: gira y se estira lo justo para seguir al lápiz. */
+.pj--beto .lapicero { transform-box: view-box; transform-origin: 29px 103px; }
+.pj--beto .cordon { transform-box: view-box; transform-origin: 57.5px 106px; }
+.pj--beto .gorro { transform-box: view-box; transform-origin: 78px 33px; }
+.pj--beto .duda { transform-box: fill-box; transform-origin: 50% 100%; }
+
+.pj--beto.momento--reposo .lapicero { animation: beto-cuenta 4s ease-in-out infinite; }
+.pj--beto.momento--reposo .cordon { animation: beto-cordon 4s ease-in-out infinite; }
+.pj--beto.momento--reposo .gorro { animation: beto-ladea 4s ease-in-out infinite; }
+.pj--beto.momento--reposo .duda { animation: beto-duda 4s ease-in-out infinite; }
+.pj--beto.momento--reposo .polvo { animation: beto-polvo 4s linear infinite; }
+.pj--beto.momento--reposo .pupilas { animation: beto-mira 4s ease-in-out infinite; }
+
+/* uno, dos, tres… ¿en qué iba?… y a rascarse el gorro */
+@keyframes beto-cuenta {
+  0%, 3%, 11%, 19%, 27%, 45%, 89%, 100% { transform: rotate(0deg); }
+  7%, 15%, 23% { transform: rotate(-3.5deg); }
+  55%, 65%, 75% { transform: rotate(14deg); }
+  60%, 70% { transform: rotate(11.5deg); }
+}
+@keyframes beto-cordon {
+  0%, 3%, 11%, 19%, 27%, 45%, 89%, 100% { transform: rotate(0deg) scale(1); }
+  7%, 15%, 23% { transform: rotate(-2.31deg) scale(1.0172); }
+  55%, 65%, 75% { transform: rotate(9.44deg) scale(.9232); }
+  60%, 70% { transform: rotate(7.73deg) scale(.9379); }
+}
+@keyframes beto-ladea {
+  0%, 52%, 91%, 100% { transform: rotate(0deg); }
+  56%, 65%, 75% { transform: rotate(6.5deg); }
+  60%, 70% { transform: rotate(4.5deg); }
+}
+@keyframes beto-duda {
+  0%, 29% { opacity: 0; transform: translateY(4px) scale(.5); }
+  35% { opacity: 1; transform: translateY(0) scale(1.12); }
+  39%, 49% { opacity: 1; transform: translateY(0) scale(1); }
+  56%, 100% { opacity: 0; transform: translateY(-4px) scale(1); }
+}
+/* se le van los ojos al lápiz cuando pierde la cuenta */
+@keyframes beto-mira {
+  0%, 27%, 56%, 100% { transform: translate(0, 0); }
+  33%, 48% { transform: translate(-2.4px, -2.6px); }
+}
+@keyframes beto-polvo {
+  0%, 62% { opacity: 0; transform: translate(0, 0); }
+  68%, 86% { opacity: .95; }
+  93%, 100% { opacity: 0; transform: translate(-8px, 68px); }
+}
+
+/* acierto: el gorro se esponja, la libreta se voltea y suelta su nubecita de harina */
+.pj--beto.momento--acierto .gorro { transform-origin: 60px 33px; animation: beto-esponja .7s cubic-bezier(.3, 1.6, .5, 1) both; }
+.pj--beto.momento--acierto .libreta,
+.pj--beto.momento--fallo .libreta { transform-box: fill-box; transform-origin: center; animation: beto-voltea .5s ease-out both; }
+.pj--beto.momento--acierto .nube { transform-box: fill-box; transform-origin: 100% 50%; animation: beto-nube 1.2s ease-out .3s both; }
+@keyframes beto-esponja { 0% { transform: scale(.7, .58); } 100% { transform: scale(1); } }
+/* empieza y acaba de frente: si la animación no llega a correr, la hoja se ve entera, no de canto */
+@keyframes beto-voltea { 0%, 100% { transform: scaleX(1); } 35% { transform: scaleX(.08); } }
+@keyframes beto-nube {
+  0% { opacity: 0; transform: scale(.3); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-5px, -7px) scale(1.35); }
+}
+
+/* fallo: el gorro se desinfla y se le resbala sobre el ojo */
+.pj--beto.momento--fallo .gorro { transform-origin: 60px 29px; animation: beto-desinfla .6s ease-out both; }
+@keyframes beto-desinfla { 0% { transform: translate(-24px, -3px) rotate(-38deg) scaleY(1.4); } 100% { transform: translate(0, 0) rotate(0deg) scaleY(1); } }

@@ -1,0 +1,779 @@
+{
+ "final": {
+  "principio": "Aquí nadie es villano: cada vecino cuida su peso y cuenta en su propia moneda (pilones, conchas, likes, «ahoritas», docenas); esa manía es la lección, un objeto suyo te avisa al instante si la manejaste, y Chispa lo regresa a pesos con «¿y cuánto te queda?».",
+  "personajes": [
+   {
+    "id": "chispa",
+    "arquetipo": "Tu cómplice de bolsillo: te echa porras, festeja antes de hacer la cuenta y jamás regaña",
+    "edad": "sin edad",
+    "bio": "Brotó de la primera idea que alguien del barrio apuntó en una servilleta. Se sabe a cómo da Beto la concha y lleva la cuenta de tus intentos, nunca de tus errores.",
+    "rasgo_central": "Juega en tu equipo: si aciertas dice «tú»; si fallas, dice «nos».",
+    "defecto": "Ve una moneda y festeja antes de hacer la cuenta.",
+    "muletillas": [
+     "¡Chispas!",
+     "Va de nuez",
+     "¿Y cuánto te queda?"
+    ],
+    "frase_reposo": "Tú dale sin prisa; yo aquí te echo porras.",
+    "frase_acierto": "¡Esa la sacaste tú! Yo nomás brinqué.",
+    "frase_fallo": "Esa nos agarró en curva. Va de nuez.",
+    "frase_sorpresa": "¡Chispas! Esa ni yo la vi venir.",
+    "le_encanta": "Que lo intentes otra vez",
+    "no_soporta": "Que regales tu trabajo por pena",
+    "accesorios": [],
+    "pose": "No tiene pose propia, tiene fotos. «feliz» cuando solo acompaña (camino del día, meta, esquina de la lección); «explicando» cuando presenta el juego o da la pista, que entra con «Agarré señal:». Va a la izquierda del texto, porque en esa foto señala hacia la derecha.",
+    "cara_reposo": "Foto «feliz». Si pasan 8 segundos sin que toques nada cruza a «pensando» (piensa contigo, no te apura) y al primer toque regresa a «feliz».",
+    "tic_espera": "La foto no se redibuja: flota 4 px arriba y abajo en bucle de 3.5 s, con una sombra CSS que se encoge debajo y un destello de cuatro puntas que late junto a la estrella (con posición propia por foto, porque en «explicando» la estrella está corrida).",
+    "reaccion_acierto": "Foto «celebrando» con rebote (crece 15% y regresa) y chispitas CSS. Si lo que acertaste fue cobrar, cerrar una venta o sacar cuánto te queda, foto «dinero». «sorpresa» nunca premia: se guarda para los giros (Mau se esfuma, «luego paga», «¿y el flete?»).",
+    "reaccion_fallo": "Foto «triste» medio segundo, encogida 5%, y enseguida «explicando» con la respuesta en una frase. Nunca dos «triste» seguidas: al segundo fallo entra directo «pensando». Jamás niega con la cabeza: ese gesto es de los vecinos. La pregunta-pista («¿y si le preguntas para cuántos?») solo sale antes de contestar, cuando tardas.",
+    "chiste_recurrente": "Festeja antes de tiempo: en cuanto alguien dice que sí le interesa sale la foto «dinero», abrazando su moneda; sola se frena con «¿y cuánto te queda?» (foto «pensando») o, si resulta que «luego paga», brinca a «sorpresa»: «¡Chispas! Ya la estaba contando». Va dentro de la plática, nunca como calificación.",
+    "relacion": "Beto fue el primero que le hizo caso: Chispa le preguntó «¿y cuánto te queda?», él hizo la cuenta, de ahí nació su libreta y desde entonces le aparta la primera concha del día. Por eso los tropiezos de Beto son su ejemplo consentido.",
+    "ensena": "Parar un segundo antes de festejar: vender no es ganar y apalabrado no es cobrado. Traduce al instante la palabra de manual («margen… o sea, lo que te queda») y, cuando aciertas, le pone nombre a lo que hiciste: «preguntaste primero»."
+   },
+   {
+    "id": "lupe",
+    "arquetipo": "La reina del pilón: la más difícil de convencer del barrio, regatea por deporte y respeta a quien defiende su precio",
+    "edad": "61",
+    "bio": "Lleva 30 años con su fonda, donde cuelga un letrero: «Aquí no se regatea». Afuera regatea hasta el cilantro, pero le fía el almuerzo a quien anda corto.",
+    "rasgo_central": "Sabe a cómo amaneció el jitomate y paga con gusto lo que entiende.",
+    "defecto": "Regatea por costumbre y amaga con irse a la esquina.",
+    "muletillas": [
+     "Ay, corazón",
+     "¿Cuánto es lo menos?",
+     "¿Y mi pilón?"
+    ],
+    "frase_reposo": "Ay, corazón… ¿y por qué tan caro? Convénceme.",
+    "frase_acierto": "Ándale pues, así sí. Apúntame seis… ¿y mi pilón?",
+    "frase_fallo": "¡Ay, no! Con eso no abro el monedero.",
+    "frase_sorpresa": "¡Ah, caray! Me dejaste sin nada que regatear.",
+    "le_encanta": "Un buen argumento… y su pilón",
+    "no_soporta": "Que le bajen el precio sin pelear",
+    "accesorios": [
+     "Chongo gris alto (una bola sobre la cabeza) atravesado por un pasador rojo; se bambolea con retraso",
+     "Monedero verde botella de broche dorado (media luna con dos bolitas), apretado en el puño del lado izquierdo del cuadro, contra la cadera; es su semáforo: cerrado duda, abierto compra",
+     "Bolsa del mandado corta, de rayas verdes y rosas y con dos asas, colgada del codo del lado derecho del cuadro",
+     "Mandil crema sobre el vestido rojo, con bolsa al frente y en ella una flor rosa mexicano con una hoja verde: se la bordó Vale"
+    ],
+    "pose": "Brazos en jarra, los dos puños en la cadera: en sombra es un jarrito con dos asas y una bolita arriba. El puño del lado izquierdo del cuadro aprieta el monedero; del otro codo cuelga la bolsa del mandado.",
+    "cara_reposo": "Párpados a media asta que pesan tu mercancía como báscula, una ceja bien arriba y la otra plana, y la boca chiquita, apretada y de ladito. Es la única del elenco con párpado caído y ceja levantada.",
+    "tic_espera": "Bucle de 5 s: ladea la cabeza y sube más la ceja; el chongo se bambolea con retraso, la bolsa se mece como péndulo y las pupilas se le van de reojo hacia la esquina y regresan.",
+    "reaccion_acierto": "Se le cae la ceja y se le escapa la risa; deshace la jarra y levanta el monedero: el broche hace clic, se abre y brinca una moneda dorada. Asiente dos veces y el chongo rebota.",
+    "reaccion_fallo": "Dos fallos, una pose cada uno. Si tu razón no la convence: aprieta el monedero contra el pecho, niega y se le van los ojos a la esquina. Si le bajaste el precio sin razón no se enoja: sonríe de lado y estira la mano por su pilón, con «¿Ya ves? Si bajas luego luego, es que estaba inflado».",
+    "chiste_recurrente": "Vendas lo que vendas, pide seis y su pilón: «Apúntame seis… y el pilón, que sean siete», aunque sean cortes de pelo. Y jura que en la esquina todo es más barato, más grande y más fresco… pero regresa contigo todas las mañanas.",
+    "relacion": "Lleva veinte años regateándole el costal de frijol a Don Ramiro y los dos lo disfrutan como partida de dominó. Hacen pareja de lección: a ella no se le baja el precio; a él sí, pero a cambio de algo.",
+    "ensena": "Leer el regateo como un «convénceme» y no como un «no»: contestar «está caro» con lo que hace distinto a tu producto, sin bajar el precio, sin «ni modo» y sin hablar mal de la esquina; y dar pilón solo si ya va en tu cuenta."
+   },
+   {
+    "id": "beto",
+    "arquetipo": "El panadero que ya la regó por ti: todo lo cuenta en conchas y sus tropiezos traen número",
+    "edad": "39",
+    "bio": "Abrió su panadería hace seis años vendiendo al tanteo, y el primero quemó 200 conchas. Guarda la número 200 en un frasco junto a la caja y hoy apunta en su libreta hasta el pilón.",
+    "rasgo_central": "Se ríe primero de sí mismo y cuenta sus errores con número.",
+    "defecto": "Le gana el tanteo: redondea, hornea «por si acaso» y olvida un gasto.",
+    "muletillas": [
+     "¿Qué crees?",
+     "En conchas son…",
+     "¡De rechupete!"
+    ],
+    "frase_reposo": "Te cuento cómo la regué, para que tú no.",
+    "frase_acierto": "¡De rechupete! Esa cuenta a mí me costó un año.",
+    "frase_fallo": "No pasa nada: yo quemé doscientas conchas así.",
+    "frase_sorpresa": "¡Órale! Eso ni en mi libreta venía apuntado.",
+    "le_encanta": "Cerrar el día y que la caja cuadre",
+    "no_soporta": "Tirar pan frío al final del día",
+    "accesorios": [
+     "Gorro blanco de panadero, de tres bombas y banda gris, ladeado y con contorno gris; es su termómetro: se esponja o se desinfla",
+     "Libreta roja de espiral con una concha rosa pegada en la tapa, contra la panza, del lado derecho del cuadro; es su semáforo: al voltearla enseña una palomita verde o su propio tache",
+     "Lápiz amarillo mocho con goma rosa, amarrado a la libreta con un cordón largo, en la mano levantada del lado izquierdo del cuadro",
+     "Manchón de harina color crema con contorno en un cachete; el polvito que suelta cae sobre la libreta roja, donde sí se ve"
+    ],
+    "pose": "El brazo del lado izquierdo del cuadro sube con el lápiz a la altura del gorro, contando en el aire; el otro sostiene la libreta roja contra la panza, con la tapa hacia ti.",
+    "cara_reposo": "Ojos redondos bien abiertos que te miran de frente, cejas cortas y altas de «te voy a contar algo» y sonrisa ancha y chueca con un hoyuelo.",
+    "tic_espera": "Bucle de 4 s, el más rápido del elenco: da tres toques al aire con el lápiz (uno, dos, tres), pierde la cuenta, le brota un «?», se rasca el gorro con el lápiz, el gorro se ladea, cae un polvito de harina y vuelve a empezar.",
+    "reaccion_acierto": "El gorro se esponja como masa en el horno; brinca, le da un golpe a la libreta, que suelta una nubecita de harina, y la voltea hacia ti con una palomita verde.",
+    "reaccion_fallo": "El gorro se desinfla y se le resbala sobre un ojo; encoge los hombros y voltea la libreta para enseñarte su propio tache: a él le pasó igual.",
+    "chiste_recurrente": "Todo lo convierte a conchas: la renta, la luz y hasta sus errores («eso me costó cuarenta conchas»). Y cada vez que cuenta las quemadas son más («como trescientas…») hasta que abre la libreta y se corrige solo: «doscientas. Por eso apunto».",
+    "relacion": "Doña Lupe le sacaba dos bolillos de pilón diario; el día que hizo la cuenta eran 730 al año. Se lo sigue dando, pero ya va dentro del precio de la docena.",
+    "ensena": "Sacar el costo completo de cada pieza, con gas, bolsas, merma y lo fiado; ver cuánto te queda y hornear lo que sí se vende. Aquí quien juega le corrige las cuentas de su primer año: lo que no se apunta, se pierde."
+   },
+   {
+    "id": "vale",
+    "arquetipo": "La artista de los mil likes: borda precioso, cuenta corazones y esconde el precio por pena",
+    "edad": "24",
+    "bio": "Borda como le enseñó su abuela en Oaxaca: cada blusa le lleva tres tardes. Vende por Instagram desde su cuarto; su mejor foto juntó mil likes y ni un pedido.",
+    "rasgo_central": "Tiene ojo de artista: lo que toca queda precioso.",
+    "defecto": "Cuenta likes como ventas y esconde el precio «para que no se espanten».",
+    "muletillas": [
+     "Literal",
+     "Me muero",
+     "¡No manches!"
+    ],
+    "frase_reposo": "Oye, ¿tú lo comprarías? Literal mil likes y nada.",
+    "frase_acierto": "¡No manches! Tienes ojo de cliente. Ya lo cambié.",
+    "frase_fallo": "Me muero… yo también me iba con esa.",
+    "frase_sorpresa": "¿O sea que el precio sí va en la foto?",
+    "le_encanta": "Que le pregunten «¿tienes en mi talla?»",
+    "no_soporta": "Que le digan «qué bonito» y se vayan",
+    "accesorios": [
+     "Aro de luz detrás de la cabeza: un círculo blanco con contorno gris y seis foquitos alrededor; se prende cuando aciertas y se apaga cuando fallas",
+     "Celular con funda rosa mexicano y una calcomanía de corazón blanco, en la mano del lado izquierdo del cuadro, junto a la mejilla y sin taparle la cara; suelta corazones rosas (likes) o un globito verde (alguien pregunta en serio)",
+     "Cinta métrica amarilla colgada del cuello: dos tiras que le bajan por el pecho",
+     "Flor bordada rosa mexicano de cinco pétalos, centro amarillo y una hoja verde, en el pecho de la blusa morada; es la misma del mandil de Doña Lupe"
+    ],
+    "pose": "El brazo del lado izquierdo del cuadro sube con el celular junto a la mejilla, enseñando la funda; el otro cae suelto. El aro de luz le enmarca la cabeza por detrás.",
+    "cara_reposo": "Ojos grandes con pestañas, clavados en la pantalla; cejas en arco de ilusión y boca chiquita, a la espera. Sin fleco sobre el ojo ni cara de fastidio: lo suyo es la ilusión.",
+    "tic_espera": "Bucle de 6 s: del celular sube un corazoncito rosa, a Vale se le abren los ojos y rebota; mira la pantalla, se le caen los hombros y suspira. Era otro like.",
+    "reaccion_acierto": "Brinca con el celular en alto y el aro de luz se prende; en vez de corazón sale un globito verde de mensaje y lo abraza contra el pecho.",
+    "reaccion_fallo": "El aro de luz se apaga y los corazones truenan como burbujas; se tapa media cara con el celular y espía con un ojo. Al segundo ya está lista para corregir.",
+    "chiste_recurrente": "Canta sus likes como si fueran ventas («¡mil, literal!»); Beto le pregunta cuánto es eso en conchas y Chispa, bajito: «Oye, ¿y pedidos cuántos van?». Ella revisa el celular… y cambia de tema. De vez en cuando su remedio es «¿y si le pongo más brillitos?» (puntos rosas y turquesa, nunca estrellas): nunca era eso.",
+    "relacion": "Mau le da like a todas sus fotos, le pregunta el precio en cada historia y nunca le ha comprado: es su prueba viviente de que un like no es un pedido. No son parientes.",
+    "ensena": "Ver tu anuncio con ojos de cliente: precio a la vista, foto clara con luz de ventana, tallas y cómo pedir. Y leer tus números sin engañarte: los corazones son aplausos; los pedidos y las reseñas, el negocio."
+   },
+   {
+    "id": "mau",
+    "arquetipo": "El fantasma del «info?»: pregunta el precio, dice «ahorita» y se hace humo de pura pena",
+    "edad": "19",
+    "bio": "Estudia por las tardes y reparte en moto los fines de semana. Trae 4% de pila y cinco chats preguntando el mismo precio; no es grosero: le da pena decir «no me alcanza».",
+    "rasgo_central": "Buena onda y curioso: todo le late a la primera.",
+    "defecto": "No sabe decir que no: mejor deja en visto.",
+    "muletillas": [
+     "info?",
+     "ahorita te aviso",
+     "va va"
+    ],
+    "frase_reposo": "q onda, info? nomas ando viendo jaja",
+    "frase_acierto": "va va, ya te transferi, te mando captura",
+    "frase_fallo": "mmm deja lo pienso y ahorita te aviso",
+    "frase_sorpresa": "a poco se puede apartar con cien??",
+    "le_encanta": "Que le pregunten para qué lo quiere",
+    "no_soporta": "Catálogos de cuarenta fotos y audios largos",
+    "accesorios": [
+     "Audífonos naranjas de diadema: arco grueso sobre los rizos y dos cojines ovalados; son su semáforo: puestos no te oye, al cuello te está escuchando",
+     "Celular negro visto por detrás, en una mano a la altura del pecho; un resplandor azul le alumbra la barbilla",
+     "Sudadera azul cielo con dos cordones blancos al frente",
+     "Mochila gris de un solo tirante: franja diagonal sobre el pecho y bulto redondo tras el hombro",
+     "Globito gris de «escribiendo» con tres puntos, que aparece junto a su cabeza del lado izquierdo del cuadro y se borra"
+    ],
+    "pose": "Cuerpo ladeado hacia la orilla izquierda del cuadro, como quien ya se va; una mano sostiene el celular a la altura del pecho y la otra va metida en la bolsa de la sudadera.",
+    "cara_reposo": "Mirada hacia abajo, pegada al celular, con los ojos bien abiertos; cejas relajadas y media sonrisa distraída que no es contigo: es con su celular.",
+    "tic_espera": "Bucle de 6 s: cabecea dos veces con su música; aparece el globito de «escribiendo», brincan los tres puntos y se borra sin mandar nada; se resbala tantito hacia la orilla y regresa.",
+    "reaccion_acierto": "Se baja los audífonos al cuello, por primera vez levanta la vista y te mira, se endereza al centro del cuadro y alza una mano; del celular sale un globito verde que dice «va». Ese «por fin te mira» es solo suyo.",
+    "reaccion_fallo": "Se acomoda los audífonos, baja la mirada, se va poniendo transparente y se desliza fuera del cuadro; en su lugar quedan flotando dos palomitas azules (visto) y unos ojitos.",
+    "chiste_recurrente": "Su «ahorita» no tiene hora: puede ser en cinco minutos o el jueves. Desaparece a media plática y regresa a los tres días con «q onda, todavia sigue disponible?», como si nada. Por eso con Mau todo se aparta con fecha.",
+    "relacion": "Come diario en la fonda de Doña Lupe y ahí nunca dice «deja lo pienso»: pide lo de siempre, porque a las cuatro se acaba el guisado. Los dos traen la misma objeción: ella la dice de frente y él la calla. No son parientes.",
+    "ensena": "Cerrar por chat: preguntar para qué lo quiere antes de dar precio, recomendar una sola opción con lo que incluye, apartar con anticipo y fecha, y dar seguimiento sin presionar. Su silencio también es una objeción."
+   },
+   {
+    "id": "ramiro",
+    "arquetipo": "El callado de colmillo: aprieta con puro silencio, hace números y cumple lo que pacta con la mano",
+    "edad": "64",
+    "bio": "Llegó a la central de abasto a los catorce, cargando bultos, y hoy tiene su propia bodega. Usa la misma calculadora desde 1994 y nunca ha roto un trato cerrado de mano.",
+    "rasgo_central": "De pocas palabras: habla de usted y cumple lo que promete.",
+    "defecto": "Pide de más y se queda callado hasta que alguien afloja.",
+    "muletillas": [
+     "A ver, a ver…",
+     "¿Y por docena?",
+     "Ni usted ni yo"
+    ],
+    "frase_reposo": "A ver, a ver… hagamos números: ¿cuánto me deja?",
+    "frase_acierto": "Así sí: usted cede, yo cedo. Trato hecho.",
+    "frase_fallo": "Je, je… hasta me dio pena. Cuide su trabajo.",
+    "frase_sorpresa": "¡Épale! Ya se sabe sus números, ¿eh?",
+    "le_encanta": "Un trato donde ganan los dos",
+    "no_soporta": "Que le digan «póngale usted el precio»",
+    "accesorios": [
+     "Bigote gris tupido que le tapa la boca: dos mitades que giran desde el centro; es su termómetro (puntas arriba, le late; puntas abajo, no)",
+     "Lentes redondos de armazón negro, bajados a media nariz, con un brillo que los cruza",
+     "Calculadora gris de seis teclas grandes y pantalla verde, pegada al pecho y volteada hacia él, en la mano del lado izquierdo del cuadro",
+     "Lápiz rojo detrás de la oreja, con la punta asomando junto a la calva",
+     "Chaleco café con una nota de remisión rosa asomando de la bolsa del pecho"
+    ],
+    "pose": "Un brazo doblado con la calculadora pegada al pecho y volteada hacia él, como cartas de póker; la otra mano arriba, alisándose el bigote. No tiene prisa.",
+    "cara_reposo": "Ojos chicos y tranquilos que te miran por encima de los lentes, cejas grises, gruesas y rectas, y la boca escondida tras el bigote: nunca sabes si sonríe.",
+    "tic_espera": "Bucle de 7 s, el más lento del elenco y en silencio: se alisa el bigote dos veces, toca una tecla, voltea despacio la calculadora hacia ti y la regresa a su pecho; un brillo le cruza los lentes.",
+    "reaccion_acierto": "Las puntas del bigote suben, baja la calculadora y te tiende la mano abierta al frente (el círculo de la mano crece) con un cabezazo corto. En lecciones de envío, con la mano ya tendida se detiene y sube una ceja: «Ah… ¿y el flete?». Su código: tecleando, negocia; mano tendida, trato; calculadora boca abajo, se va.",
+    "reaccion_fallo": "Dos fallos. Si regalaste de más: se tapa el bigote con la mano y le brincan los hombros de risa. Si no cediste nada: pone la calculadora boca abajo, las puntas del bigote bajan y se desliza lento hacia la orilla, mirando de reojo por si lo llamas.",
+    "chiste_recurrente": "El silencio de tres segundos: tras tu oferta se queda callado, alisándose el bigote; si te ganan los nervios y bajas más, remata: «Je. Y eso que yo no dije nada». Y para todo tiene un compadre que «se lo deja más barato» (el de los frascos, el de las cajas, el del hielo): nadie lo ha visto jamás. El «je» es solo suyo.",
+    "relacion": "Le surte la harina a Beto desde que abrió: le fió sus primeros tres bultos «a la palabra» y se lo recuerda cuando Beto le pide rebaja. Una vez le vendió diez bultos «de oferta» y a Beto se le echaron a perder cuatro.",
+    "ensena": "Negociar por mayoreo sin regalar tu trabajo: saber tu piso antes de hablar, aguantar el silencio, bajar solo a cambio de algo (anticipo, volumen, pedido fijo), dejar claro el flete y no asustarte con «mi compadre me lo deja más barato»."
+   }
+  ],
+  "guion": [
+   {
+    "momento": "arma.abre",
+    "personaje": "lupe",
+    "linea": "Ay, corazón, ¿por qué tu pan está más caro que el de la esquina? Convénceme."
+   },
+   {
+    "momento": "arma.acierto",
+    "personaje": "lupe",
+    "linea": "¿Dura tres días? Ándale pues, así sí. Apúntame seis."
+   },
+   {
+    "momento": "arma.fallo",
+    "personaje": "lupe",
+    "linea": "¡Ay, no! Con eso no abro el monedero."
+   },
+   {
+    "momento": "fin.lupe",
+    "personaje": "lupe",
+    "linea": "Apúntame seis para mañana… y el pilón, que sean siete."
+   },
+   {
+    "momento": "numero.abre",
+    "personaje": "beto",
+    "linea": "¿Qué crees? Cada concha me cuesta $6 y la vendo en $10. Antes ni lo apuntaba."
+   },
+   {
+    "momento": "numero.acierto",
+    "personaje": "beto",
+    "linea": "¡De rechupete! Cuatro por concha: eso sí lo apunto."
+   },
+   {
+    "momento": "numero.fallo",
+    "personaje": "beto",
+    "linea": "No pasa nada: yo quemé doscientas conchas mi primer año."
+   },
+   {
+    "momento": "chat.abre",
+    "personaje": "mau",
+    "linea": "q onda, info? cuanto el pastel de chocolate"
+   },
+   {
+    "momento": "chat.caro",
+    "personaje": "mau",
+    "linea": "uy ta caro jaja, nomas andaba viendo"
+   },
+   {
+    "momento": "chat.detalles",
+    "personaje": "mau",
+    "linea": "para 12. es el cumple de mi hermana el sabado"
+   },
+   {
+    "momento": "chat.inbox",
+    "personaje": "mau",
+    "linea": "pues… ya estoy en inbox jaja"
+   },
+   {
+    "momento": "chat.lopienso",
+    "personaje": "mau",
+    "linea": "mmm deja lo pienso y ahorita te aviso"
+   },
+   {
+    "momento": "chat.cierra",
+    "personaje": "mau",
+    "linea": "va va, ya te transferi los 100, te mando captura"
+   },
+   {
+    "momento": "chat.despues",
+    "personaje": "mau",
+    "linea": "oye y tambien haces cupcakes? info?"
+   },
+   {
+    "momento": "voz.acierto",
+    "personaje": "mau",
+    "linea": "ah ok, eso si me late. con cuanto lo aparto?"
+   },
+   {
+    "momento": "regateo.abre",
+    "personaje": "ramiro",
+    "linea": "A ver, a ver… le llevo 50 frascos. Hagamos números: ¿cuánto me deja?"
+   },
+   {
+    "momento": "regateo.poco",
+    "personaje": "ramiro",
+    "linea": "Con eso no sale. Así mejor me voy con otro."
+   },
+   {
+    "momento": "regateo.justo",
+    "personaje": "ramiro",
+    "linea": "Je. Ni usted ni yo: ese precio me late."
+   },
+   {
+    "momento": "regateo.mucho",
+    "personaje": "ramiro",
+    "linea": "¡Trato hecho! Je, je… y eso que yo no dije nada."
+   },
+   {
+    "momento": "regateo.acierto",
+    "personaje": "ramiro",
+    "linea": "Trato hecho: usted cede, yo cedo. Palabra es palabra."
+   },
+   {
+    "momento": "regateo.sefue",
+    "personaje": "ramiro",
+    "linea": "Mi compadre me los deja más baratos. Ahí nos vemos."
+   },
+   {
+    "momento": "regateo.regalaste",
+    "personaje": "ramiro",
+    "linea": "Je, je… hasta me dio pena. Cuide su trabajo."
+   },
+   {
+    "momento": "error.abre",
+    "personaje": "vale",
+    "linea": "Literal me dan mil likes y nadie compra."
+   },
+   {
+    "momento": "error.acierto",
+    "personaje": "vale",
+    "linea": "¡No manches! Tienes ojo de cliente. Ya puse el precio."
+   },
+   {
+    "momento": "error.fallo",
+    "personaje": "vale",
+    "linea": "Me muero… yo también me iba con esa."
+   },
+   {
+    "momento": "chispa.acierto1",
+    "personaje": "chispa",
+    "linea": "¡Esa la sacaste tú!"
+   },
+   {
+    "momento": "chispa.acierto2",
+    "personaje": "chispa",
+    "linea": "¡Ya prendió!"
+   },
+   {
+    "momento": "chispa.acierto3",
+    "personaje": "chispa",
+    "linea": "¡Así se hace!"
+   },
+   {
+    "momento": "chispa.fallo1",
+    "personaje": "chispa",
+    "linea": "Va de nuez"
+   },
+   {
+    "momento": "chispa.fallo2",
+    "personaje": "chispa",
+    "linea": "Nos agarró en curva"
+   },
+   {
+    "momento": "chispa.fallo3",
+    "personaje": "chispa",
+    "linea": "Casi la sacamos"
+   }
+  ],
+  "notas": "1. Decidí un arquetipo y una «moneda» por cabeza (pilones, conchas, likes, ahoritas, docenas) y un objeto-semáforo repartido por el cuerpo para que nadie pose igual: monedero en la cadera, gorro y libreta, aro de luz y celular, audífonos, bigote y calculadora. Leí lab/juegos.html y las siete fotos de Chispa: «dinero» es una moneda y «sorpresa» se lee como susto, por eso no premia.\n2. Origen: Chispa = C (voz tú/nos) + A (festeja antes de la cuenta) con el mapa de fotos de D y B; Lupe = B (silueta de jarrito) + D (dos fallos) + C (la esquina); Beto = A (conchas) + D (libreta y tic) + B (gorro) + C (regadas con número); Vale = A (aro de luz, ojo de cliente) + D (era otro like) + C (talla, cinta); Mau = A (fantasma por pena) + D (audífonos, palomitas, fecha) + C (frases) + B (postura); Ramiro = C (silencio, usted) + B (bigote, dos fallos) + D (flete) + A (compadre).\n3. Quedó fuera lo vetado: cuchara de Lupe, desmayo y fleco de Vale, charola y pinzas de Beto, costales de Ramiro, parentescos, deudas y pretextos, «colega», Chispa asustada de Lupe, palomitas azules como premio y frases que rozan promesa; solo el compadre es «el que nadie ha visto» y cada interjección y el «je» tienen un solo dueño.\n4. Dudas para el dueño: ¿el pilón se da? (lo dejé: solo si ya va en tu cuenta); ¿«Agarré señal» como entrada de la pista?; ¿Beto se queda sin pinzas?; y a Vale le sugiero pelo castaño en vez de morado, para alejarla de la referencia que él mismo citó.\n5. Al montar: el guion va sin emojis (a Mau le toca el de ojitos al final de chat.lopienso y chat.despues); en la maqueta hay que cambiar «mijo», «Tranquilo» y «dueño de negocio» (propongo «Ya hablas como quien tiene negocio»), quitarle el «je» a Beto, pintar el visto con palomitas azules y dar una posición del destello por cada foto de Chispa."
+ },
+ "ranking": [
+  {
+   "propuesta": "A",
+   "lente": "guion",
+   "promedio": 7
+  },
+  {
+   "propuesta": "B",
+   "lente": "arte",
+   "promedio": 6.8
+  },
+  {
+   "propuesta": "C",
+   "lente": "barrio",
+   "promedio": 7.3
+  },
+  {
+   "propuesta": "D",
+   "lente": "pedagogia",
+   "promedio": 7.5
+  }
+ ],
+ "vetos": [
+  {
+   "personaje": "lupe, beto y chispa",
+   "propuesta": "maqueta actual",
+   "problema": "Las cuatro propuestas ya lo corrigen, pero en lab/juegos.html siguen tres frases que asumen género: «¿Y por qué tan caro, mijo?» (ELENCO.lupe.dice), «Tranquilo: yo quemé 200 conchas…» (fallo de Beto) y «Ya hablas como dueño de negocio» (pares). Cambiar por «corazón», «tranqui» o «no pasa nada», y una forma sin dueño/dueña."
+  },
+  {
+   "personaje": "chispa",
+   "propuesta": "A",
+   "problema": "El chiste dice «ve billetes», pero la única foto de dinero es Chispa abrazando una moneda de oro; hay que escribirlo con monedas (como C: «el ruido de las monedas»)."
+  },
+  {
+   "personaje": "chispa",
+   "propuesta": "A, B, D",
+   "problema": "Usan la foto «sorpresa» para rachas y combos. En la foto tiene las manos en los cachetes y la boca en «o»: se lee como susto, no como festejo. Sirve para giros (Mau se esfuma, «luego paga», llega Doña Lupe), no para premiar."
+  },
+  {
+   "personaje": "chispa",
+   "propuesta": "C",
+   "problema": "Foto «triste» inclinada hacia ti dos segundos: en un juego de 20 segundos es mucho y pesa a culpa. Máximo un segundo (A, D) o medio (B)."
+  },
+  {
+   "personaje": "chispa",
+   "propuesta": "B",
+   "problema": "Pasa a «pensando» a los 5 segundos: leyendo en el camión eso se siente a prisa; mejor 8 (A, D). Y el chiste de que «solo se sabe siete poses» es para el equipo: señala la limitación y deja de ser cierto en cuanto haya más poses."
+  },
+  {
+   "personaje": "chispa",
+   "propuesta": "D",
+   "problema": "«Su pista siempre es una pregunta, nunca la respuesta»: después de fallar quiero la respuesta en una frase, no otra pregunta; la pregunta sirve solo como pista previa. Además «le gana la curiosidad» no es defecto ni da risa, y su muletilla «¿Y si…?» choca con el «¿y si le pongo más brillitos?» de Vale."
+  },
+  {
+   "personaje": "lupe",
+   "propuesta": "D",
+   "problema": "Cuchara de palo siempre en alto, golpecitos en la palma y apuntar con ella: se lee como amenaza de regaño y cae en el cliché de la señora con cuchara. Además ella viene a comprar a mi puesto: lo que trae es monedero y bolsa del mandado."
+  },
+  {
+   "personaje": "lupe",
+   "propuesta": "C",
+   "problema": "El monedero va solo asomado en la bolsa del mandil: su objeto clave casi no se ve. Mandil de cuadritos más trapo a cuadros son demasiadas formas. Y «por primera vez te mira a los ojos» repite el gesto de acierto de Mau; ese gesto debe ser solo de él."
+  },
+  {
+   "personaje": "lupe",
+   "propuesta": "A, B",
+   "problema": "El pilón queda sin resolver: pide seis y su pilón y nadie dice si se da. B enseña «ofrecer un pilón en vez de descuento» sin contarlo; regalar pilón también es regalar el trabajo. Necesita el cierre de D/C: solo si ya va en la cuenta."
+  },
+  {
+   "personaje": "lupe y ramiro",
+   "propuesta": "mezcla de A, B, C, D",
+   "problema": "El mismo chiste del rival barato que nadie ha visto sale dos veces: «el de la esquina» de Lupe (C, D) y el compadre de Ramiro (A, B). Solo uno puede llevar el «nadie lo ha visto» (el compadre); la esquina se queda con «y aun así regresa contigo». También se repiten «colmillo» y «¡Ah, caray!» entre los dos."
+  },
+  {
+   "personaje": "beto",
+   "propuesta": "B",
+   "problema": "Sobrecargado: charola con tres conchas, pinzas, gorro, harina y libreta con lápiz en una figura de 110 px; la charola sola pasa de diez formas, y pescar la concha con las pinzas es coreografía, no un bucle simple. Dejar pinzas y libreta."
+  },
+  {
+   "personaje": "beto",
+   "propuesta": "A",
+   "problema": "No trae libreta a la vista, y apuntar es su lección; el cronómetro colgado no enseña costos. Cambiar cronómetro por libreta."
+  },
+  {
+   "personaje": "vale",
+   "propuesta": "B",
+   "problema": "«Artista intensa, puro drama», desmayo de telenovela al fallar y lengua de fuera: la única mujer joven queda de dramática; lo siento burla de género y edad, y su desmayo vuelve tragedia mi error. La vuelta completa con el pelo como capa pide una vista de espaldas que el SVG plano no tiene."
+  },
+  {
+   "personaje": "vale",
+   "propuesta": "D",
+   "problema": "«¿Y si le pongo más brillitos?» para todo la deja de tontita si sale siempre; usarlo de vez en cuando. El celular «frente a la cara» le tapa la cara. Y cambia los mil likes de la maqueta por trescientos."
+  },
+  {
+   "personaje": "vale y lupe",
+   "propuesta": "B, C, D",
+   "problema": "Rozan la promesa de resultados: «Puse el precio y ya me preguntaron dos» (D), «me escribieron tres» (C) y el lema «si la convences a ella, convences a cualquiera» (B-Lupe). Si pongo mi precio y nadie escribe, me siento engañada. Más seguro «Ya lo cambié» (A)."
+  },
+  {
+   "personaje": "vale",
+   "propuesta": "A y B",
+   "problema": "Aro de luz (A) y bastidor en alto (B) son dos círculos junto a la cabeza: juntos se confunden. Elegir uno para la silueta y dejar el aro de bordar abajo, en el brazo (C, D)."
+  },
+  {
+   "personaje": "mau",
+   "propuesta": "B, C, D",
+   "problema": "Párpados a media asta, boca recta y capucha: se lee como adolescente desganado, que es justo el tipo de personaje de la referencia que dio el dueño (riesgo de calcar el arquetipo) y contradice su «buena onda». Además Lupe lleva los mismos párpados. Mejor mirada abajo con media sonrisa distraída (A, D)."
+  },
+  {
+   "personaje": "mau",
+   "propuesta": "A, B, C",
+   "problema": "Celebran con dos palomitas azules, pero en WhatsApp azul es «visto», que es justo como se pierde en el juego («Te dejó en visto»); las grises son «ni lo abrió». Usar D: azules al esfumarse; globito verde o captura al ganar."
+  },
+  {
+   "personaje": "mau",
+   "propuesta": "A, D",
+   "problema": "Frase de acierto con «ahorita» («ahorita mismo te mando el anticipo»): si su chiste es que el ahorita nunca llega, la venta no se siente cerrada. Usar la de C. En D además escribe con acentos y comas («cuánto», «nomás», «va, va»), que rompe su voz de minúsculas sin acentos."
+  },
+  {
+   "personaje": "mau",
+   "propuesta": "A, D",
+   "problema": "Los pretextos cada vez más raros («se me cayó el cel al pozole») dan risa pero no enseñan y lo vuelven mentiroso, contra el «no es grosero». Y demasiado parentesco al mezclar: primo de Vale (A) y nieto de Lupe (D); el barrio no debe ser una sola familia."
+  },
+  {
+   "personaje": "ramiro",
+   "propuesta": "B",
+   "problema": "La pila de tres costales con la calculadora encima es escenografía: no cabe en el hueco de 112 px ni en el avatar del chat, y ahí pierde su objeto. Calculadora en la mano (A, C, D). Además en B son tres caras con párpados pesados (Lupe, Mau y él)."
+  },
+  {
+   "personaje": "vale",
+   "propuesta": "A",
+   "problema": "«La mano izquierda hace medio marco»: las manos del monigote son círculos, no hay pulgar ni índice con qué formar el marco. «Estira el celular al frente» pide una profundidad que un personaje plano y de frente no tiene. Y el celular negro, sostenido fuera del cuerpo, desaparece sobre el fondo del tema oscuro."
+  },
+  {
+   "personaje": "vale",
+   "propuesta": "A",
+   "problema": "La aguja plateada con hebra rosa en el hombro mide menos de un píxel a los 78 px con que Vale sale en su juego, y es plata sobre morado. En pantalla no existe."
+  },
+  {
+   "personaje": "mau",
+   "propuesta": "A",
+   "problema": "«El pulgar derecho flota sobre la pantalla sin tocarla» depende de un dedo que no se dibuja. La grieta en zigzag mide medio píxel a 60 px y, si él está mirando la pantalla, lo que vemos nosotros es la espalda del celular."
+  },
+  {
+   "personaje": "lupe",
+   "propuesta": "A",
+   "problema": "El trapo de cuadritos rojos y blancos va sobre un vestido rojo: los cuadros rojos se funden y queda un manchón blanco. El fallo trae cuatro tiempos (cierra el monedero, lo esconde, cruza los brazos, voltea la cara) para una reacción que la maqueta resuelve repintando una sola pose; y una cabeza dibujada de frente no puede voltear, solo ladearse."
+  },
+  {
+   "personaje": "beto",
+   "propuesta": "A",
+   "problema": "El tic «se sacude las manos» contradice su propia pose: la derecha está levantando la concha y la izquierda descansa en la cintura."
+  },
+  {
+   "personaje": "ramiro",
+   "propuesta": "A",
+   "problema": "En el fallo «cierra la libreta de un golpe», pero la libreta estaba guardada en el chaleco y sus manos en la calculadora. Solo trae un fallo (se va), cuando el regateo de la maqueta tiene dos: se va o le regalaste de más. Y el tic amontona tres gestos en 5 segundos, uno de ellos «con un dedo»."
+  },
+  {
+   "personaje": "chispa",
+   "propuesta": "A",
+   "problema": "El chiste y el defecto dicen «ve billetes y se le van los ojos (foto dinero)», pero la foto real es Chispa abrazando una moneda dorada, con los ojos normales, y no se puede redibujar. Hay que reescribirlo con moneda."
+  },
+  {
+   "personaje": "mau",
+   "propuesta": "A, B y C",
+   "problema": "Las palomitas están al revés: usan las azules como premio y las grises para el abandono (B llega a escribir «palomitas grises de visto»). En el chat que todo mundo conoce, visto son las azules, y la maqueta ya dice «Visto» al perder. Solo D lo pone bien; el premio debe ser otra cosa, como el globito verde de «va»."
+  },
+  {
+   "personaje": "vale",
+   "propuesta": "B",
+   "problema": "«Da una vuelta completa (el pelo se abre como capa)»: el monigote es plano y de frente, no tiene espalda, y el giro saldría como un naipe que se voltea. Mejor un brinco con el pelo abriéndose a los lados."
+  },
+  {
+   "personaje": "vale",
+   "propuesta": "B",
+   "problema": "«El fleco le tapa un ojo», sumado al pelo y la ropa morados que Vale ya trae en la maqueta, la acerca demasiado a la adolescente emo de Duolingo, que es justo lo que no se puede copiar. Además, la funda lila se pierde sobre la blusa morada, y el ojo guiñado como cara de reposo se ve como guiño congelado: que guiñe solo cuando encuadra."
+  },
+  {
+   "personaje": "beto",
+   "propuesta": "B",
+   "problema": "En el fallo, «una concha resbala y la pesca con las pinzas en el último segundo»: las pinzas están en la mano contraria a la charola, así que el brazo tendría que cruzar el cuerpo sincronizado con la caída. Es una coreografía a la medida que a 110 px y en medio segundo no se entiende, y compite con la hoja de respuesta que sube al mismo tiempo. Basta con el gorro desinflado y la charola ladeada."
+  },
+  {
+   "personaje": "beto",
+   "propuesta": "B y C",
+   "problema": "Las pinzas plateadas son plata sobre filipina blanca y, en el tema claro, sobre fondo casi blanco; a 60 px quedan en dos líneas de un píxel. Necesitan contorno oscuro y no pueden ser lo único que levanta, como pasa en C."
+  },
+  {
+   "personaje": "ramiro",
+   "propuesta": "B",
+   "problema": "«La pantallita puede mostrar el precio del regateo»: a los 112 px con que aparece en el juego, los números quedarían de unos 5 px, ilegibles. Mejor que el tablero de precio del juego se vista de pantalla de calculadora. Y los costales «del lado derecho del cuadro» caen justo donde entra el pico del globo de diálogo: van del otro lado."
+  },
+  {
+   "personaje": "lupe",
+   "propuesta": "B",
+   "problema": "El fallo tiene cinco tiempos (guarda el monedero, dos palmaditas, cruza los brazos, alza la barbilla, gira medio cuerpo) y girar medio cuerpo no existe sin profundidad. El monedero azul marino desaparece en el tema oscuro, que es con el que abre la maqueta. La bolsa de cuadros verdes y rosas pide un estampado de muchas celdas y, colgada del antebrazo en jarra, tapa una de las dos asas del jarrito y se sale por debajo del lienzo."
+  },
+  {
+   "personaje": "lupe",
+   "propuesta": "B",
+   "problema": "El arquetipo «si la convences a ella, convences a cualquiera» es una promesa de resultado si llega a verse en la ficha. Que diga que es la prueba más dura del barrio, no lo que vas a lograr después."
+  },
+  {
+   "personaje": "chispa",
+   "propuesta": "B",
+   "problema": "Cambiar a «pensando» a los 5 segundos sin tocar nada: en un ejercicio de cuenta se siente como prisa. Mejor los 8 segundos de A y D."
+  },
+  {
+   "personaje": "beto",
+   "propuesta": "B",
+   "problema": "«Apúntalo, colega»: es neutro, pero en México «colega» suena a oficina o a España más que a panadería de barrio. No cumple lo de español natural."
+  },
+  {
+   "personaje": "mau, vale y ramiro",
+   "propuesta": "C",
+   "problema": "Cinco acciones dependen de pulgares que el monigote no tiene: «desliza el pulgar para refrescar», «pulgares sobre la pantalla», «teclea con los dos pulgares», «levanta el pulgar» y «teclea un número con el pulgar». Las manos son círculos."
+  },
+  {
+   "personaje": "mau",
+   "propuesta": "C",
+   "problema": "Las tres rayitas de la pantalla estrellada, la pilita roja que parpadea y el cable blanco del cargador miden entre medio píxel y un píxel a 60 px, y se contradicen con el resplandor azul en la barbilla: si la pantalla lo alumbra a él, nosotros vemos la funda. El 4% de pila funciona mejor dicho en el chat."
+  },
+  {
+   "personaje": "lupe",
+   "propuesta": "C",
+   "problema": "Trae dos estampados de cuadros (el mandil de cuadritos rojos y el trapo azul) que a los 84 px del camino se vuelven una mancha. Y en silueta no pasa nada: no levanta ningún brazo y el monedero va escondido en la bolsa; a 60 px solo quedan el chongo y la bolsa del mandado."
+  },
+  {
+   "personaje": "vale",
+   "propuesta": "C",
+   "problema": "El pecho queda sobrecargado: cinta métrica, flor de ocho formas, el brazo con el celular y el aro abrazado al costado, todo sobre un torso angosto. Hay que elegir cinta o flor. «Mordiéndose el labio» es un píxel."
+  },
+  {
+   "personaje": "ramiro",
+   "propuesta": "C",
+   "problema": "El reloj de extensible, la pluma y la nota son adorno de ficha grande: a 60 px no existen y no lo identifican. En el fallo «se guarda la pluma en la camisa», pero la pluma ya estaba guardada. Y posa igual que Beto en la misma propuesta: una mano al pecho y la otra levantada junto a la cara."
+  },
+  {
+   "personaje": "chispa",
+   "propuesta": "C",
+   "problema": "La foto «triste» dura dos segundos; con ocho a doce ejercicios por lección se acumula y pesa. Un segundo o menos, como en las otras tres."
+  },
+  {
+   "personaje": "lupe",
+   "propuesta": "D",
+   "problema": "El tic «dos golpecitos con la cuchara en la palma» no se puede: la otra mano está apretando el monedero contra el pecho, según su propia pose. Además, golpear la cuchara contra la palma se lee como amenaza; mejor que la menee en el aire, como mazo de jueza."
+  },
+  {
+   "personaje": "ramiro",
+   "propuesta": "D",
+   "problema": "Su semáforo se contradice: «guardada, hay trato», pero cuando no cedes nada también «guarda la calculadora». Un mismo estado para dos finales opuestos; para el no-trato sirve la calculadora boca abajo de B. Y repite la ceja levantada de Doña Lupe como cara de reposo: los dos regateadores no pueden compartir firma; B y C le dan cejas rectas."
+  },
+  {
+   "personaje": "vale",
+   "propuesta": "D",
+   "problema": "La pose pone el celular «frente a la cara»: le tapa los ojos, que son los que actúan en su propio tic («se le abren los ojos»). Va junto a la cara. Y el arquetipo dice que «se le olvida» el precio mientras el defecto dice que lo esconde a propósito: hay que decidir cuál."
+  },
+  {
+   "personaje": "beto",
+   "propuesta": "D",
+   "problema": "La segunda mancha de harina va «en la filipina»: blanco sobre blanco. Pasa en las cuatro propuestas: la harina blanca no se ve sobre la filipina ni sobre el fondo del tema claro; necesita tono crema o contorno, o caer sobre algo de color. Y «da una palmada» con la libreta en la mano: que sea un golpe a la libreta."
+  },
+  {
+   "personaje": "chispa",
+   "propuesta": "D",
+   "problema": "«Su pista siempre es una pregunta, nunca la respuesta» choca con la maqueta, donde al fallar la hoja da la respuesta correcta, y con juegos de 20 segundos. Primero la pregunta; al segundo fallo, la respuesta. Y su defecto, la curiosidad, no es algo que quien juega aprenda a manejar; el de A, B y C, festejar antes de tiempo, sí."
+  },
+  {
+   "personaje": "mau",
+   "propuesta": "D",
+   "problema": "Sus frases llevan acentos y comas («oye y cuánto sale? nomás…», «va, va, ahorita…»), cuando el personaje escribe en minúsculas y sin acentos, como en el chat de la maqueta. Pierde la voz que lo distingue."
+  },
+  {
+   "personaje": "mau y ramiro",
+   "propuesta": "A, C y D",
+   "problema": "Posan igual: los dos brazos doblados al frente sobre un rectángulo a la altura del pecho. A 60 px solo los separa la cabeza. En D el problema crece: cuatro de cinco cargan un rectangulito al pecho (monedero, libreta, celular, calculadora)."
+  },
+  {
+   "personaje": "vale",
+   "propuesta": "A y D",
+   "problema": "Los «brillitos»: si se dibujan como destellos amarillos de cuatro puntas, como están hoy en el borrador de la maqueta, le copian la firma a Chispa. Que sean puntos o rombos rosas y turquesa."
+  },
+  {
+   "personaje": "chispa",
+   "propuesta": "A, B y C",
+   "problema": "El destello «encima de la estrella» o que «recorre la estrella» da por hecho que la estrella está siempre en el mismo lugar, y no: en la foto «explicando» está corrida a la izquierda casi una décima parte del ancho. Sin una posición por foto, el destello queda flotando en el aire."
+  },
+  {
+   "personaje": "lupe, ramiro, mau y beto",
+   "propuesta": "al mezclar A, B, C y D",
+   "problema": "Tres choques si se combinan propuestas. «El de la esquina» de Lupe (C y D) y «mi compadre me lo deja más barato» de Ramiro (A y B) son el mismo chiste del competidor que nadie ha visto: uno por regateador. Mau no puede ser a la vez nieto de Lupe (D) y primo de Vale (A). Y el lápiz detrás de la oreja lo traen Ramiro (A y B) y Beto (D): solo uno."
+  },
+  {
+   "personaje": "ramiro y lupe",
+   "propuesta": "A",
+   "problema": "«Don Ramiro le debe 14 comidas corridas»: un «Don Ram…» bigotón que debe 14 de algo es el chiste de Don Ramón y sus 14 meses de renta en El Chavo del 8 (regla 1). Además contradice su rasgo central, «hombre de palabra»."
+  },
+  {
+   "personaje": "beto y ramiro",
+   "propuesta": "A",
+   "problema": "Beto «todavía le debe tres bultos de harina» años después y se cuenta como gracia: el ejemplo a seguir no le paga a su proveedor. Las dos relaciones de A descansan en deudas y la manía deja de enseñar (regla 6). Sirve la versión de C: se los fió a la palabra y se lo recuerda cuando Beto pide rebaja."
+  },
+  {
+   "personaje": "chispa",
+   "propuesta": "A",
+   "problema": "«Ve billetes»: la foto «dinero» muestra a Chispa abrazando una moneda de oro y no se puede redibujar; hay que decir «monedas». Y la cadena «dinero», «pensando», «celebrando» en cada venta son tres fotos: es larga para un juego de 20 segundos; dejarla para momentos contados."
+  },
+  {
+   "personaje": "mau",
+   "propuesta": "A, B y C",
+   "problema": "Palomitas al revés: premian con dos palomitas azules y castigan con grises (B escribe «palomitas grises de visto»). En WhatsApp el visto son las azules, y la hoja del juego dice «Te dejó en visto»: así se aprende el código al contrario. Lo correcto es D: azules sin respuesta al fallar, globito verde de respuesta al acertar."
+  },
+  {
+   "personaje": "vale",
+   "propuesta": "A",
+   "problema": "Cinco accesorios (aro de luz, flor, celular, aguja con hebra, aretes): en el juego 8 Vale mide 78 px de ancho y la aguja queda de un pixel (regla 5). Quedarse con tres que se lean: aro de luz, celular y flor."
+  },
+  {
+   "personaje": "ramiro",
+   "propuesta": "A",
+   "problema": "El tic pide tres gestos de mano en 5 segundos (teclear, mover el bigote, empujarse los lentes). Llevar la mano de la calculadora a la nariz no es una rotación desde el hombro: obliga a redibujar el trazo del brazo a media animación (regla 5). Mejor que los lentes resbalen solos y regresen."
+  },
+  {
+   "personaje": "lupe",
+   "propuesta": "B",
+   "problema": "El arquetipo «si la convences a ella, convences a cualquiera» es una promesa de resultado si llega a la ficha (regla 4). Decirlo sin garantía: «la más difícil de convencer del barrio»."
+  },
+  {
+   "personaje": "chispa",
+   "propuesta": "B",
+   "problema": "«Siempre encuentra por dónde sí se puede» roza la promesa de que todo negocio sale (regla 4). Y la relación con Vale («solo se sabe siete poses») es un guiño interno: no enseña nada, exhibe la costura de la mascota y caduca el día que Chispa tenga más poses."
+  },
+  {
+   "personaje": "vale",
+   "propuesta": "B",
+   "problema": "«Puro drama» con desmayo de telenovela cada vez que quien juega falla: la única mujer joven del elenco queda como la dramática (regla 2, género). En lo visual, blusa morada, fleco tapándole un ojo y corazones grises la arriman a la emo de pelo morado de Duolingo, justo el personaje que citó el dueño (regla 1). Y la vuelta completa con el pelo abriéndose como capa es la animación más cara del elenco (regla 5)."
+  },
+  {
+   "personaje": "beto",
+   "propuesta": "B",
+   "problema": "Cinco accesorios (charola con tres conchas, pinzas, gorro, harina, libreta): tres conchas de unos 9 px no se leen. El fallo —una concha resbala y la pesca con las pinzas del otro brazo— es payasada cara que no enseña nada (reglas 5 y 6). Y que siga «despistado» hoy le resta autoridad: sus tropiezos son de su primer año."
+  },
+  {
+   "personaje": "mau",
+   "propuesta": "B",
+   "problema": "Cara de reposo con párpados a medias, cejas flojas y boca recta en «mmm», más la capucha: se lee adolescente fastidiado, de la misma familia que la emo de Duolingo, y contradice su propio rasgo («buena onda»). Mejor la de A y D: media sonrisa distraída, que no es contigo sino con su celular."
+  },
+  {
+   "personaje": "ramiro",
+   "propuesta": "B",
+   "problema": "La pila de tres costales a un lado ensancha la figura: en el juego 7 Don Ramiro mide 112 px y la cara, que es donde está el bigote-termómetro, se achica. Si se quedan, que vayan delante del torso o en el fondo de la escena."
+  },
+  {
+   "personaje": "lupe y ramiro",
+   "propuesta": "B, C y D",
+   "problema": "Los dos regateadores abren con «A ver» («A ver, convénceme» y «A ver, a ver… hagamos números»). Viene de la maqueta, pero dos voces que arrancan igual se confunden. Solo A lo arregla: «Ay, corazón…» para ella y «A ver, a ver…» para él."
+  },
+  {
+   "personaje": "chispa",
+   "propuesta": "C",
+   "problema": "Chispa se asusta cuando llega Doña Lupe (foto «sorpresa», se te pega) y recibe a la clientela con «¡Aguas!»: la guía enseña miedo al cliente, justo lo que el juego 9 quiere quitar, y contradice su propio principio de que nadie es villano. «Te echo aguas» sirve como complicidad o para avisar de una ficha trampa, no como alarma. Además, dos segundos de foto «triste» inclinada hacia ti en cada fallo cargan la culpa en quien juega; mejor medio segundo (B)."
+  },
+  {
+   "personaje": "lupe",
+   "propuesta": "C",
+   "problema": "Tres telas con dibujo (mandil de cuadritos, bolsa de rayas, trapo a cuadros) más el monedero: demasiado ruido a 120 px (regla 5); dejar un solo patrón, el de la bolsa del mandado. Y «por primera vez te mira a los ojos» es el mismo premio que las cuatro propuestas le dan a Mau: dos personajes con el mismo recurso."
+  },
+  {
+   "personaje": "vale",
+   "propuesta": "C",
+   "problema": "«Mordiéndose el labio» no sale con una boca de trazo y se lee coqueta; celebrar con selfie y vivir cada publicación «como tragedia o milagro» («Literal estoy llorando») la empujan a la vanidosa dramática (regla 2). Y cinta con rayitas más aro con aguja colgando son dos accesorios de detalle fino: uno de los dos."
+  },
+  {
+   "personaje": "ramiro y chispa",
+   "propuesta": "C y D",
+   "problema": "Interjecciones con dos dueños: «¡Ah, caray!» es de Lupe en A, B y D, y C se la da a Don Ramiro; «¡Órale!» es de Beto en A, B y C, y D se la da a Chispa. Una por personaje: Lupe «¡Ah, caray!», Beto «¡Órale!», Don Ramiro «¡Épale!», Chispa «¡Chispas!»."
+  },
+  {
+   "personaje": "chispa",
+   "propuesta": "D",
+   "problema": "«Su pista siempre es una pregunta, nunca la respuesta»: después de fallar, la hoja de la maqueta ya da la respuesta («Respuesta: …») y en un juego de 20 segundos negarla frustra. Dejar el «¿Y si…?» para cuando tardas, antes de contestar. Y «le gana la curiosidad» no es un defecto que se aprenda a manejar (regla 6); el de A y C sí: festeja antes de tiempo."
+  },
+  {
+   "personaje": "lupe",
+   "propuesta": "D",
+   "problema": "El tic de dar golpecitos con la cuchara de palo en la palma es el gesto de la mamá que amenaza: vuelve a la clienta una señora regañona e intimida a quien apenas se anima a vender (regla 2 y tono). La cuchara sirve como seña de la fonda si va en la bolsa del mandil o si con ella «prueba» tu oferta."
+  },
+  {
+   "personaje": "mau",
+   "propuesta": "D y A",
+   "problema": "En D sus frases llevan acentos y comas («cuánto», «nomás», «va, va,»): pierde la voz de chat ya fijada en la maqueta (minúsculas, sin acentos). Y los parentescos —nieto de Doña Lupe en D, primo de Vale en A— vuelven telenovela al barrio si se juntan; la idea de D (la misma objeción, dicha y callada) funciona sin parentesco."
+  },
+  {
+   "personaje": "ramiro",
+   "propuesta": "D",
+   "problema": "El semáforo de la calculadora se contradice: «guardada = hay trato», pero también la guarda cuando no cedes nada y se va; «tecleando = sigue negociando», pero «teclea feliz» cuando regalaste de más. Arreglo con B: tecleando, negocia; mano tendida, trato; calculadora boca abajo, se va."
+  },
+  {
+   "personaje": "beto",
+   "propuesta": "D",
+   "problema": "La libreta tiene dos orígenes (la pregunta de Chispa y los 730 bolillos de pilón): contar uno solo, Chispa preguntó y Beto hizo la cuenta. Y el lápiz detrás de la oreja choca con el lápiz en la oreja de Don Ramiro en A y B: a Beto, el lápiz amarrado con cordón a la libreta (C)."
+  },
+  {
+   "personaje": "vale",
+   "propuesta": "D",
+   "problema": "«Trescientos likes» contradice la frase que ya está en el juego 8 («Literal me dan mil likes y nadie compra»). Y el celular «frente a la cara» le taparía la cara: va a un lado, a la altura de la mejilla."
+  },
+  {
+   "personaje": "lupe y ramiro",
+   "propuesta": "A, B, C y D (al mezclar)",
+   "problema": "Dos fantasmas iguales: «el puesto de la esquina que nadie ha visto» (Lupe en C y D) y «el compadre que nadie ha visto» (Ramiro en A y B) son el mismo chiste. Si se mezclan propuestas, solo uno puede ser el que nadie ha visto; o que sea el mismo: el compadre de la esquina."
+  },
+  {
+   "personaje": "lupe, beto y chispa",
+   "propuesta": "maqueta actual (no es de A–D)",
+   "problema": "Tres frases de la maqueta asumen el género de quien juega y hay que cambiarlas al fusionar: «¿Y por qué tan caro, mijo?» (Lupe), «Tranquilo: yo quemé 200 conchas…» (Beto) y «Ya hablas como dueño de negocio» (hoja con la foto de Chispa). Las cuatro propuestas ya las evitan."
+  }
+ ]
+}

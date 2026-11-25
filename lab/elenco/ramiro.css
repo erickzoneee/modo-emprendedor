@@ -1,0 +1,91 @@
+/* Don Ramiro — manías. No tiene prisa: su bucle dura 7 s, el más lento del elenco.
+   Se alisa el bigote dos veces, toca una tecla con la mano que sostiene la
+   calculadora, la voltea despacio hacia ti y la regresa; un brillo le cruza los lentes. */
+
+/* la mano del bigote nunca lo suelta: solo se mece 8° desde el hombro (91, 104) al alisarlo */
+.pj--ramiro.momento--reposo .diestra { transform-box: view-box; transform-origin: 91px 104px; animation: ramiro-diestra 7s ease-in-out infinite; }
+@keyframes ramiro-diestra {
+  0%, 4%, 17%, 19%, 32%, 100% { transform: rotate(0deg); }
+  11%, 26% { transform: rotate(8deg); }
+}
+/* la punta que alisa se levanta tantito con la mano */
+.pj--ramiro .bigote-d, .pj--ramiro .bigote-i { transform-box: view-box; transform-origin: 60px 72px; }
+.pj--ramiro.momento--reposo .bigote-d { animation: ramiro-alisa 7s ease-in-out infinite; }
+@keyframes ramiro-alisa {
+  0%, 4%, 17%, 19%, 32%, 100% { transform: rotate(0deg); }
+  11%, 26% { transform: rotate(-7deg); }
+}
+/* toca una tecla: la mano que la sostiene se aprieta 1.5 unidades contra la
+   calculadora, y la calculadora se hunde un pelito */
+.pj--ramiro.momento--reposo .calcu { animation: ramiro-tecla 7s ease-in-out infinite; }
+@keyframes ramiro-tecla {
+  0%, 48%, 53%, 100% { transform: translate(0, 0); }
+  50.5% { transform: translate(-1px, 1.3px); }
+}
+.pj--ramiro.momento--reposo .mano-tecla { animation: ramiro-pulsa 7s ease-in-out infinite; }
+@keyframes ramiro-pulsa {
+  0%, 48%, 53%, 100% { transform: translate(0, 0); }
+  50.5% { transform: translate(.65px, -1.35px); }
+}
+/* la voltea despacio hacia ti (se ven teclas y pantalla) y la regresa:
+   la caja se cierra como una carta y, cuando está de canto, cambia de lado */
+.pj--ramiro.momento--reposo .calcu-giro { transform-box: fill-box; transform-origin: center; animation: ramiro-giro 7s linear infinite; }
+@keyframes ramiro-giro {
+  0%, 66%, 76%, 87%, 97%, 100% { transform: scaleX(1); }
+  71%, 92% { transform: scaleX(0); }
+}
+.pj--ramiro.momento--reposo .calcu-lomo { animation: ramiro-lomo 7s linear infinite; }
+@keyframes ramiro-lomo {
+  0%, 70.9%, 92.1%, 100% { opacity: 1; }
+  71%, 92% { opacity: 0; }
+}
+.pj--ramiro.momento--reposo .calcu-frente { animation: ramiro-frente 7s linear infinite; }
+@keyframes ramiro-frente {
+  0%, 70.9%, 92.1%, 100% { opacity: 0; }
+  71%, 92% { opacity: 1; }
+}
+/* el brillo cruza los lentes mientras la pantalla lo alumbra */
+.pj--ramiro.momento--reposo .brillo { animation: ramiro-brillo 7s ease-in-out infinite; }
+@keyframes ramiro-brillo {
+  0%, 75% { opacity: 0; transform: translateX(-3.5px); }
+  79%, 84% { opacity: .95; }
+  88%, 100% { opacity: 0; transform: translateX(3.5px); }
+}
+
+/* acierto: las puntas suben del todo */
+.pj--ramiro.momento--acierto .bigote-d { animation: ramiro-sube-d .5s ease-out both; }
+.pj--ramiro.momento--acierto .bigote-i { animation: ramiro-sube-i .5s ease-out both; }
+@keyframes ramiro-sube-d { from { transform: rotate(19deg); } }
+@keyframes ramiro-sube-i { from { transform: rotate(-19deg); } }
+/* sorpresa: las puntas apenas respingan (8°, no los 19° del trato) */
+.pj--ramiro.momento--sorpresa .bigote-d { animation: ramiro-respinga-d .5s ease-out both; }
+.pj--ramiro.momento--sorpresa .bigote-i { animation: ramiro-respinga-i .5s ease-out both; }
+@keyframes ramiro-respinga-d { from { transform: rotate(8deg); } }
+@keyframes ramiro-respinga-i { from { transform: rotate(-8deg); } }
+/* acierto: crece la mano tendida y da un cabezazo corto */
+.pj--ramiro.momento--acierto .mano-trato { transform-box: fill-box; transform-origin: center; animation: ramiro-trato .6s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes ramiro-trato { from { transform: scale(.55); } }
+.pj--ramiro.momento--acierto .cabeza { animation: ramiro-cabezazo .6s ease-in-out both; }
+@keyframes ramiro-cabezazo { 45% { transform: translateY(3px); } }
+
+/* fallo: le brincan los hombros de risa, tres veces, y descansa */
+.pj--ramiro.momento--fallo .hombros, .pj--ramiro.momento--fallo .risa { transform-box: view-box; transform-origin: 60px 141px; animation: ramiro-hombros 3.6s ease-in-out infinite; }
+@keyframes ramiro-hombros {
+  0%, 12%, 24%, 36%, 100% { transform: scaleY(1); }
+  6%, 18%, 30% { transform: scaleY(1.035); }
+}
+.pj--ramiro.momento--fallo .cabeza { animation: ramiro-risa 3.6s ease-in-out infinite; }
+@keyframes ramiro-risa {
+  0%, 12%, 24%, 36%, 100% { transform: translateY(0); }
+  6%, 18%, 30% { transform: translateY(-2.3px); }
+}
+
+/* se va: las puntas se le caen despacio */
+.pj--ramiro.momento--seva .bigote-d { animation: ramiro-cae-d .9s ease-in-out both; }
+.pj--ramiro.momento--seva .bigote-i { animation: ramiro-cae-i .9s ease-in-out both; }
+@keyframes ramiro-cae-d { from { transform: rotate(-16deg); } }
+@keyframes ramiro-cae-i { from { transform: rotate(16deg); } }
+/* …y se desliza lento hacia la orilla, con su sombra. El final es el
+   translate que pone persona() con `desliza`. */
+.pj--ramiro.momento--seva .pose, .pj--ramiro.momento--seva .sombra { animation: ramiro-seva 1.2s ease-in-out both; }
+@keyframes ramiro-seva { from { transform: translateX(0); } }

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El elenco</title>
+<!--
+  EL ELENCO — hoja de personajes y taller de dibujo. No es parte de la app.
+  Carga datos.js + dibujo.js + un archivo por personaje y pinta a cada quien en
+  sus momentos: grande, en sus tamaños reales, en claro, en oscuro y en silueta.
+  Es la misma gente que sale en lab/juegos.html, que usa estos mismos archivos.
+
+    index.html?id=lupe            un solo personaje
+    index.html                    los cinco
+    index.html?id=lupe&quieto=1   sin animaciones, para ver la pose
+-->
+<link rel="stylesheet" href="../../css/fonts.css">
+<link rel="stylesheet" href="../../css/tokens.css">
+<link rel="stylesheet" href="base.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: #0A0F18; color: #F2F6FC; padding: 14px; }
+  h1 { font-size: 20px; font-weight: 900; margin-bottom: 4px; }
+  h2 { font-size: 15px; font-weight: 900; margin: 18px 0 8px; color: #FF9A3C; letter-spacing: .4px; text-transform: uppercase; }
+  .nota { font-size: 12px; color: #9FB0C8; font-weight: 700; margin-bottom: 8px; }
+  .error { background: #5A1010; color: #fff; padding: 10px; border-radius: 8px; font-weight: 800; white-space: pre-wrap; margin: 8px 0; }
+  .panel { border-radius: 14px; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-bottom: 8px; }
+  .panel.oscuro { background: #151F30; }
+  .panel.claro { background: #FFFFFF; color: #10203A; }
+  .panel.gris { background: #D8DEE8; color: #10203A; }
+  .caja { text-align: center; font-size: 11px; font-weight: 900; }
+  .caja small { display: block; opacity: .7; margin-top: 2px; }
+  .silueta svg { filter: brightness(0); }
+  body.quieto .pj, body.quieto .pj * { animation: none !important; }
+</style>
+</head>
+<body>
+<h1>El elenco</h1>
+<p class="nota">?id=lupe muestra uno · sin id muestra a los cinco · &amp;quieto=1 detiene las animaciones</p>
+<div id="aviso"></div>
+<div id="lienzo"></div>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var IDS = ['lupe', 'beto', 'vale', 'mau', 'ramiro'];
+  var ver = q.get('id') ? [q.get('id')] : IDS;
+  if (q.get('quieto')) document.body.classList.add('quieto');
+  var aviso = document.getElementById('aviso'), lienzo = document.getElementById('lienzo');
+  function error(t) { var d = document.createElement('div'); d.className = 'error'; d.textContent = t; aviso.appendChild(d); }
+  window.onerror = function (m, f, l) { error('Error: ' + m + ' (línea ' + l + ')'); };
+
+  var t = '?t=' + Date.now();
+  IDS.forEach(function (id) {
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = id + '.css' + t; document.head.appendChild(l);
+  });
+  /* Los archivos se cargan uno tras otro, como etiquetas <script> normales:
+     así la página también abre con doble clic, sin servidor. */
+  var archivos = ['datos.js', 'dibujo.js'].concat(IDS.map(function (id) { return id + '.js'; }));
+  function carga(i) {
+    if (i === archivos.length) return pinta();
+    var s = document.createElement('script');
+    s.src = archivos[i] + t;
+    s.onload = function () { carga(i + 1); };
+    s.onerror = function () { error('No se pudo leer ' + archivos[i]); };
+    document.body.appendChild(s);
+  }
+
+  function pinta() {
+    var E = { ELENCO: window.ELENCO, persona: window.persona };
+    ver.forEach(function (id) {
+      var p = E.ELENCO[id];
+      if (!p) { error('No existe el personaje ' + id); return; }
+      var momentos = ['reposo', 'acierto', 'fallo', 'sorpresa'].concat(p.extras || []);
+      function fila(clase, ancho, etiqueta) {
+        return '<div class="panel ' + clase + '">' + momentos.map(function (m) {
+          var svg = '';
+          try { svg = E.persona(id, m); } catch (e) { error(id + ' / ' + m + ': ' + e.message); }
+          return '<div class="caja" style="width:' + ancho + 'px">' + svg + (etiqueta ? '<small>' + m + '</small>' : '') + '</div>';
+        }).join('') + '</div>';
+      }
+      lienzo.insertAdjacentHTML('beforeend',
+        '<h2 id="' + id + '">' + p.nombre + '</h2>' +
+        '<p class="nota">Grande, en oscuro</p>' + fila('oscuro', 250, true) +
+        '<p class="nota">Grande, en claro</p>' + fila('claro', 250, true) +
+        '<p class="nota">Tamaños reales: 110 px y 60 px</p>' +
+        fila('oscuro', 110) + fila('oscuro', 60) + fila('claro', 110) + fila('claro', 60) +
+        '<p class="nota">Silueta: ¿se reconoce sin color?</p><div class="silueta">' + fila('gris', 110) + '</div>');
+    });
+  }
+  carga(0);
+})();
+</script>
+</body>
+</html>

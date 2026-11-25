@@ -1,0 +1,83 @@
+/* Vale — manías.
+   Tic de espera (bucle de 6 s): del celular sube un corazoncito, a Vale se le
+   abren los ojos y rebota; mira la pantalla y se le caen los hombros.
+   Era otro like. Todo va a 6 s para que el bucle cierre sin brinco. */
+
+/* el corazoncito sale del celular, sube y se desvanece */
+.pj--vale .vale-like { transform-box: view-box; transform-origin: 12px 22px; }
+.pj--vale.momento--reposo .vale-like { animation: vale-like 6s var(--ease-in-out) infinite; }
+@keyframes vale-like {
+  0%   { opacity: 0; transform: translate(7px, 27px) scale(.35); }
+  7%   { opacity: 1; transform: translate(6px, 22px) scale(.8); }
+  32%  { opacity: 1; transform: translate(0, 0) scale(1); }
+  52%  { opacity: 0; transform: translate(-1px, -5px) scale(1.05); }
+  100% { opacity: 0; transform: translate(7px, 27px) scale(.35); }
+}
+
+/* rebota al verlo salir; luego se le caen los hombros */
+.pj--vale.momento--reposo .pose { animation: vale-rebota 6s var(--ease-in-out) infinite; }
+@keyframes vale-rebota {
+  0%, 9%   { transform: translateY(0); }
+  14%      { transform: translateY(-3.5px); }
+  20%, 44% { transform: translateY(0); }
+  56%, 78% { transform: translateY(1.6px); }
+  92%, 100% { transform: translateY(0); }
+}
+.pj--vale.momento--reposo .cabeza { animation: vale-cabeza 6s var(--ease-in-out) infinite; }
+@keyframes vale-cabeza {
+  0%, 9%   { transform: rotate(0); }
+  16%, 34% { transform: rotate(-1.5deg); }
+  56%, 78% { transform: rotate(3deg) translateY(1.2px); }
+  92%, 100% { transform: rotate(0); }
+}
+
+/* se le abren los ojos y suben las cejas; al final, cejas caídas */
+.pj--vale.momento--reposo .ojos { transform-box: view-box; transform-origin: 60px 55px; animation: vale-ojos 6s var(--ease-in-out) infinite; }
+@keyframes vale-ojos {
+  0%, 9%, 40%, 100% { transform: scale(1); }
+  15%, 30% { transform: scale(1.1); }
+}
+.pj--vale.momento--reposo .cejas { animation: vale-cejas 6s var(--ease-in-out) infinite; }
+@keyframes vale-cejas {
+  0%, 9%   { transform: translateY(0); }
+  15%, 30% { transform: translateY(-2px); }
+  56%, 78% { transform: translateY(2px); }
+  92%, 100% { transform: translateY(0); }
+}
+
+/* las pestañas parpadean con el ojo (el mismo parpadeo de base.css) */
+.pj--vale .vale-pestanas { transform-box: view-box; transform-origin: 60px 54px; animation: parpadeo 4.6s infinite; }
+
+/* sigue al corazón con la mirada y luego baja a la pantalla */
+.pj--vale.momento--reposo .pupilas { animation: vale-mirada 6s var(--ease-in-out) infinite; }
+@keyframes vale-mirada {
+  0%, 9%   { transform: translate(0, 0); }
+  18%, 32% { transform: translate(.3px, -3px); }
+  44%, 80% { transform: translate(.4px, .3px); }
+  92%, 100% { transform: translate(0, 0); }
+}
+
+/* el brazo del celular: lo acerca con ilusión y luego lo deja caer tantito */
+.pj--vale .vale-cel { transform-box: view-box; transform-origin: 39px 103px; }
+.pj--vale.momento--reposo .vale-cel { animation: vale-cel 6s var(--ease-in-out) infinite; }
+@keyframes vale-cel {
+  0%, 9%   { transform: rotate(0); }
+  16%, 34% { transform: rotate(1.5deg); }
+  56%, 78% { transform: rotate(-4deg); }
+  92%, 100% { transform: rotate(0); }
+}
+
+/* acierto: el globito verde brota del celular */
+.pj--vale .vale-globo { transform-box: view-box; transform-origin: 9px 27px; }
+.pj--vale.momento--acierto .vale-globo { animation: vale-globo .55s var(--spring) both; }
+@keyframes vale-globo { 0% { opacity: 0; transform: scale(.2); } 100% { opacity: 1; transform: scale(1); } }
+.pj--vale .vale-brillos circle { transform-box: fill-box; transform-origin: center; }
+.pj--vale.momento--acierto .vale-brillos circle { animation: vale-brillo 3.4s var(--ease-in-out) infinite; }
+.pj--vale.momento--acierto .vale-brillos circle:nth-child(2) { animation-delay: -1.1s; }
+.pj--vale.momento--acierto .vale-brillos circle:nth-child(3) { animation-delay: -2.2s; }
+@keyframes vale-brillo { 0%, 100% { opacity: .45; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.15); } }
+
+/* fallo: el último corazón truena como burbuja (sin animación no se ve) */
+.pj--vale .vale-pop { transform-box: view-box; transform-origin: 12px 24px; opacity: 0; }
+.pj--vale.momento--fallo .vale-pop { animation: vale-pop .5s ease-out both; }
+@keyframes vale-pop { 0% { opacity: 1; transform: scale(.9); } 60% { opacity: .8; transform: scale(1.5); } 100% { opacity: 0; transform: scale(1.9); } }

@@ -1,0 +1,64 @@
+/* Mau — manías. Bucle de 6 s: cabecea dos veces con su música, le sale el
+   globito de «escribiendo» y lo borra sin mandar nada, se resbala tantito
+   hacia la orilla y regresa. */
+
+/* Espejo de `var INCLINA = -6` en mau.js: los grados que vive ladeado. Es el
+   único lugar de este archivo donde aparece el número. */
+.pj--mau { --mau-inclina: -6deg; }
+
+/* 0–1.4 s: dos cabeceos. La mochila va en la capa «espalda»: no cabecea. */
+.pj--mau.momento--reposo .cabeza { animation: mau-cabecea 6s ease-in-out infinite; }
+@keyframes mau-cabecea {
+  0%, 12%, 24%, 100% { transform: none; }
+  6%, 18% { transform: translateY(1.8px) rotate(-2.5deg); }
+}
+
+/* 1.6–4.1 s: aparece el globito, brincan los puntos y se borra */
+.pj--mau .escribe { transform-box: fill-box; transform-origin: 85% 100%; animation: mau-escribe 6s ease-in-out infinite; }
+@keyframes mau-escribe {
+  0%, 26% { opacity: 0; transform: scale(.4); }
+  32%, 62% { opacity: 1; transform: scale(1); }
+  68%, 100% { opacity: 0; transform: scale(.4); }
+}
+.pj--mau .escribe .punto { animation: mau-punto 6s ease-in-out infinite; }
+.pj--mau .escribe .punto + .punto { animation-delay: .15s; }
+.pj--mau .escribe .punto + .punto + .punto { animation-delay: .3s; }
+@keyframes mau-punto {
+  0%, 33%, 42%, 51%, 60%, 100% { transform: none; }
+  37.5%, 46.5%, 55.5% { transform: translateY(-2.4px); }
+}
+
+/* 4.3–5.8 s: se resbala hacia la orilla y regresa. Animar .pose tapa el
+   transform que le pone persona(), así que la pose de reposo se repite aquí
+   con --mau-inclina (el mismo número que INCLINA en mau.js). El giro
+   va escrito con sus dos translate (el pie está en 60, 141) y sin
+   transform-origin, porque el origen también movería la pose que pone persona(). */
+.pj--mau.momento--reposo .pose { animation: mau-resbala 6s ease-in-out infinite; }
+@keyframes mau-resbala {
+  0%, 72%, 100% { transform: translate(60px, 141px) rotate(var(--mau-inclina)) translate(-60px, -141px); }
+  85% { transform: translate(56px, 141px) rotate(calc(var(--mau-inclina) - 1.5deg)) translate(-60px, -141px); }
+}
+
+/* Acierto: se endereza, se baja los audífonos, saluda y el celular suelta el «va» */
+.pj--mau.momento--acierto .pose { animation: mau-endereza .5s ease-out both; }
+@keyframes mau-endereza {
+  from { transform: translate(60px, 141px) rotate(var(--mau-inclina)) translate(-60px, -141px); }
+  to { transform: translate(60px, 141px) rotate(0deg) translate(-60px, -141px); }
+}
+.pj--mau .cascos { animation: mau-baja .45s ease-out both; }
+@keyframes mau-baja { from { transform: translateY(-30px); opacity: 0; } }
+.pj--mau .saluda { transform-box: view-box; transform-origin: 81px 103px; animation: mau-saluda 1.1s ease-in-out .25s both; }
+@keyframes mau-saluda { 0%, 100% { transform: none; } 25%, 75% { transform: rotate(6deg); } 50% { transform: rotate(-4deg); } }
+.pj--mau .va { transform-box: fill-box; transform-origin: 85% 100%; animation: mau-sale .4s ease-out .3s both; }
+@keyframes mau-sale { from { opacity: 0; transform: scale(.3); } }
+
+/* Fallo: se va poniendo transparente rumbo a la orilla y deja el «visto» flotando */
+.pj--mau.momento--fallo .pose { animation: mau-esfuma .9s ease-in both; }
+@keyframes mau-esfuma { from { opacity: 1; transform: translate(60px, 141px) rotate(var(--mau-inclina)) translate(-60px, -141px); } }
+.pj--mau .visto { animation: mau-queda .5s ease-out .6s both; }
+@keyframes mau-queda { from { opacity: 0; transform: translateY(4px); } }
+.pj--mau .visto .flota { animation: mau-flota 4s ease-in-out 1.1s infinite; }
+@keyframes mau-flota { 50% { transform: translateY(-2px); } }
+
+/* Sorpresa: las rayitas del susto */
+.pj--mau .susto { transform-box: fill-box; transform-origin: 0% 100%; animation: mau-sale .3s ease-out both; }
