@@ -1,0 +1,124 @@
+/* ==========================================================================
+   LECCIONES-JUEGO — «voz»: dilo en voz alta
+
+   La frase con sus partes, las ondas mientras escucha, el micrófono grande y,
+   debajo, «Ya la dije» y «No puedo hablar ahora». La dibuja js/juegos/voz.js.
+
+   Esta hoja va detrás de css/juegos.css y sigue sus reglas: todo cuelga de
+   `jg-`, no se redefine ninguna clase de la app (los dos botones de abajo son
+   el .btn de siempre, con una clase nuestra al lado), y sobre fondo suave se
+   escribe en tema claro con el color mezclado con la tinta y en tema oscuro
+   con el color vivo.
+
+   Lo único que se anima son las ondas, y solo mientras escucha. Con «reducir
+   movimiento» se quedan quietas, en escalera: siguen diciendo «te oigo».
+   ========================================================================== */
+
+.jg-voz__zona {
+  display: flex; flex-direction: column; align-items: center;
+  gap: var(--s3);
+  padding-top: var(--s2);
+}
+
+/* La frase que hay que decir: grande y al centro, como en la maqueta. */
+.jg-voz__frase {
+  margin: 0;
+  text-align: center;
+  font-size: var(--fs-lg); font-weight: 900; line-height: 1.5;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* Cada parte se distingue antes de decirla con un subrayado de puntos, para
+   que se vea qué es lo que se va a encender. */
+.jg-voz__parte {
+  border-radius: 6px;
+  padding: 0 1px;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  text-decoration: underline dotted var(--ink-3);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  transition: background .18s, color .18s;
+}
+.jg-voz__marca { font-weight: 900; margin-left: 3px; }
+.jg-voz__marca:empty { display: none; }
+
+/* Dicha: verde, con su ✓. En tema claro el --green-dark sobre el verde suave
+   se queda en 3.3 a 1, así que se mezcla con la tinta, como el pie. */
+.jg-voz__parte.is-ok {
+  background: var(--green-soft);
+  color: var(--green-dark);
+  color: color-mix(in srgb, var(--green-dark) 65%, var(--ink));
+  text-decoration: none;
+}
+html[data-theme="dark"] .jg-voz__parte.is-ok { color: var(--green); }
+
+/* Las ondas: ocupan su sitio siempre, para que nada brinque al abrir el
+   micrófono, y solo se ven mientras escucha. */
+.jg-voz__ondas {
+  display: flex; gap: 5px; align-items: center; justify-content: center;
+  height: 34px;
+  visibility: hidden;
+}
+.jg-voz__ondas.is-on { visibility: visible; }
+.jg-voz__ondas i {
+  display: block;
+  width: 6px; height: 8px; border-radius: 9px;
+  background: var(--blue);
+}
+.jg-voz__ondas.is-on i { animation: jg-voz-onda .9s ease-in-out infinite; }
+.jg-voz__ondas.is-on i:nth-child(2) { animation-delay: .1s; }
+.jg-voz__ondas.is-on i:nth-child(3) { animation-delay: .2s; }
+.jg-voz__ondas.is-on i:nth-child(4) { animation-delay: .3s; }
+.jg-voz__ondas.is-on i:nth-child(5) { animation-delay: .4s; }
+@keyframes jg-voz-onda { 50% { height: 32px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .jg-voz__ondas.is-on i { animation: none; }
+  .jg-voz__ondas i:nth-child(1), .jg-voz__ondas i:nth-child(5) { height: 12px; }
+  .jg-voz__ondas i:nth-child(2), .jg-voz__ondas i:nth-child(4) { height: 22px; }
+  .jg-voz__ondas i:nth-child(3) { height: 32px; }
+}
+
+/* «Te escuché esto: …» */
+.jg-voz__oido {
+  margin: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  text-align: center;
+  font-size: var(--fs-md); line-height: 1.45;
+  color: var(--ink-2);
+}
+.jg-voz__oido-r { font-weight: 800; }
+.jg-voz__oido-t { font-weight: 800; font-style: italic; color: var(--ink); overflow-wrap: anywhere; }
+
+/* El micrófono: el botón grande de la maqueta, con su palabra debajo. */
+.jg-voz__mic {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-width: 170px; min-height: 90px;
+  margin-top: var(--s1);
+  padding: 10px 22px;
+  border-radius: 22px;
+  background: var(--blue);
+  box-shadow: 0 6px 0 var(--blue-dark);
+  color: #fff;
+  font-size: var(--fs-md); font-weight: 900; line-height: 1.2;
+  letter-spacing: .6px; text-transform: uppercase;
+  transition: transform .09s, box-shadow .09s, background .18s, opacity .18s;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.jg-voz__ico { width: 34px; height: 34px; }
+.jg-voz__mic:active:not([aria-disabled="true"]) { transform: translateY(6px); box-shadow: 0 0 0 var(--blue-dark); }
+
+/* Escuchando: el mismo botón, ahora para terminar. Cambia de color y de
+   palabra, no solo de color. */
+.jg-voz__mic.is-on { background: var(--blue-dark); box-shadow: 0 6px 0 #0B5E86; }
+
+/* Mientras se cierra la escucha anterior no se puede reabrir. */
+.jg-voz__mic[aria-disabled="true"] { opacity: .55; cursor: default; }
+.jg-voz__mic:disabled { opacity: .55; cursor: default; }
+
+/* Los dos de abajo son el .btn de la app. «No puedo hablar ahora» va con la
+   tinta segunda y no con la tercera: la tercera sobre blanco no llega a 4.5. */
+.jg-voz__ya, .jg-voz__no { min-height: 44px; }
+.jg-voz__no { color: var(--ink-2); }

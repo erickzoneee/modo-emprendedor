@@ -1,0 +1,139 @@
+/* ==========================================================================
+   LECCIONES-JUEGO — «regateo»: el deslizador con vecino
+
+   El teléfono 7 de la maqueta aprobada (lab/juegos.html): dos cifras grandes
+   arriba, el deslizador debajo y, si es de precio, el termómetro de lo que
+   te queda. Lo dibuja js/juegos/regateo.js.
+
+   Esta hoja va detrás de css/juegos.css y sigue sus reglas: todo cuelga de
+   `jg-`, y no se redefine ninguna clase de la app. El deslizador es el
+   `.range` de siempre y los «−» y «+» son los `.lesson-paso` del motor; aquí
+   solo se agranda el pulgar, y solo dentro de este juego.
+
+   El color de cada banda escribe texto sobre la tarjeta, y el oro y el verde
+   de la app no se leen sobre blanco (2.2 a 1). Se mezcla el tono con la
+   tinta, como hace el pie de la lección (css/juegos.css, «El pie de una
+   convertida»): oscuro en claro y claro en oscuro, y pasa en los dos temas.
+   Donde no haya color-mix, se queda el -dark.
+
+   Aquí no se anima nada: el termómetro y los colores cambian con una
+   transición, y esa ya la apaga css/tokens.css con «reducir movimiento».
+   ========================================================================== */
+
+/* El tablero: la misma tarjeta que el deslizador de siempre. */
+.jg-regateo {
+  display: flex; flex-direction: column; gap: var(--s3);
+  padding: var(--s4);
+  border: 2px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--card);
+}
+
+/* Las dos cifras, una al lado de la otra, como en la maqueta. */
+.jg-regateo__nums { display: flex; gap: var(--s3); }
+.jg-regateo__num { flex: 1; min-width: 0; text-align: center; }
+.jg-regateo__num small {
+  display: block;
+  font-size: var(--fs-xs); font-weight: 900; letter-spacing: .5px; text-transform: uppercase;
+  color: var(--ink-2);                 /* --ink-3 en letra tan chica no llega a 4.5 a 1 */
+  overflow-wrap: anywhere;
+}
+.jg-regateo__cifra {
+  display: block;
+  font-size: var(--fs-2xl); font-weight: 900; line-height: 1.2;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  transition: color .2s;
+}
+.jg-regateo__num--solo .jg-regateo__cifra { font-size: var(--fs-3xl); }
+
+/* El nombre de la banda en la que va el valor. */
+.jg-regateo__banda {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 24px;
+  font-size: var(--fs-md); font-weight: 900; line-height: 1.3;
+  text-align: center;
+  transition: color .2s;
+}
+.jg-regateo__marca { font-size: var(--fs-lg); line-height: 1; }
+.jg-regateo__marca:empty { display: none; }
+
+/* El tono de la banda, en el texto. Sin color-mix: el -dark en claro y el
+   vivo en oscuro, donde el -dark sobre la tarjeta casi negra no se lee. */
+.jg-tono--ok   { color: var(--green-dark); }
+.jg-tono--warn { color: var(--gold-dark); }
+.jg-tono--bad  { color: var(--red-dark); }
+html[data-theme="dark"] .jg-tono--ok   { color: var(--green); }
+html[data-theme="dark"] .jg-tono--warn { color: var(--gold); }
+html[data-theme="dark"] .jg-tono--bad  { color: var(--red); }
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .jg-regateo .jg-tono--ok   { color: color-mix(in srgb, var(--green-dark) 65%, var(--ink)); }
+  .jg-regateo .jg-tono--warn { color: color-mix(in srgb, var(--gold-dark) 55%, var(--ink)); }
+  .jg-regateo .jg-tono--bad  { color: color-mix(in srgb, var(--red-dark) 65%, var(--ink)); }
+}
+
+/* La fila: «−», el deslizador y «+». Los botones ya miden 44 px. */
+.jg-regateo__fila { display: flex; align-items: center; gap: 10px; }
+
+/* El deslizador. El control entero mide 44 px de alto para que el dedo lo
+   encuentre, pero la pista se sigue viendo de 12: va dibujada en su propio
+   carril y no en el fondo del control. */
+.jg-regateo__rango.range {
+  flex: 1; min-width: 0;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+}
+.jg-regateo__rango.range::-webkit-slider-runnable-track {
+  height: 12px; border-radius: 99px; background: var(--line);
+}
+.jg-regateo__rango.range::-moz-range-track {
+  height: 12px; border-radius: 99px; background: var(--line);
+}
+/* El pulgar, de 44 px (era de 30). Se centra en el carril de 12. */
+.jg-regateo__rango.range::-webkit-slider-thumb {
+  box-sizing: border-box;
+  width: 44px; height: 44px;
+  margin-top: -16px;
+  border-width: 5px;
+}
+.jg-regateo__rango.range::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 44px; height: 44px;
+  border-width: 5px;
+}
+/* `.range` le quita el contorno de foco: aquí vuelve, para quien llega con el teclado. */
+.jg-regateo__rango.range:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 99px;
+}
+/* Ya juzgado. No se apaga con `disabled` (soltaría el foco de quien propuso
+   con Intro): se le quita el dedo y el juego ya no hace caso. */
+.jg-regateo.is-cerrado .jg-regateo__rango { pointer-events: none; cursor: default; }
+
+.jg-regateo__escala {
+  display: flex; justify-content: space-between;
+  margin-top: -6px; padding: 0 54px;        /* bajo la pista, entre los dos botones */
+  font-size: var(--fs-xs); font-weight: 800; color: var(--ink-2);
+}
+
+
+/* El termómetro de lo que te queda (solo en el regateo de precio). */
+.jg-regateo__termo {
+  height: 14px; border-radius: 9px; overflow: hidden;
+  background: var(--line);
+}
+.jg-regateo__termo-i {
+  display: block; height: 100%;
+  transition: width .2s, background-color .2s;
+}
+.jg-regateo__termo-i.jg-tono--ok   { background: var(--green); }
+.jg-regateo__termo-i.jg-tono--warn { background: var(--gold); }
+.jg-regateo__termo-i.jg-tono--bad  { background: var(--red); }
+
+.jg-regateo__pista {
+  margin: 0;
+  font-size: var(--fs-xs); font-weight: 800; color: var(--ink-2);
+  text-align: center;
+}
