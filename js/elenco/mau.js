@@ -1,6 +1,10 @@
+(function (E) { 'use strict';
+  var ELENCO = E.ELENCO, DETALLES = E.DETALLES, tono = E.tono, brazo = E.brazo, mano = E.mano,
+      palma = E.palma, flor = E.flor, palomita = E.palomita, tache = E.tache, corazon = E.corazon,
+      globo = E.globo, OSCURO = E.OSCURO, LINEA = E.LINEA;
   /* Mau, 19 años — el fantasma del «info?». Buena onda y distraído: no te
      ignora por grosero, anda en su celular y le da pena decir que no. */
-  Object.assign(ELENCO.mau, {
+  E.viste('mau', {
     piel: '#8D5A3B', pelo: '#2A1A12', ropa: '#58B6F0', cuerpo: 'flaco', rubor: .32,
     caras: { reposo: 'distraido', acierto: 'mirandote', fallo: 'apenada', sorpresa: 'sorpresa' },
     extras: []
@@ -117,3 +121,4 @@
       opacidad: fallo ? .44 : 0
     };
   };
+})(window.Elenco);

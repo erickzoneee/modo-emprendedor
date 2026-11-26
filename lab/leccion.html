@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Banco de pruebas de lecciones</title>
+
+<!--
+  EL BANCO DE PRUEBAS DE LAS LECCIONES-JUEGO
+
+  Abre la app DE VERDAD —su index.html, tal como esté hoy— con cuatro cambios,
+  y ninguno toca un archivo de la app (docs/plan-lecciones-juego.md, sección 8,
+  «La puerta»):
+
+    1. GUARDA EN UNA COPIA. La app lee la clave de su guardado una sola vez,
+       de js/data/brand.js. El banco la cambia por una suya («…:banco:…»,
+       distinta en cada visita) justo después de que brand.js cargue, y copia
+       ahí tu progreso. Las vidas, los puntos, la racha y la lección marcada
+       como hecha van a la copia, que se tira al cerrar la página. Tu
+       progreso no se toca, y dos pestañas del banco no se pisan.
+    2. CUELGA LO QUE FALTE. El elenco, css/juegos.css y, de cada juego que la
+       lección use, js/juegos/<tipo>.js y css/juegos/<tipo>.css, mientras no
+       estén dados de alta en index.html. Lo que ya esté, no se repite.
+    3. METE LA LECCIÓN.
+         ?juego=<nombre>   carga lab/pruebas/<nombre>.js (una lección de
+                           prueba, con `level: 0`: la ruta no la ve)
+         ?leccion=<id>     carga lab/borradores/<id>.js SUSTITUYENDO a la
+                           lección de ese id
+    4. ENTRA DIRECTO en esa lección.
+
+  La lista de archivos de la app no está copiada aquí: se lee de index.html
+  en cada visita. Por eso hace falta un servidor (node serve.js, y después
+  http://localhost:4321/lab/leccion.html?juego=ejemplo); con doble clic no abre.
+
+  INTERRUPTORES (se suman con &)
+    &nuevo=1            la copia empieza de cero: cinco vidas, sin negocio, sin
+                        pistas y sin Impulso. Es el usuario del primer día
+    &negocio=plural     le pone un negocio de prueba («velas aromáticas hechas
+    &negocio=singular   a mano» / «servicio de limpieza de oficinas»)
+    &vidas=1            con cuántas vidas empieza
+    &pistas=3           con cuántas pistas
+    &tema=oscuro        claro | oscuro
+    &auto=<guion>       juega solo (abajo)
+    &hasta=12           con &auto: solo los 12 primeros pasos del guion, para
+                        quedarse en ese momento y mirarlo (o fotografiarlo)
+    &foto=1             apaga animaciones y transiciones: en una captura sin
+                        ventana, o con la pestaña sin estar a la vista, se
+                        quedan a medias (y los colores que se leen, también)
+    &pausa=150          milisegundos entre un toque y el siguiente
+
+  ==========================================================================
+  JUGAR SIN MANOS: &auto=<guion>
+  ==========================================================================
+  Una lección de prueba puede traer sus guiones. En su mismo archivo, detrás
+  de addLessons:
+
+      w.PRUEBA = {
+        acierta: [ …pasos… ],
+        falla:   [ …pasos… ],
+        pista:   { pide: { pistas: 2 }, pasos: [ … ], siempre: [ … ] }
+      };
+
+  Con &auto=acierta el banco entra en la lección y ejecuta esos pasos en
+  orden, con una pausa corta entre toques. Al acabar:
+
+      en <html>, el atributo data-banco pasa a «listo» (mientras juega dice
+          «jugando»; sin guion, «abierto»; si el banco no pudo abrir, «error»)
+      y el atributo data-banco-guion dice «ok» o «fallo»
+      window.BANCO_RESULTADO tiene lo que pasó (abajo)
+      y un <pre> escondido, con id banco-resultado, lo mismo en JSON: se lee
+          volcando el DOM con un navegador sin ventana
+
+  Con &auto, la copia empieza DE CERO aunque no se pida (&nuevo=0 lo evita):
+  un guion tiene que dar lo mismo lo juegue quien lo juegue.
+
+  UN PASO es una de estas cosas:
+
+    'pie'                          toca el botón del pie cuando está encendido
+    { pie: 'Comprobar' }           lo mismo, pero espera a que diga eso
+    'veredicto'                    espera a que el pie se ponga verde o rojo
+    'final'                        espera la pantalla de lección terminada
+    'salir'                        toca la ✕ de la lección
+    'entra'                        vuelve a entrar en la lección (desde el mapa)
+    '.jg-frase'                    cualquier otro texto es un selector: lo toca
+    { toca: '.opt', texto: 'Falso' }   el primero que contenga ese texto
+    { toca: '.token', n: 2 }           el tercero (se cuenta desde 0)
+    { escribe: '2000', en: 'input' }   escribe en un campo
+    { tecla: 'Enter', en: '.jg-num' }  una tecla (sin `en`, donde esté el foco).
+                                   Lanza keydown y keyup para el juego que las
+                                   escuche; no «pulsa» un botón por sí sola
+    { espera: 400 }                    milisegundos
+    { espera: '.jg-carta' }            hasta que eso esté a la vista
+    { ve: '#lesson-foot.is-ok' }       COMPRUEBA que está a la vista
+    { ve: '.jg-frase.is-dim', cuantos: 1 }      …que hay justo esos
+    { ve: '.lesson-foot__t', texto: 'Casi' }    …que dice eso
+    { ve: '.lesson-aviso--nuez', falta: true }  …que NO está
+    { si: '#modal-layer .modal', aguanta: 1200, haz: [ … ], sino: [ … ] }
+                                   si eso aparece (esperándolo hasta `aguanta`
+                                   ms), hace unos pasos; si no, los otros
+    { hasta: '.finish', haz: [ … ], tope: 20 }  repite hasta que eso aparezca
+    { nota: 'ahora el repaso' }    no hace nada: es un rótulo en el registro
+    { corre: function (w, d, R) { … } }   el último recurso: código suelto.
+                                   Si devuelve un texto, cuenta como fallo
+
+  Todo paso que busca algo lo espera hasta 5 segundos (`tope: 8000` lo cambia)
+  y solo toca lo que está a la vista y encendido. Si un `toca`, un `pie` o
+  una `espera` no llega, el guion SE CORTA ahí y queda apuntado. Un `ve` que
+  no se cumple queda apuntado y el guion sigue.
+
+  Un guion es una lista de pasos, o un objeto con:
+    pasos    la lista
+    pide     lo que necesita del banco: { vidas, pistas, negocio, tema, nuevo }.
+             Lo que venga en la dirección manda sobre esto
+    siempre  reglas que se miran antes de cada paso: [{ si: selector, haz: [ … ] }].
+             Para lo que sale cuando quiere, como el aviso de «se acabó la energía»
+
+  LO QUE DEJA EN window.BANCO_RESULTADO
+    leccion, archivo, guion      qué se jugó
+    copia                        { clave, de }: dónde se guardó y de qué partió
+    antes, despues               { vidas, xp, monedas, racha, pistas, sinLimite }
+    pasos                        una entrada por pantalla de la lección:
+                                 { vuelta, consigna, tipo, presentacion, repaso,
+                                   dificil, vecino, dice, noCargo,
+                                   veredicto: { ok, titulo, nota, explica, remate,
+                                                cita, guardado, boton, mas, vidas,
+                                                chispa, chispaLuego, foco, anuncio } }
+    final                        { titulo, leccion, datos, bono, texto } de la
+                                 pantalla de lección terminada
+    guardada                     lo que quedó de esa lección en el guardado
+    jugado                       cada paso del guion, con si salió
+    fallos                       lo que no se cumplió (vacío = todo bien)
+    errores, avisos              lo que la app escribió en la consola
+    progresoIntacto              el guardado de verdad sigue igual que al entrar
+
+  Dos cosas del veredicto llegan después que él y solo se apuntan si el guion
+  se queda ahí lo bastante: `anuncio` (un cuarto de segundo: 'veredicto' ya
+  lo espera) y `chispaLuego` (casi un segundo: hace falta un { espera: 900 }).
+
+  También a mano, desde la consola o con otra herramienta:
+    BANCO.corre('falla', fn)     juega un guion de la lección cargada y, al
+                                 acabar, llama a fn con el resultado
+    BANCO.corre([ …pasos… ], fn) o una lista suelta
+    BANCO.entra()                vuelve a entrar en la lección
+    BANCO.resultado()            lo apuntado hasta ahora
+    BANCO.guiones()              los guiones que trae la lección
+
+  SIN VENTANA, con el Edge que ya trae Windows:
+
+    una foto de un momento
+      msedge.exe --headless --disable-gpu --hide-scrollbars --window-size=520,900
+        --virtual-time-budget=12000 --screenshot=foto.png
+        "http://localhost:4321/lab/leccion.html?juego=error&auto=falla&hasta=4&foto=1"
+
+    el resultado de un guion entero
+      lo mismo con --dump-dom en vez de --screenshot=…; en lo que escribe está
+      el <pre> con id banco-resultado, y dentro el JSON
+
+  La ventana tiene que medir al menos 500 de ancho, o la foto sale cortada por
+  la derecha. Para «reducir movimiento»: --force-prefers-reduced-motion.
+
+  Las lecciones de prueba y los borradores nunca se cargan en la app.
+-->
+
+<style>
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #10203A; background: #F6F8FC; }
+  .banco { max-width: 620px; margin: 0 auto; padding: 28px 20px 60px; }
+  .banco h1 { font-size: 24px; line-height: 1.2; margin: 0 0 6px; }
+  .banco h2 { font-size: 16px; margin: 26px 0 8px; }
+  .banco p { margin: 8px 0; color: #465A78; }
+  .banco code { font: 13px/1.5 ui-monospace, Consolas, monospace; background: #EEF2F9; padding: 2px 6px; border-radius: 6px; color: #10203A; }
+  .banco ul { margin: 8px 0; padding-left: 20px; color: #465A78; }
+  .banco li { margin: 6px 0; }
+  .banco a { display: inline-block; min-height: 44px; line-height: 44px; padding: 0 14px; margin: 4px 6px 4px 0;
+             border-radius: 12px; background: #fff; border: 2px solid #E3E9F2; color: #10203A; font-weight: 800; text-decoration: none; }
+  .banco__error { border: 2px solid #FF4B4B; background: #FFECEC; color: #D02F2F; border-radius: 14px; padding: 14px 16px; font-weight: 700; }
+  .banco__error p { color: #D02F2F; }
+</style>
+</head>
+<body>
+
+<div class="banco" id="banco">
+  <h1>Banco de pruebas de lecciones</h1>
+  <p id="banco-estado">Cargando…</p>
+</div>
+
+<script>
+/* Todo en ES5 y en una sola función, como el resto del proyecto. La página se
+   reescribe a sí misma: lee index.html, le intercala lo suyo y lo vuelve a
+   escribir entero, con <base href="../"> para que las rutas de la app sigan
+   valiendo desde /lab/. Así los scripts cargan en el orden de siempre, uno
+   detrás de otro, y lo que el banco añade cae justo donde tiene que caer. */
+(function (w, d) {
+  'use strict';
+
+  var DE_HOY = ['quiz', 'tf', 'multi', 'order', 'match', 'fill', 'slider', 'sim', 'write'];
+  var ELENCO_CSS = ['base', 'lupe', 'beto', 'vale', 'mau', 'ramiro'];
+  var ELENCO_JS = ['datos', 'dibujo', 'lupe', 'beto', 'vale', 'mau', 'ramiro', 'escena'];
+  var NOMBRE = /^[A-Za-z0-9_-]{1,40}$/;
+  var FIN = '<' + '/script>';
+
+  /* ------------------------------------------------------------------
+     La dirección
+     ------------------------------------------------------------------ */
+
+  function parametros() {
+    var o = {};
+    String(w.location.search || '').replace(/^\?/, '').split('&').forEach(function (par) {
+      if (!par) return;
+      var k = par.split('=')[0];
+      try { o[decodeURIComponent(k)] = decodeURIComponent(par.slice(k.length + 1).replace(/\+/g, ' ')); }
+      catch (e) { /* un % suelto: ese parámetro no cuenta */ }
+    });
+    return o;
+  }
+
+  function entero(v, min, max) {
+    if (v == null || v === '' || !/^\d+$/.test(String(v))) return null;
+    return Math.max(min, Math.min(max, parseInt(v, 10)));
+  }
+
+  /* ------------------------------------------------------------------
+     Lo que se ve mientras no hay lección: la ayuda, o qué salió mal
+     ------------------------------------------------------------------ */
+
+  function pon(nodos) {
+    var caja = d.getElementById('banco');
+    while (caja.firstChild) caja.removeChild(caja.firstChild);
+    nodos.forEach(function (n) { if (n) caja.appendChild(n); });
+  }
+
+  function crea(tag, texto, clase) {
+    var n = d.createElement(tag);
+    if (texto != null) n.textContent = texto;
+    if (clase) n.className = clase;
+    return n;
+  }
+
+  function enlace(texto, destino) {
+    var a = crea('a', texto);
+    a.href = destino;
+    return a;
+  }
+
+  function ayuda() {
+    var p1 = crea('p');
+    p1.appendChild(d.createTextNode('Abre la app de verdad con una lección de prueba o un borrador, y guarda en una copia: tu progreso no se toca. Cómo se usa está escrito al principio de este archivo, '));
+    p1.appendChild(crea('code', 'lab/leccion.html'));
+    p1.appendChild(d.createTextNode('.'));
+
+    var usos = crea('ul');
+    [['?juego=ejemplo', 'una lección de prueba: lab/pruebas/ejemplo.js'],
+     ['?leccion=n1-06', 'un borrador que sustituye a esa lección: lab/borradores/n1-06.js'],
+     ['&nuevo=1', 'la copia empieza de cero: el usuario del primer día'],
+     ['&negocio=plural', 'con un negocio de prueba (o singular)'],
+     ['&auto=acierta', 'juega solo uno de los guiones de la lección']
+    ].forEach(function (u) {
+      var li = crea('li');
+      li.appendChild(crea('code', u[0]));
+      li.appendChild(d.createTextNode(' — ' + u[1]));
+      usos.appendChild(li);
+    });
+
+    var juegos = crea('div');
+    ['ejemplo', 'error', 'arma', 'numero', 'desliza', 'chat', 'voz', 'regateo', 'elige'].forEach(function (j) {
+      juegos.appendChild(enlace(j, '?juego=' + j));
+    });
+
+    pon([
+      crea('h1', 'Banco de pruebas de lecciones'),
+      p1,
+      crea('h2', 'En la dirección'),
+      usos,
+      crea('h2', 'Lecciones de prueba'),
+      crea('p', 'Las que existan en lab/pruebas/. Si una todavía no está escrita, el banco lo dice.'),
+      juegos
+    ]);
+    d.documentElement.setAttribute('data-banco', 'ayuda');
+  }
+
+  function seRompe(titulo, detalle) {
+    var caja = crea('div', null, 'banco__error');
+    caja.appendChild(crea('p', titulo));
+    if (detalle) caja.appendChild(crea('p', detalle));
+    pon([crea('h1', 'Banco de pruebas de lecciones'), caja, enlace('Ver cómo se usa', w.location.pathname)]);
+    // Quien espera a `data-banco` sin manos no se queda colgado.
+    d.documentElement.setAttribute('data-banco', 'error');
+    d.documentElement.setAttribute('data-banco-guion', 'fallo');
+    w.BANCO_RESULTADO = { banco: 1, listo: true, guionOk: false, fallos: [{ que: 'el banco no arrancó', error: titulo + (detalle ? ' ' + detalle : '') }] };
+  }
+
+  function pide(ruta, hecho) {
+    var x = new XMLHttpRequest();
+    x.open('GET', ruta, true);
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      hecho(x.status >= 200 && x.status < 300 ? x.responseText : null, x.status);
+    };
+    try { x.send(); } catch (e) { hecho(null, 0); }
+  }
+
+  /* ------------------------------------------------------------------
+     LO QUE SE INTERCALA EN LA APP
+
+     Estas funciones no se llaman desde aquí: se escriben, con su texto, en
+     la página nueva. Por eso cada una se basta sola y no usa nada de fuera.
+     ------------------------------------------------------------------ */
+
+  /* 1 · Justo detrás de brand.js y antes que nada más: el guardado va a una
+     copia. store.js todavía no ha cargado, así que cuando lea la clave ya
+     encontrará la del banco. */
+  function guardaEnCopia(cfg) {
+    var w = window;
+
+    /* LO PRIMERO, y antes de cualquier otra cosa que pudiera fallar: la clave.
+
+       Cada visita guarda en SU copia: la clave lleva la hora y un número al
+       azar. Con una sola clave para todos, dos pestañas del banco abiertas a
+       la vez se pisarían: la app adopta lo que otra pestaña escriba en su
+       misma clave (js/app.js, el evento «storage»), y las vidas que gasta
+       una aparecerían gastadas en la otra a media partida.
+
+       Si brand.js no hubiera cargado, store.js usaría su reserva, que es la
+       clave de verdad. Por eso aquí se le pone una marca igualmente: sin
+       copia de la que partir, pero nunca sobre el progreso de nadie. */
+    var sufijo = ':banco:' + Date.now() + '-' + Math.floor(Math.random() * 1000000);
+    var B = w.BRAND;
+    var real = (B && B.claves && typeof B.claves.estado === 'string') ? B.claves.estado : null;
+    var copia = (real || 'banco:sin-marca') + sufijo;
+    var claves = {}, k;
+    if (B && B.claves) for (k in B.claves) if (Object.prototype.hasOwnProperty.call(B.claves, k)) claves[k] = B.claves[k];
+    claves.estado = copia;
+    /* De cero quiere decir de cero: tampoco el pase de Impulso, ni la sesión
+       de la Plaza, ni la clave de la IA. Cada una vive en su propia entrada,
+       y aquí se mandan todas a una copia vacía. */
+    if (cfg.nuevo) {
+      for (k in claves) if (k !== 'estado' && typeof claves[k] === 'string') claves[k] = claves[k] + sufijo;
+    }
+    try { for (k in claves) B.claves[k] = claves[k]; } catch (e) { /* no se dejó escribir: abajo se cambia entero */ }
+    if (!w.BRAND || !w.BRAND.claves || w.BRAND.claves.estado !== copia) {
+      var marca = {};
+      if (B) for (k in B) if (Object.prototype.hasOwnProperty.call(B, k)) marca[k] = B[k];
+      marca.claves = claves;
+      w.BRAND = marca;
+    }
+
+    var R = w.BANCO_RESULTADO = {
+      banco: 1, leccion: cfg.id, archivo: cfg.archivo, guion: cfg.auto || null,
+      listo: false, guionOk: null,
+      copia: null, antes: null, despues: null,
+      pasos: [], final: null, guardada: null,
+      jugado: [], fallos: [], errores: [], avisos: [],
+      progresoIntacto: null
+    };
+
+    /* Lo que la app escriba en la consola queda apuntado: una captura sin
+       ventana no tiene consola que mirar. */
+    function dicho(args) {
+      return Array.prototype.map.call(args, function (a) {
+        if (a && a.stack) return String(a.message || a) + ' @ ' + String(a.stack).split('\n').slice(0, 3).join(' | ');
+        if (a && typeof a === 'object') { try { return JSON.stringify(a); } catch (e) { return String(a); } }
+        return String(a);
+      }).join(' ');
+    }
+    function apunta(lista, texto) {
+      if (lista.length < 200 && lista[lista.length - 1] !== texto) lista.push(texto);
+    }
+    ['error', 'warn'].forEach(function (nivel) {
+      var de = w.console && w.console[nivel];
+      if (!de) return;
+      w.console[nivel] = function () {
+        apunta(nivel === 'error' ? R.errores : R.avisos, dicho(arguments));
+        return de.apply(w.console, arguments);
+      };
+    });
+    // Con captura: un archivo que no carga no llega a «window» de otra forma.
+    w.addEventListener('error', function (e) {
+      var t = e && e.target;
+      if (t && t !== w && (t.src || t.href)) apunta(R.errores, 'no cargó ' + (t.src || t.href));
+      else if (e && e.message) apunta(R.errores, String(e.message) + (e.filename ? ' @ ' + e.filename + ':' + e.lineno : ''));
+    }, true);
+
+    if (!real) apunta(R.errores, '[banco] js/data/brand.js no publicó la clave del guardado: se parte de cero');
+
+    var crudo = null;
+    try { if (real) crudo = w.localStorage.getItem(real); } catch (e) { /* sin almacenamiento: la app guardará en memoria */ }
+
+    /* Las copias de visitas anteriores se tiran, por si alguna se quedó:
+       cada una pesa lo que un guardado, y el sitio es poco. Dos minutos de
+       margen para no vaciar la de una pestaña que acaba de abrirse; si aun
+       así se le borra a una que sigue viva, no pierde nada: su guardado está
+       en memoria y la vuelve a escribir en cuanto cambie algo. */
+    var MARCA = /:banco:(\d+)-\d+/;
+    try {
+      for (var i = w.localStorage.length - 1; i >= 0; i--) {
+        var vieja = w.localStorage.key(i), m = MARCA.exec(vieja || '');
+        if (m && Date.now() - parseInt(m[1], 10) > 2 * 60 * 1000) w.localStorage.removeItem(vieja);
+      }
+    } catch (e) {}
+
+    var deCero = cfg.nuevo || !crudo;
+    // El primer día ya pasó por el registro: lo demás lo ponen los valores de fábrica.
+    var escrito = deCero ? '{"v":1,"onboarded":true}' : crudo;
+    /* El tema se escribe ya en la copia, para que la app arranque con él. Si
+       se cambiara después, con la app pintada, el cambio de color es una
+       transición, y en una captura sin ventana se queda a medias. */
+    if (cfg.tema) {
+      try {
+        var guardado = JSON.parse(escrito);
+        guardado.settings = guardado.settings || {};
+        guardado.settings.theme = cfg.tema === 'oscuro' ? 'dark' : 'light';
+        escrito = JSON.stringify(guardado);
+      } catch (e) { /* un guardado ilegible: el tema se pone más tarde, con la app arrancada */ }
+    }
+    try {
+      w.localStorage.setItem(copia, escrito);
+    } catch (e) {
+      apunta(R.avisos, '[banco] no se pudo escribir la copia: ' + (e && e.message));
+    }
+    R.copia = { clave: copia, de: deCero ? 'cero' : 'tu progreso' };
+    // Para comprobar al final que el guardado de verdad no se movió. Fuera del JSON.
+    try { Object.defineProperty(R, '_real', { value: { clave: real, crudo: crudo, sufijo: sufijo }, enumerable: false }); } catch (e) {}
+  }
+
+  /* 3 · Alrededor del archivo de la lección. `addLessons` solo sabe añadir, y
+     `Engine.lessonById` devuelve la primera que encuentra: un borrador
+     añadido sin más abriría la lección de siempre. Mientras carga el archivo,
+     dar de alta es sustituir por id. */
+  function altaQueSustituye() {
+    var w = window;
+    w.__bancoAlta = w.addLessons;
+    w.addLessons = function (arr) {
+      (arr || []).forEach(function (l) {
+        if (!l) return;
+        for (var i = 0; i < w.LESSONS.length; i++) {
+          if (w.LESSONS[i] && w.LESSONS[i].id === l.id) { w.LESSONS[i] = l; return; }
+        }
+        w.LESSONS.push(l);
+      });
+    };
+  }
+
+  function altaDeSiempre() {
+    var w = window;
+    if (w.__bancoAlta) w.addLessons = w.__bancoAlta;
+    try { delete w.__bancoAlta; } catch (e) { w.__bancoAlta = undefined; }
+  }
+
+  /* 4 · Detrás de app.js: entra directo en la lección, apunta lo que pasa y,
+     si se pidió, juega un guion. */
+  function entraYApunta(cfg) {
+    var w = window, d = document;
+    var R = w.BANCO_RESULTADO;
+    var TOPE = 5000;
+    var vuelta = 0;
+
+    function txt(n) { return n ? String(n.textContent || '').replace(/\s+/g, ' ').replace(/^ | $/g, '') : ''; }
+    function todos(sel, raiz) {
+      try { return Array.prototype.slice.call((raiz || d).querySelectorAll(sel)); }
+      catch (e) { return null; }                    // un selector mal escrito
+    }
+    /** A la vista: con caja. Lo que cuelga de algo escondido no la tiene. */
+    function aLaVista(n) { return !!n && n.getClientRects().length > 0; }
+    function busca(sel, contiene) {
+      var lista = todos(sel);
+      if (!lista) return null;
+      return lista.filter(function (n) {
+        return aLaVista(n) && (contiene == null || txt(n).indexOf(String(contiene)) >= 0);
+      });
+    }
+
+    function cuentas() {
+      var s = w.Store && w.Store.state;
+      if (!s) return null;
+      var sinLimite = false;
+      try { sinLimite = !!w.Engine.energiaIlimitada(); } catch (e) {}
+      return { vidas: s.hearts, xp: s.xp, monedas: s.coins, racha: s.streak, pistas: s.hints, sinLimite: sinLimite };
+    }
+
+    function leccion() {
+      try { return w.Engine.lessonById(cfg.id); } catch (e) { return null; }
+    }
+
+    /* ---------------- apuntar lo que pasa ----------------
+       Sin tocar la lección: se mira el DOM cada vez que cambia. Una entrada
+       por pantalla —por consigna nueva— y, cuando el pie se pone verde o
+       rojo, su veredicto. */
+
+    var tituloVisto = null, pasoActual = null;
+
+    function tipoDe(consigna) {
+      var l = leccion(), pasos = (l && l.steps) || [];
+      for (var i = 0; i < pasos.length; i++) if (pasos[i] && pasos[i].q === consigna) return pasos[i].type;
+      return '';
+    }
+
+    function nuevoPaso(t, cuerpo) {
+      var dibujo = cuerpo.querySelector('.lesson-cab svg[aria-label], .lesson-intro__con svg[aria-label]');
+      var consigna = txt(t);
+      var intro = t.classList.contains('lesson-intro__frase');
+      return {
+        vuelta: vuelta,
+        consigna: consigna,
+        tipo: intro ? 'intro' : tipoDe(consigna),
+        presentacion: intro,
+        repaso: !!cuerpo.querySelector('.lesson-aviso--nuez'),
+        dificil: !!cuerpo.querySelector('.lesson-aviso--dificil'),
+        vecino: dibujo ? dibujo.getAttribute('aria-label') : '',
+        dice: txt(cuerpo.querySelector('.lesson-cab .pj-globo')),
+        noCargo: t.classList.contains('lesson-nocargo__t'),
+        veredicto: null
+      };
+    }
+
+    function leeVeredicto(pie, ok) {
+      function uno(sel) { return txt(pie.querySelector(sel)); }
+      var explica = '';
+      (todos('.lesson-foot__p', pie) || []).forEach(function (p) {
+        if (!explica && p.className.replace(/\s+/g, ' ').replace(/^ | $/g, '') === 'lesson-foot__p') explica = txt(p);
+      });
+      var chispa = pie.querySelector('.lesson-foot__chispa');
+      var bloque = pie.querySelector('.lesson-foot__msg');
+      var v = {
+        ok: ok,
+        titulo: uno('.lesson-foot__t'),
+        nota: uno('.lesson-foot__nota'),
+        explica: explica,
+        remate: uno('.lesson-foot__remate'),
+        cita: uno('.lesson-foot__cita'),
+        guardado: !!pie.querySelector('.lesson-foot__guardado'),
+        boton: uno('#foot-primary'),
+        mas: (todos('.lesson-foot__mas .btn', pie) || []).map(txt),
+        vidas: w.Store.state.hearts,
+        chispa: chispa ? chispa.className : '',
+        chispaLuego: '',
+        foco: !!bloque && d.activeElement === bloque,
+        anuncio: ''
+      };
+      return v;
+    }
+
+    /* Dos cosas del veredicto llegan después que él: lo que se le anuncia al
+       lector de pantalla (un instante) y la cara con la que Chispa se queda
+       (a los 700 ms, si falló). Se apuntan cuando llegan, mientras ese
+       veredicto siga en pantalla. */
+    function completaVeredicto(v, pie) {
+      var dicho = txt(d.getElementById('lesson-anuncio'));
+      if (dicho) v.anuncio = dicho;
+      var chispa = pie.querySelector('.lesson-foot__chispa');
+      if (chispa && chispa.className !== v.chispa) v.chispaLuego = chispa.className;
+    }
+
+    function leeFinal(fin) {
+      var datos = {};
+      (todos('.finish__stats > *', fin) || []).forEach(function (caja) {
+        var k = txt(caja.querySelector('b'));
+        if (k) datos[k] = txt(caja.querySelector('span'));
+      });
+      return {
+        vuelta: vuelta,
+        titulo: txt(fin.querySelector('.h1')),
+        leccion: txt(fin.querySelector('.p')),
+        datos: datos,
+        bono: txt(fin).indexOf('Bono sin errores') >= 0,
+        texto: txt(fin).slice(0, 900)
+      };
+    }
+
+    function mira() {
+      var cuerpo = d.getElementById('lesson-body');
+      if (!cuerpo) { tituloVisto = null; pasoActual = null; return; }
+      var fin = cuerpo.querySelector('.finish');
+      if (fin) {
+        if (!R.final || R.final.vuelta !== vuelta) R.final = leeFinal(fin);
+        return;
+      }
+      var t = cuerpo.querySelector('.q-title, .lesson-intro__frase, .lesson-nocargo__t');
+      if (t && t !== tituloVisto) {
+        tituloVisto = t;
+        pasoActual = nuevoPaso(t, cuerpo);
+        R.pasos.push(pasoActual);
+      }
+      var pie = d.getElementById('lesson-foot');
+      if (pie && pasoActual) {
+        var ok = pie.classList.contains('is-ok'), ko = pie.classList.contains('is-ko');
+        if ((ok || ko) && !pasoActual.veredicto) pasoActual.veredicto = leeVeredicto(pie, ok);
+        if ((ok || ko) && pasoActual.veredicto) completaVeredicto(pasoActual.veredicto, pie);
+      }
+    }
+
+    function observa() {
+      var vista = d.getElementById('view');
+      if (!vista || !w.MutationObserver) return;
+      new w.MutationObserver(mira).observe(vista, {
+        subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden']
+      });
+    }
+
+    /* ---------------- entrar ---------------- */
+
+    function entra() {
+      if (!leccion()) {
+        R.fallos.push({ que: 'entrar en la lección', error: 'la app no tiene ninguna lección con el id «' + cfg.id + '»' });
+        return false;
+      }
+      vuelta++;
+      tituloVisto = null; pasoActual = null;
+      w.UI.Router.go('lesson', { id: cfg.id });
+      return true;
+    }
+
+    /** Los interruptores: se aplican sobre la copia, con la app ya arrancada. */
+    function ajusta() {
+      w.Store.set(function (s) {
+        s.onboarded = true;
+        // El recordatorio de respaldo sale a los cinco segundos, encima de la lección. Aquí no.
+        if (s.backup) s.backup.remind = false;
+        if (cfg.vidas != null) { s.hearts = cfg.vidas; s.heartsTs = Date.now(); }
+        if (cfg.pistas != null) s.hints = cfg.pistas;
+        if (cfg.tema && s.settings) s.settings.theme = cfg.tema === 'oscuro' ? 'dark' : 'light';
+      }, 'banco');
+      if (cfg.tema) d.documentElement.setAttribute('data-theme', cfg.tema === 'oscuro' ? 'dark' : 'light');
+
+      /* Para fotografiar. En una captura sin ventana, y en una pestaña que no
+         está a la vista, las animaciones y las transiciones se quedan a medias
+         —un botón rojo con la sombra todavía verde, una frase corregida sin
+         su color, medio ejercicio sin aparecer porque entra escalonado—. Las
+         animaciones se acortan como hace css/tokens.css con «reducir
+         movimiento» y además pierden su espera; las transiciones se quitan
+         del todo. Es solo ropa: L.quieto() sigue contestando lo que diga el
+         sistema. */
+      if (cfg.foto) {
+        var quieta = d.createElement('style');
+        quieta.textContent = '*, *::before, *::after { animation-duration: .01ms !important; ' +
+          'animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }';
+        d.head.appendChild(quieta);
+      }
+
+      /* El negocio de prueba. Por Venture.set y no por patchCore: ponerle
+         nombre por ahí cuenta como un avance y ofrece compartirlo. */
+      var NEGOCIOS = {
+        plural:   { name: 'Luz de Barrio', offer: 'velas aromáticas hechas a mano', sector: 'hechoamano',
+                    customer: 'personas que buscan un regalo distinto', idea: 'Vender velas aromáticas hechas a mano' },
+        singular: { name: 'Brillo Total', offer: 'servicio de limpieza de oficinas', sector: 'servicios',
+                    customer: 'dueños de oficinas pequeñas', idea: 'Dar servicio de limpieza de oficinas' }
+      };
+      var n = NEGOCIOS[cfg.negocio];
+      if (n) {
+        w.Venture.set(function (v) {
+          for (var k in n) if (Object.prototype.hasOwnProperty.call(n, k)) v.core[k] = n[k];
+        }, 'banco');
+      }
+    }
+
+    /* ---------------- el guion ---------------- */
+
+    var ATAJOS = {
+      pie:       function () { return { pie: true }; },
+      // Con un respiro detrás: el anuncio para el lector de pantalla se escribe un instante después.
+      veredicto: function () { return { espera: '#lesson-foot.is-ok, #lesson-foot.is-ko', luego: 250 }; },
+      final:     function () { return { espera: '.finish' }; },
+      salir:     function () { return { toca: '.lesson-top .icon-btn[aria-label="Cerrar"]' }; },
+      entra:     function () { return { entra: true }; }
+    };
+
+    function resumen(p) {
+      if (typeof p === 'string') return p;
+      if (typeof p === 'function') return '(código)';
+      try {
+        return JSON.stringify(p, function (k, v) {
+          if (typeof v === 'function') return '(código)';
+          return (k === 'haz' || k === 'sino') ? '[…]' : v;
+        });
+      } catch (e) { return String(p); }
+    }
+
+    /** Espera a que `cond()` devuelva algo. Sale con lo devuelto, o con null si no llegó. */
+    function aguarda(cond, tope, hecho) {
+      var desde = Date.now();
+      (function otra() {
+        var v = null;
+        try { v = cond(); } catch (e) { v = null; }
+        if (v) return hecho(v);
+        if (Date.now() - desde >= tope) return hecho(null);
+        setTimeout(otra, 40);
+      })();
+    }
+
+    function suelta(n) {
+      try { n.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+      n.click();
+    }
+
+    /* Hace un paso. Llama a `hecho(error, blando)`: sin error, salió; con
+       error y `blando`, se apunta y se sigue; con error a secas, el guion se
+       corta ahí. `quieto` es true si el paso no tocó nada (no hace falta pausa). */
+    function haz(p, hecho) {
+      if (typeof p === 'string') p = ATAJOS[p] ? ATAJOS[p]() : { toca: p };
+      if (typeof p === 'function') p = { corre: p };
+      if (!p || typeof p !== 'object') return hecho('no entiendo este paso', false, true);
+      var tope = typeof p.tope === 'number' ? p.tope : TOPE;
+
+      if (p.entra) {
+        if (!entra()) return hecho('no se pudo entrar en la lección');
+        return aguarda(function () { return d.getElementById('lesson-body'); }, tope, function (v) {
+          hecho(v ? null : 'la lección no llegó a pintarse');
+        });
+      }
+
+      if (p.pie !== undefined) {
+        var dice = typeof p.pie === 'string' ? p.pie : null;
+        return aguarda(function () {
+          var b = d.getElementById('foot-primary');
+          return (b && aLaVista(b) && !b.disabled && (!dice || txt(b).indexOf(dice) >= 0)) ? b : null;
+        }, tope, function (b) {
+          if (!b) {
+            var hay = d.getElementById('foot-primary');
+            return hecho('el botón del pie no llegó a estar encendido' + (dice ? ' diciendo «' + dice + '»' : '') +
+              (hay ? ' (dice «' + txt(hay) + '»' + (hay.disabled ? ', apagado' : '') + (aLaVista(hay) ? '' : ', escondido') + ')' : ' (no existe)'));
+          }
+          suelta(b);
+          hecho(null);
+        });
+      }
+
+      if (p.toca !== undefined) {
+        if (todos(p.toca) === null) return hecho('el selector «' + p.toca + '» está mal escrito');
+        return aguarda(function () {
+          var lista = (busca(p.toca, p.texto) || []).filter(function (n) { return !n.disabled; });
+          return lista[p.n || 0] || null;
+        }, tope, function (n) {
+          if (!n) return hecho('no encontré a la vista y encendido «' + p.toca + '»' + (p.texto != null ? ' con «' + p.texto + '»' : ''));
+          suelta(n);
+          hecho(null);
+        });
+      }
+
+      if (p.escribe !== undefined) {
+        return aguarda(function () { return (busca(p.en || 'input, textarea') || [])[0] || null; }, tope, function (campo) {
+          if (!campo) return hecho('no encontré dónde escribir («' + (p.en || 'input, textarea') + '»)');
+          try { campo.focus(); } catch (e) {}
+          campo.value = String(p.escribe);
+          ['input', 'change'].forEach(function (tipo) {
+            var ev = d.createEvent('Event'); ev.initEvent(tipo, true, true); campo.dispatchEvent(ev);
+          });
+          hecho(null);
+        });
+      }
+
+      if (p.tecla !== undefined) {
+        var blanco = p.en ? (busca(p.en) || [])[0] : (d.activeElement || d.body);
+        if (!blanco) return hecho('no encontré dónde pulsar la tecla («' + p.en + '»)');
+        ['keydown', 'keyup'].forEach(function (tipo) {
+          var ev;
+          try { ev = new w.KeyboardEvent(tipo, { key: String(p.tecla), bubbles: true, cancelable: true }); }
+          catch (e) { ev = d.createEvent('Event'); ev.initEvent(tipo, true, true); ev.key = String(p.tecla); }
+          blanco.dispatchEvent(ev);
+        });
+        return hecho(null);
+      }
+
+      if (p.si !== undefined) {
+        return aguarda(function () { var l = busca(p.si); return l && l.length ? l : null; },
+          typeof p.aguanta === 'number' ? p.aguanta : 0, function (hay) {
+            var rama = hay ? p.haz : p.sino;
+            if (!rama || !rama.length) return hecho(null, false, true);
+            serie(rama, function (cortado) { hecho(cortado ? 'se cortó dentro de «' + (hay ? 'haz' : 'sino') + '»' : null, false, true); });
+          });
+      }
+
+      if (p.hasta !== undefined) {
+        var rondas = 0, max = typeof p.tope === 'number' ? p.tope : 30;
+        return (function otra() {
+          var l = busca(p.hasta);
+          if (l && l.length) return hecho(null, false, true);
+          if (rondas++ >= max) return hecho('«' + p.hasta + '» no apareció después de ' + max + ' vueltas');
+          serie(p.haz || [], function (cortado) {
+            if (cortado) return hecho('se cortó dentro de «haz»');
+            setTimeout(otra, 0);
+          });
+        })();
+      }
+
+      if (p.espera !== undefined) {
+        if (typeof p.espera === 'number') return setTimeout(function () { hecho(null, false, true); }, p.espera);
+        if (todos(p.espera) === null) return hecho('el selector «' + p.espera + '» está mal escrito');
+        return aguarda(function () { var l = busca(p.espera); return l && l.length ? l : null; }, tope, function (l) {
+          if (!l) return hecho('esperé «' + p.espera + '» y no llegó', false, true);
+          setTimeout(function () { hecho(null, false, true); }, typeof p.luego === 'number' ? p.luego : 0);
+        });
+      }
+
+      if (p.ve !== undefined) {
+        if (todos(p.ve) === null) return hecho('el selector «' + p.ve + '» está mal escrito', true, true);
+        var cumple = function () {
+          var n = (busca(p.ve, p.texto) || []).length;
+          if (p.falta) return n === 0;
+          return typeof p.cuantos === 'number' ? n === p.cuantos : n > 0;
+        };
+        return aguarda(cumple, typeof p.tope === 'number' ? p.tope : 1500, function (si) {
+          if (si) return hecho(null, false, true);
+          var hay = (busca(p.ve) || []);
+          hecho('no se cumple: ' + resumen(p) + ' — a la vista hay ' + hay.length +
+                (hay.length ? ' («' + hay.slice(0, 4).map(txt).join('» · «').slice(0, 220) + '»)' : ''), true, true);
+        });
+      }
+
+      if (p.corre) {
+        var sale;
+        try { sale = p.corre(w, d, R); }
+        catch (e) { return hecho('el código del paso lanzó: ' + (e && e.message), true); }
+        if (sale && typeof sale.then === 'function') {
+          return sale.then(function (v) { hecho(typeof v === 'string' ? v : null, true); },
+                           function (e) { hecho('el código del paso falló: ' + (e && e.message), true); });
+        }
+        return hecho(typeof sale === 'string' ? sale : null, true);
+      }
+
+      if (p.nota !== undefined) return hecho(null, false, true);
+      hecho('no entiendo este paso: ' + resumen(p), false, true);
+    }
+
+    var reglas = [], enRegla = false, pausa = cfg.pausa, ruta = [];
+
+    /** Las reglas de `siempre`, antes de cada paso. Dentro de una regla no se miran. */
+    function antes(sigue) {
+      if (enRegla || !reglas.length) return sigue();
+      var i = 0;
+      (function otra() {
+        if (i >= reglas.length) return sigue();
+        var r = reglas[i++], l = r && r.si ? busca(r.si) : null;
+        if (!l || !l.length) return otra();
+        enRegla = true;
+        ruta.push('siempre');
+        serie(r.haz || [], function () { ruta.pop(); enRegla = false; setTimeout(otra, pausa); });
+      })();
+    }
+
+    /** Una lista de pasos, en orden. `fin(cortado)`. */
+    function serie(pasos, fin) {
+      var i = 0;
+      (function otro() {
+        if (i >= pasos.length) return fin(false);
+        var p = pasos[i], num = i + 1;
+        i++;
+        antes(function () {
+          var donde = ruta.concat([num]).join('›'), t0 = Date.now();
+          ruta.push(num);
+          haz(p, function (error, blando, quieto) {
+            ruta.pop();
+            mira();
+            R.jugado.push({ n: donde, paso: resumen(p), ok: !error, ms: Date.now() - t0 });
+            if (error) R.fallos.push({ n: donde, que: resumen(p), error: error });
+            if (error && !blando) return fin(true);
+            setTimeout(otro, quieto ? 0 : (typeof p.pausa === 'number' ? p.pausa : pausa));
+          });
+        });
+      })();
+    }
+
+    function escribeResultado() {
+      var pre = d.getElementById('banco-resultado');
+      if (!pre) {
+        pre = d.createElement('pre');
+        pre.id = 'banco-resultado';
+        pre.hidden = true;
+        d.body.appendChild(pre);
+      }
+      try { pre.textContent = JSON.stringify(R); } catch (e) { pre.textContent = '{"banco":1,"error":"no se pudo escribir el resultado"}'; }
+    }
+
+    function termina() {
+      mira();
+      R.despues = cuentas();
+      try { R.guardada = (w.Store.state.lessons || {})[cfg.id] || null; } catch (e) {}
+      try {
+        w.Store.save(true);
+        if (R._real) R.progresoIntacto = w.localStorage.getItem(R._real.clave) === R._real.crudo;
+      } catch (e) {}
+      R.guionOk = R.guion ? R.fallos.length === 0 : null;
+      R.listo = true;
+      escribeResultado();
+      d.documentElement.setAttribute('data-banco-guion', R.guionOk === null ? 'sin' : (R.guionOk ? 'ok' : 'fallo'));
+      d.documentElement.setAttribute('data-banco', 'listo');
+    }
+
+    /** Juega un guion: por su nombre (de window.PRUEBA) o una lista suelta. */
+    function corre(cual, alAcabar) {
+      var g = typeof cual === 'string' ? (w.PRUEBA || {})[cual] : cual;
+      R.guion = typeof cual === 'string' ? cual : '(lista suelta)';
+      d.documentElement.setAttribute('data-banco', 'jugando');
+      R.listo = false;
+      var pasos = Array.isArray(g) ? g : (g && g.pasos);
+      if (!Array.isArray(pasos)) {
+        R.fallos.push({ que: 'buscar el guion', error: 'la lección no trae el guion «' + cual + '» en window.PRUEBA' +
+          (w.PRUEBA ? ' (trae: ' + Object.keys(w.PRUEBA).join(', ') + ')' : ' (no trae ninguno)') });
+        termina();
+        if (alAcabar) alAcabar(R);
+        return;
+      }
+      reglas = (g && !Array.isArray(g) && Array.isArray(g.siempre)) ? g.siempre : [];
+      ruta = [];
+      // &hasta=N: solo los N primeros pasos, para quedarse en un momento y mirarlo.
+      if (typeof cual === 'string' && cfg.hasta) pasos = pasos.slice(0, cfg.hasta);
+      serie(pasos, function () {
+        // Un respiro: el veredicto termina de apuntarse un segundo después (el anuncio, la cara de Chispa).
+        setTimeout(function () { termina(); if (alAcabar) alAcabar(R); }, 1000);
+      });
+    }
+
+    w.BANCO = {
+      corre: corre,
+      entra: entra,
+      resultado: function () { mira(); R.despues = cuentas(); return R; },
+      guiones: function () { return w.PRUEBA ? Object.keys(w.PRUEBA) : []; }
+    };
+
+    /* ---------------- el arranque ---------------- */
+
+    /* Al irse la página, su copia se tira. Se engancha aquí, después del
+       arranque, para correr DETRÁS del guardado que la app hace al salir
+       (js/app.js): si corriera antes, la app la volvería a escribir. */
+    function tiraLaCopia() {
+      var cerrada = false;
+      function tira() {
+        if (!R._real) return;
+        try {
+          for (var i = w.localStorage.length - 1; i >= 0; i--) {
+            var k = w.localStorage.key(i);
+            if (k && k.indexOf(R._real.sufijo) >= 0) w.localStorage.removeItem(k);
+          }
+        } catch (e) {}
+      }
+      /* Al cerrarse, la app guarda tres veces: al salir, al irse la página y
+         al ocultarse, en ese orden. Hay que tirar la copia detrás de la
+         última, o se queda escrita. */
+      w.addEventListener('pagehide', function () { cerrada = true; tira(); });
+      w.addEventListener('pageshow', function () { cerrada = false; });
+      d.addEventListener('visibilitychange', function () { if (cerrada && d.hidden) tira(); });
+      w.addEventListener('unload', function () { tira(); });
+    }
+
+    function alArrancar() {
+      tiraLaCopia();
+      try { if (w.Splash && w.Splash.activa()) w.Splash.cerrar('banco'); } catch (e) {}
+      /* La última guarda: si por lo que sea la app no está guardando en la
+         copia, aquí no se juega nada. Mejor un banco que no abre que una
+         lección de prueba gastando vidas de verdad. */
+      if (!R.copia || w.Store.KEY !== R.copia.clave) {
+        R.fallos.push({ que: 'guardar en una copia', error: 'la app no está guardando en la copia del banco (' +
+          String(w.Store.KEY) + '): no se entra en la lección' });
+        try { w.UI.toast('El banco no pudo guardar en una copia: no se abre la lección', 'red', '⚠️', 8000); } catch (e) {}
+        return termina();
+      }
+      try { ajusta(); } catch (e) { R.errores.push('[banco] no se pudieron aplicar los interruptores: ' + (e && e.message)); }
+      /* Si el progreso copiado todavía no había pasado por el registro, la
+         app arrancó ahí. La lección se abre desde el mapa, como siempre. */
+      try {
+        if (w.UI.Router.current === 'onboarding') {
+          w.UI.Router.stack = [];
+          w.UI.Router.current = null;
+          w.App.showChrome(true);
+          w.UI.Router.go('home', {}, 'none');
+        }
+      } catch (e) { R.errores.push('[banco] no se pudo pasar del registro al mapa: ' + (e && e.message)); }
+      R.antes = cuentas();
+      observa();
+      if (!entra()) { termina(); return; }
+      if (cfg.auto) return corre(cfg.auto);
+      d.documentElement.setAttribute('data-banco', 'abierto');
+      try { w.UI.toast('Banco de pruebas: nada de esto toca tu progreso', 'blue', '🧪', 3600); } catch (e) {}
+    }
+
+    /* app.js arranca al terminar de leerse la página. Se espera a que haya
+       pintado su primera pantalla, que es cuando el guardado ya está cargado. */
+    var desde = Date.now();
+    (function espera() {
+      if (w.UI && w.UI.Router && w.UI.Router.current && w.Store && w.Store.state) return alArrancar();
+      if (Date.now() - desde > 10000) {
+        R.fallos.push({ que: 'arrancar la app', error: 'la app no llegó a pintar su primera pantalla' });
+        return termina();
+      }
+      setTimeout(espera, 30);
+    })();
+  }
+
+  /* ------------------------------------------------------------------
+     Armar la página
+     ------------------------------------------------------------------ */
+
+  function llama(fn, cfg) {
+    return '<script>(' + fn.toString() + ')(' + (cfg === undefined ? '' : JSON.stringify(cfg)) + ');' + FIN;
+  }
+  function guion(ruta) { return '<script src="' + ruta + '">' + FIN; }
+  function hoja(ruta) { return '<link rel="stylesheet" href="' + ruta + '">'; }
+
+  /** Intercala `extra` detrás de la última cosa de index.html que case. */
+  function detras(html, exp, extra, que) {
+    var ultimo = null, m;
+    exp.lastIndex = 0;
+    while ((m = exp.exec(html))) { ultimo = m; if (!exp.global) break; }
+    if (!ultimo) throw new Error('index.html ya no trae ' + que + ': el banco no sabe dónde colgar lo suyo');
+    var corte = ultimo.index + ultimo[0].length;
+    return html.slice(0, corte) + '\n' + extra + html.slice(corte);
+  }
+
+  function arma(html, cfg, tipos) {
+    function tiene(ruta) { return html.indexOf('"' + ruta + '"') >= 0; }
+
+    /* Las hojas, en el orden de la sección 5.6 del plan: detrás de
+       screens.css el elenco, después css/juegos.css y después la de cada juego. */
+    var hojas = [], scriptsElenco = [], scriptsJuegos = [];
+    ELENCO_CSS.forEach(function (n) { if (!tiene('css/elenco/' + n + '.css')) hojas.push(hoja('css/elenco/' + n + '.css')); });
+    if (!tiene('css/juegos.css')) hojas.push(hoja('css/juegos.css'));
+    ELENCO_JS.forEach(function (n) { if (!tiene('js/elenco/' + n + '.js')) scriptsElenco.push(guion('js/elenco/' + n + '.js')); });
+    /* Un juego dado de alta en index.html ya trae su hoja dentro de
+       css/juegos.css: de ese no se cuelga nada. */
+    tipos.forEach(function (t) {
+      if (tiene('js/juegos/' + t + '.js')) return;
+      hojas.push(hoja('css/juegos/' + t + '.css'));
+      scriptsJuegos.push(guion('js/juegos/' + t + '.js'));
+    });
+
+    html = detras(html, /<head[^>]*>/i, '<base href="../">\n<meta name="robots" content="noindex">', 'su <head>');
+    html = html.replace(/<title>[^<]*<\/title>/i, '<title>Banco de pruebas · ' + cfg.id + '</title>');
+    html = detras(html, /<script[^>]+src="js\/data\/brand\.js"[^>]*>\s*<\/script>/i, llama(guardaEnCopia, cfg), 'js/data/brand.js');
+    if (hojas.length) html = detras(html, /<link[^>]+href="css\/screens\.css"[^>]*>/i, hojas.join('\n'), 'css/screens.css');
+    if (scriptsElenco.length) html = detras(html, /<script[^>]+src="js\/data\/kb\.js"[^>]*>\s*<\/script>/i, scriptsElenco.join('\n'), 'js/data/kb.js');
+    html = detras(html, /<script[^>]+src="js\/data\/lessons-\d+\.js"[^>]*>\s*<\/script>/gi,
+      llama(altaQueSustituye) + '\n' + guion(cfg.archivo) + '\n' + llama(altaDeSiempre), 'los archivos js/data/lessons-N.js');
+    if (scriptsJuegos.length) html = detras(html, /<script[^>]+src="js\/screens\/lesson\.js"[^>]*>\s*<\/script>/i, scriptsJuegos.join('\n'), 'js/screens/lesson.js');
+    html = detras(html, /<script[^>]+src="js\/app\.js"[^>]*>\s*<\/script>/i, llama(entraYApunta, cfg), 'js/app.js');
+    return html;
+  }
+
+  /** Ejecuta el archivo de la lección en un `window` de mentira, para saber
+      qué lecciones registra, qué tipos usa y qué pide su guion. Es lo mismo
+      que hace tools/check-lecciones.js: un archivo de lecciones solo llama a
+      `window.addLessons([ … ])`, y no puede depender de nada más. */
+  function lee(fuente) {
+    var falsa = { LESSONS: [] };
+    falsa.addLessons = function (arr) { falsa.LESSONS.push.apply(falsa.LESSONS, arr || []); };
+    new Function('window', fuente)(falsa);
+    return { lecciones: falsa.LESSONS.filter(function (l) { return l && typeof l === 'object'; }), prueba: falsa.PRUEBA || null };
+  }
+
+  /* ------------------------------------------------------------------
+     El arranque
+     ------------------------------------------------------------------ */
+
+  var P = parametros();
+  if (!P.juego && !P.leccion) return ayuda();
+
+  if (w.location.protocol === 'file:') {
+    return seRompe('El banco necesita un servidor.',
+      'Lee index.html en cada visita, y eso no se puede hacer con doble clic. Arranca «node serve.js» y abre http://localhost:4321/lab/leccion.html' + w.location.search);
+  }
+
+  var nombre = P.leccion || P.juego;
+  if (!NOMBRE.test(nombre)) return seRompe('«' + nombre + '» no es un nombre de lección válido.', 'Solo letras, números y guiones.');
+  if (P.auto != null && !NOMBRE.test(P.auto)) return seRompe('«' + P.auto + '» no es un nombre de guion válido.');
+
+  var carpeta = P.leccion ? 'borradores' : 'pruebas';
+  var archivo = 'lab/' + carpeta + '/' + nombre + '.js';
+
+  pide(carpeta + '/' + nombre + '.js', function (fuente, estado) {
+    if (fuente == null) return seRompe('No existe ' + archivo + '.', '(el servidor contestó ' + estado + ')');
+
+    var leido;
+    try { leido = lee(fuente); }
+    catch (e) {
+      return seRompe(archivo + ' no se pudo leer: ' + (e && e.message),
+        'Un archivo de lecciones solo llama a window.addLessons([ … ]) y, si quiere, deja sus guiones en window.PRUEBA.');
+    }
+    if (!leido.lecciones.length) return seRompe(archivo + ' no registró ninguna lección.', 'Tiene que llamar a window.addLessons([ … ]).');
+
+    var id = P.leccion || leido.lecciones[0].id;
+    var laSuya = leido.lecciones.filter(function (l) { return l.id === id; })[0];
+    if (!laSuya) return seRompe(archivo + ' no registra la lección «' + id + '».', 'Registra: ' + leido.lecciones.map(function (l) { return l.id; }).join(', '));
+
+    // Los tipos que no son de la casa: de cada uno hay que colgar su juego.
+    var tipos = [];
+    leido.lecciones.forEach(function (l) {
+      (l.steps || []).forEach(function (st) {
+        var t = st && st.type;
+        if (typeof t === 'string' && NOMBRE.test(t) && DE_HOY.indexOf(t) < 0 && tipos.indexOf(t) < 0) tipos.push(t);
+      });
+    });
+
+    /* Lo que pide el guion, y encima lo que venga en la dirección. */
+    var g = (P.auto && leido.prueba) ? leido.prueba[P.auto] : null;
+    var pedido = (g && !Array.isArray(g) && g.pide) || {};
+    function dado(k) { return P[k] != null ? P[k] : (pedido[k] != null ? String(pedido[k]) : null); }
+
+    var nuevo = dado('nuevo');
+    var cfg = {
+      id: id,
+      archivo: archivo,
+      auto: P.auto || null,
+      // Con guion se parte de cero salvo que se diga otra cosa: tiene que salir igual lo juegue quien lo juegue.
+      nuevo: nuevo == null ? !!P.auto : (nuevo === '1' || nuevo === 'true'),
+      negocio: (dado('negocio') === 'plural' || dado('negocio') === 'singular') ? dado('negocio') : null,
+      vidas: entero(dado('vidas'), 0, 99),
+      pistas: entero(dado('pistas'), 0, 99),
+      tema: (dado('tema') === 'oscuro' || dado('tema') === 'claro') ? dado('tema') : null,
+      pausa: entero(P.pausa, 0, 5000) == null ? 150 : entero(P.pausa, 0, 5000),
+      hasta: entero(P.hasta, 1, 9999),
+      foto: P.foto === '1'
+    };
+
+    pide('../index.html', function (index, est) {
+      if (index == null) return seRompe('No se pudo leer el index.html de la app.', '(el servidor contestó ' + est + ')');
+      var pagina;
+      try { pagina = arma(index, cfg, tipos); }
+      catch (e) { return seRompe((e && e.message) || 'No se pudo armar la página.'); }
+      d.open();
+      d.write(pagina);
+      d.close();
+    });
+  });
+})(window, document);
+</script>
+</body>
+</html>

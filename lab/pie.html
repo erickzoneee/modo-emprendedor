@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Cuál Chispa va dentro de la lección?</title>
+
+<!--
+  EL PIE DE RESPUESTA, CON LAS DOS CHISPAS — maqueta
+
+  Existe para UNA decisión, la pregunta 1 de la sección 12 de
+  docs/plan-lecciones-juego.md: dentro de la lección, ¿Chispa dibujada (la de
+  js/core/mascot.js, con lo que lleva puesto de tu negocio) o la Chispa 3D de
+  las fotos (lab/3d/chispa-*-chica.webp)? Dentro de una lección solo puede
+  haber una (sección 6.1).
+
+  No es código de la app: lesson.js no se toca desde aquí. Lo que sí es de
+  verdad es la ropa —css/tokens.css, components.css, screens.css— y la Chispa
+  dibujada, que sale del mismo js/core/mascot.js. El pie es el de hoy
+  (.lesson-foot, css/screens.css:536-558) con las reglas de la sección 6.3:
+  de «tú» si aciertas, de «nos» si fallas, la frase del vecino en cursiva y
+  nunca un regaño.
+
+  Lo único nuevo son las clases .pie- (Chispa donde hoy hay un emoji y la
+  frase del vecino) y las .lab- del laboratorio. Viven aquí abajo. Las de
+  verdad las escribe quien lleva lesson.js, con el prefijo lesson-: estas no
+  se mudan a ningún sitio.
+
+  Abre con doble clic, sin servidor: todo son rutas relativas y no pide nada
+  a la red. Para mirar un momento concreto sin tocar nada (sirve para las
+  capturas) admite dos cosas en la dirección:
+      pie.html?tema=oscuro            claro | oscuro
+      pie.html?momento=fallo          acierto | fallo | fallo2 | cobrar | giro
+-->
+
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/screens.css">
+<link rel="stylesheet" href="../css/animations.css">
+<link rel="stylesheet" href="../css/iconos.css">
+<link rel="stylesheet" href="../css/temas.css">
+
+<style>
+  /* ---------- el laboratorio, no la app ----------
+     base.css deja el <body> en overflow:hidden porque la app no scrollea:
+     scrollea el .viewport de dentro del teléfono. Aquí sí hay página. */
+  html, body { height: auto; overflow: visible; }
+  body { background: var(--bg-2); padding: 26px 16px 80px; }
+
+  .lab-cab { max-width: 860px; margin: 0 auto 18px; text-align: center; }
+  .lab-cab h1 { font-size: var(--fs-3xl); font-weight: 900; letter-spacing: -.6px; line-height: 1.12; margin-bottom: 10px; }
+  .lab-cab p { color: var(--ink-2); font-size: var(--fs-md); font-weight: 700; line-height: 1.6; }
+  .lab-cab .lab-tema { margin-top: 16px; }
+
+  .lab-titulo {
+    max-width: 1080px; margin: 56px auto 6px;
+    font-size: var(--fs-2xl); font-weight: 900; letter-spacing: -.4px; line-height: 1.2;
+  }
+  .lab-sub {
+    max-width: 1080px; margin: 0 auto 20px;
+    color: var(--ink-2); font-size: var(--fs-sm); font-weight: 700; line-height: 1.6;
+  }
+
+  /* Los mandos se quedan pegados arriba: en un teléfono los dos teléfonos de
+     la maqueta van uno debajo del otro y, sin esto, para cambiar de momento
+     habría que subir hasta aquí cada vez. */
+  .lab-mandos {
+    position: sticky; top: 0; z-index: 30;
+    max-width: 1080px; margin: 0 auto;
+    padding: 10px 0;
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    background: var(--bg-2);
+  }
+  /* 44 px, lo menos que pide un dedo: esta página también se abre en el teléfono. */
+  .lab-mandos .btn, .lab-tema .btn { flex: none; min-height: 44px; }
+  .lab-mandos .btn.is-activo {
+    color: var(--ink);
+    background: var(--brand-soft);
+    box-shadow: 0 2px 0 var(--brand), inset 0 0 0 2px var(--brand);
+  }
+  /* En un teléfono los cinco mandos ocupaban tres renglones pegados arriba:
+     una quinta parte de la pantalla. Más apretados, caben en dos. */
+  @media (max-width: 560px) {
+    .lab-mandos { gap: 6px; padding: 8px 0; }
+    .lab-mandos .btn { padding: 9px 10px; font-size: var(--fs-xs); }
+  }
+  .lab-estado {
+    max-width: 760px; margin: 4px auto 22px; min-height: 3.2em;
+    text-align: center; color: var(--ink); font-size: var(--fs-sm); font-weight: 800; line-height: 1.6;
+  }
+
+  .lab-rejilla {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+    gap: 34px 30px;
+    max-width: 860px; margin: 0 auto;
+    align-items: start;
+  }
+  .lab-panel { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .lab-panel__cab { text-align: center; padding: 0 6px; }
+  .lab-panel__t { font-size: var(--fs-lg); font-weight: 900; color: var(--ink); }
+  .lab-panel__p { font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); line-height: 1.5; margin-top: 2px; }
+  .lab-sello {
+    display: inline-block; vertical-align: middle; margin-left: 6px;
+    padding: 2px 9px; border-radius: var(--r-full);
+    background: var(--green); color: #fff;
+    font-size: var(--fs-xs); font-weight: 900; letter-spacing: .3px;
+  }
+
+  /* El teléfono. Más bajito que el de verdad, para que quepan dos. Dentro va
+     lo mismo que pinta la lección: barra de arriba, cuerpo y pie. */
+  .lab-tel {
+    width: 100%; max-width: 380px; margin: 0 auto;
+    height: 760px;
+    background: var(--bg);
+    border: 2px solid var(--line);
+    border-radius: 30px;
+    box-shadow: var(--sh-3);
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    isolation: isolate;
+  }
+  /* En la app la barra y el pie son sticky dentro de la pantalla que se
+     desplaza. Aquí cada trozo tiene su sitio fijo en la columna, así que
+     sticky no hace falta, y el tope del pie se mide contra el teléfono de la
+     maqueta y no contra la ventana (62vh de un monitor es más que todo este
+     teléfono). */
+  .lab-tel .lesson-top { position: static; flex: none; }
+  .lab-tel__scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .lab-tel__pie { flex: none; max-height: 66%; overflow-y: auto; overscroll-behavior: contain; }
+  .lab-tel .lesson-foot,
+  .lab-quieto .lesson-foot { position: static; max-height: none; overflow: visible; }
+
+  /* La nota de debajo de cada teléfono: qué se gana y qué se pierde. */
+  .lab-nota {
+    max-width: 380px; width: 100%; margin: 0 auto;
+    background: var(--card); border: 2px solid var(--line);
+    border-radius: var(--r-lg); padding: var(--s4) var(--s5);
+  }
+  .lab-nota h3 {
+    font-size: var(--fs-xs); font-weight: 900; letter-spacing: .6px; text-transform: uppercase;
+    margin: 12px 0 4px;
+  }
+  .lab-nota h3:first-child { margin-top: 0; }
+  .lab-nota .lab-gana { color: var(--green-dark); }
+  .lab-nota .lab-pierde { color: var(--red-dark); }
+  /* Sobre la tarjeta oscura, los tonos «dark» se quedan cortos de contraste. */
+  html[data-theme="dark"] .lab-nota .lab-gana { color: var(--green); }
+  html[data-theme="dark"] .lab-nota .lab-pierde { color: #FF7B7B; }
+  .lab-nota ul { list-style: disc; padding-left: 20px; margin: 0; }
+  .lab-nota li { font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); line-height: 1.55; margin: 4px 0; }
+  .lab-nota strong { color: var(--ink); font-weight: 900; }
+  .lab-nota--ancha { max-width: 860px; margin-top: 44px; }
+  .lab-nota--ancha h2 { font-size: var(--fs-xl); font-weight: 900; margin-bottom: 8px; }
+  .lab-nota--ancha p { font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); line-height: 1.6; margin: 8px 0; }
+
+  /* Los momentos, quietos: el mismo pie, congelado, con una y con otra. */
+  .lab-quieto { max-width: 860px; margin: 0 auto 30px; }
+  .lab-quieto__t { font-size: var(--fs-lg); font-weight: 900; color: var(--ink); }
+  .lab-quieto__p { font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); line-height: 1.55; margin: 2px 0 12px; }
+  .lab-quieto__par {
+    display: grid; gap: 14px 22px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    align-items: start;
+  }
+  .lab-quieto__cual { font-size: var(--fs-xs); font-weight: 900; letter-spacing: .5px; text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
+  .lab-quieto__marco { border-radius: var(--r-lg); overflow: hidden; border: 2px solid var(--line); background: var(--bg); }
+  .lab-quieto__marco .lesson-foot { border-top: 0; }
+
+  /* Las cinco caras en grande, una fila por Chispa. */
+  .lab-caras { max-width: 860px; margin: 0 auto 18px; }
+  .lab-caras__fila { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; align-items: end; }
+  .lab-cara { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 20px 0 10px; }
+  .lab-cara .mascot { --m-size: 96px; }
+  .lab-cara__n { font-size: var(--fs-xs); font-weight: 900; color: var(--ink-2); text-align: center; }
+  .lab-caras__junta {
+    grid-column: span 2;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+    border-radius: var(--r-lg); background: var(--card); border: 2px dashed var(--ink-3);
+  }
+  @media (max-width: 560px) {
+    .lab-cara .mascot { --m-size: 58px; }
+  }
+
+  /* ======================================================================
+     LO QUE EL PIE GANA EN UNA LECCIÓN CONVERTIDA (solo para esta maqueta)
+     ====================================================================== */
+
+  /* Chispa donde hoy hay un emoji. Es la talla chica de la app (64 px): cabe
+     en el pie sin comerse el texto y sin asomarse por arriba, que el pie
+     recorta lo que se sale. */
+  .pie-chispa { margin-top: 2px; }
+
+  /* La foto es un cuadro con aire alrededor y el dibujo llena su caja: a la
+     misma caja, la 3D salía un cuarto más chica y la comparación no era justa.
+     Se agranda la imagen —no la caja— hasta que los dos cuerpos miden lo
+     mismo. La caja lleva las mismas clases de ánimo que el dibujo, así que
+     las dos se mueven igual. */
+  .pie-chispa--foto img {
+    width: 124%; max-width: none; height: auto;
+    margin: -12% 0 0 -12%;
+    pointer-events: none; user-select: none;
+  }
+
+  .pie-texto { min-width: 0; }
+
+  /* La frase del vecino: en cursiva y con su nombre. El color lo hereda del
+     pie —verde o rojo—, como el resto del texto. */
+  .pie-vecino {
+    margin-top: 7px;
+    font-size: var(--fs-sm); font-weight: 800; line-height: 1.45;
+  }
+  .pie-vecino__cita { font-style: italic; }
+  .pie-vecino__quien { font-weight: 900; white-space: nowrap; }
+  .lesson-foot.is-ok .pie-vecino { color: var(--green-dark); }
+  .lesson-foot.is-ko .pie-vecino { color: var(--red-dark); }
+
+  /* «Ver la idea» y «Explicar mi error», juntos y sin pelearse con el botón
+     grande. La regla de color ya viene de css/screens.css:1206. */
+  .lesson-foot__mas { gap: 8px; flex-wrap: wrap; }
+
+  /* Lo que en la maqueta se ve pero no hace nada. */
+  .pie-inerte { pointer-events: none; }
+
+  /* Lo que dice el vecino en el cuerpo del ejercicio. En la app lo dirá su
+     dibujo, que llega con el elenco; aquí basta con su frase. */
+  .pie-dice {
+    background: var(--card); border: 2px solid var(--line);
+    border-radius: var(--r-lg); padding: var(--s3) var(--s4);
+  }
+  .pie-dice__quien { font-size: var(--fs-xs); font-weight: 900; letter-spacing: .5px; text-transform: uppercase; color: var(--brand-dark); }
+  html[data-theme="dark"] .pie-dice__quien { color: var(--brand-2); }
+  .pie-dice__que { font-size: var(--fs-md); font-weight: 800; line-height: 1.45; color: var(--ink); margin-top: 3px; }
+
+  .lab-aviso {
+    max-width: 620px; margin: 40px auto; padding: var(--s5);
+    background: var(--card); border: 2px solid var(--red); border-radius: var(--r-lg);
+    font-size: var(--fs-md); font-weight: 800; line-height: 1.6; color: var(--ink);
+  }
+</style>
+</head>
+<body>
+
+<header class="lab-cab">
+  <h1>¿Cuál Chispa va dentro de la lección?</h1>
+  <p>
+    El mismo pie de respuesta, con las dos. A la izquierda, la Chispa dibujada de hoy;
+    a la derecha, la 3D de las fotos. Dentro de una lección solo puede haber una.
+  </p>
+  <div class="lab-tema">
+    <button class="btn btn--ghost btn--sm" type="button" id="tema">🌙 Ver en oscuro</button>
+  </div>
+</header>
+
+<!-- Una sección propia: los mandos se quedan pegados arriba solo mientras se
+     ven los teléfonos, y se sueltan al pasar a lo de abajo. -->
+<section id="prueba">
+<h2 class="lab-titulo">Pruébalo</h2>
+<p class="lab-sub">
+  Toca un momento y pasa en los dos teléfonos a la vez. También puedes tocar el botón grande,
+  verde o rojo, de cualquiera de los dos: salta al momento que sigue.
+</p>
+
+<div class="lab-mandos" id="mandos" role="group" aria-label="Momentos del pie de respuesta">
+  <button class="btn btn--ghost btn--sm" type="button" data-momento="acierto">Acertar</button>
+  <button class="btn btn--ghost btn--sm" type="button" data-momento="fallo">Fallar</button>
+  <button class="btn btn--ghost btn--sm" type="button" data-momento="fallo2">Fallar otra vez</button>
+  <button class="btn btn--ghost btn--sm" type="button" data-momento="cobrar">Cobrar</button>
+  <button class="btn btn--ghost btn--sm" type="button" data-momento="giro">El giro</button>
+</div>
+<p class="lab-estado" id="estado" aria-live="polite"></p>
+
+<div class="lab-rejilla">
+
+  <!-- ============================================================ A -->
+  <div class="lab-panel">
+    <div class="lab-panel__cab">
+      <div class="lab-panel__t">A · La dibujada <span class="lab-sello">Recomendada</span></div>
+      <div class="lab-panel__p">La Chispa de hoy: la del mapa, el mentor y tu perfil.</div>
+    </div>
+    <div class="lab-tel" data-tel="dibujo"></div>
+    <div class="lab-nota">
+      <h3 class="lab-gana">Se gana</h3>
+      <ul>
+        <li><strong>Es una sola Chispa.</strong> Entras a la lección, sales, y es la misma de toda la app.</li>
+        <li><strong>Conserva lo de tu negocio:</strong> el mandil y su herramienta. Aquí lleva gorro, mandil y cuchara de ejemplo; en tu teléfono, lo que tú le pusiste.</li>
+        <li><strong>Ya está en la app.</strong> No hay nada que añadir.</li>
+      </ul>
+      <h3 class="lab-pierde">Se pierde</h3>
+      <ul>
+        <li>En Chispa, <strong>no se ve como la maqueta</strong> que aprobaste.</li>
+        <li>Su sorpresa se confunde con su fiesta, así que <strong>dentro de la lección no sale</strong>: el giro lo cuenta el vecino.</li>
+        <li>«Dinero» son <strong>ojos con signo de pesos</strong>, no Chispa abrazando su moneda.</li>
+        <li>No tiene cara de explicar: usa la de pensar.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ============================================================ B -->
+  <div class="lab-panel">
+    <div class="lab-panel__cab">
+      <div class="lab-panel__t">B · La 3D de las fotos</div>
+      <div class="lab-panel__p">La Chispa de la maqueta de juegos.</div>
+    </div>
+    <div class="lab-tel" data-tel="foto"></div>
+    <div class="lab-nota">
+      <h3 class="lab-gana">Se gana</h3>
+      <ul>
+        <li><strong>Se ve como la maqueta</strong> que aprobaste.</li>
+        <li><strong>Tiene una foto para cada cosa:</strong> explica señalando, se sorprende de verdad y abraza su moneda.</li>
+      </ul>
+      <h3 class="lab-pierde">Se pierde</h3>
+      <ul>
+        <li><strong>El mandil y la herramienta de tu negocio.</strong> Cada foto es una sola pieza: no se le puede poner nada encima.</li>
+        <li><strong>Chispa cambia de cuerpo</strong> al entrar y al salir de la lección: el mapa, el mentor y el perfil siguen con la dibujada, y los niveles 2 a 8 también, hasta que se conviertan.</li>
+        <li><strong>Es una tarde más de trabajo</strong>, y estas fotos son provisionales: cuando llegue la Chispa animada habría que cambiarla otra vez.</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+</section>
+
+<!-- ================================================================== -->
+<h2 class="lab-titulo">Los momentos, quietos</h2>
+<p class="lab-sub">
+  La cara triste dura menos de un segundo: arriba casi no da tiempo de verla. Aquí está cada
+  momento detenido, con una y con otra.
+</p>
+<div id="quietos"></div>
+
+<!-- ================================================================== -->
+<h2 class="lab-titulo">Las cinco caras, en grande</h2>
+<p class="lab-sub">
+  Mira las dos primeras de cada fila. En la dibujada, celebrar y sorprenderse casi no se distinguen;
+  en la 3D, la sorpresa se lee como susto. Por eso la sorpresa <strong>nunca premia</strong> y, si te
+  quedas con la dibujada, no se usa dentro de la lección en esta entrega.
+</p>
+<div id="caras"></div>
+
+<!-- ================================================================== -->
+<div class="lab-nota lab-nota--ancha">
+  <h2>Lo que pasa con cada respuesta</h2>
+  <p>
+    <strong>Si dices «la dibujada»:</strong> se empieza hoy, sin añadir nada. Es lo que recomiendo para esta entrega.
+  </p>
+  <p>
+    <strong>Si dices «la 3D»:</strong> la lección se ve como la maqueta. Para que no haya dos Chispas a la vez
+    hay que cambiarla también en los avisos que salen dentro de una lección —«¿salir de la lección?»,
+    «se acabó la energía», «lección terminada» y «subiste de rango»—, y dos de ellos son de toda la app.
+  </p>
+  <p>
+    <strong>Si cambias de opinión después:</strong> es una tarde de trabajo, no un rediseño. No toca ningún juego.
+  </p>
+  <p>
+    En las dos, las reglas son las mismas: Chispa te habla de «tú» si aciertas y de «nos» si fallas, y nunca regaña.
+    Al fallar se pone triste un instante y enseguida explica; si fallas dos veces seguidas, la segunda ya no se pone triste.
+  </p>
+</div>
+
+<!-- Chispa de verdad, del mismo archivo que la app, y la ropa de su negocio. -->
+<script src="../js/core/mascot.js"></script>
+<script src="../js/data/mascota-capas.js"></script>
+<script src="../js/data/iconos.js"></script>
+<script src="../js/core/iconos.js"></script>
+<script>
+(function (w, d) {
+  'use strict';
+
+  /* Si alguien mueve mascot.js, que la página lo diga en vez de quedarse en
+     blanco: quien la abre viene a decidir, no a leer la consola. */
+  if (!w.Mascot || typeof w.Mascot.svg !== 'function') {
+    var aviso = d.createElement('p');
+    aviso.className = 'lab-aviso';
+    aviso.textContent = 'No encontré a Chispa (js/core/mascot.js). Esta página tiene que abrirse desde la carpeta lab del proyecto.';
+    d.body.insertBefore(aviso, d.body.firstChild);
+    return;
+  }
+
+  /* ------------------------------ utilidades ------------------------------ */
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function cada(lista, fn) {
+    for (var i = 0; i < lista.length; i++) fn(lista[i], i);
+  }
+  /* Los corazones y demás emojis se cambian por los dibujos de la app, igual
+     que en el teléfono. Lo que se pinta después de cargar hay que avisarlo. */
+  function iconos(nodo) {
+    if (w.Iconos && typeof w.Iconos.pinta === 'function') w.Iconos.pinta(nodo);
+  }
+  function parametro(nombre) {
+    var m = new RegExp('[?&]' + nombre + '=([^&#]*)').exec(w.location.search || '');
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+
+  /* ------------------------------ las caras ------------------------------
+     Un momento de Chispa es una cara del dibujo y una foto. El ánimo es
+     también la clase que la mueve (is-party, is-sad…), para las dos. */
+  var CARAS = {
+    celebra:  { animo: 'party', foto: 'celebrando', nombre: 'Celebra' },
+    sorpresa: { animo: 'wow',   foto: 'sorpresa',   nombre: 'Sorpresa' },
+    dinero:   { animo: 'money', foto: 'dinero',     nombre: 'Dinero' },
+    triste:   { animo: 'sad',   foto: 'triste',     nombre: 'Triste' },
+    explica:  { animo: 'think', foto: 'explicando', nombre: 'Explica' }
+  };
+  var ORDEN_CARAS = ['celebra', 'sorpresa', 'dinero', 'triste', 'explica'];
+
+  function rutaFoto(pose) { return '3d/chispa-' + pose + '-chica.webp'; }
+
+  /* Las fotos se piden todas al abrir. Si no, la primera vez que Chispa pasa
+     de triste a explicar hay un parpadeo en blanco que en la app no existiría
+     y que le restaría puntos a la 3D sin merecerlo. */
+  cada(ORDEN_CARAS, function (k) { (new Image()).src = rutaFoto(CARAS[k].foto); });
+
+  /* ------------------------ lo que lleva puesto ------------------------
+     En la app las capas las decide Persona con el negocio de cada quien. Aquí
+     no hay negocio guardado, así que se le pone un ejemplo de cocina, con los
+     colores de ese tema leídos de css/temas.css (no copiados: si la paleta
+     cambia, la maqueta cambia con ella). */
+  function coloresDeCocina() {
+    var c = { acento: '#B5451B', acento2: '#E0703C', acentoDark: '#8A3312', acentoFuerte: '#8A3312' };
+    try {
+      var sonda = d.createElement('div');
+      sonda.setAttribute('data-negocio', 'calido');
+      sonda.hidden = true;
+      d.body.appendChild(sonda);
+      var cs = w.getComputedStyle(sonda);
+      var lee = function (nombre, respaldo) {
+        var v = String(cs.getPropertyValue(nombre) || '').replace(/^\s+|\s+$/g, '');
+        return v || respaldo;
+      };
+      c = {
+        acento: lee('--neg-acento', c.acento),
+        acento2: lee('--neg-acento-2', c.acento2),
+        acentoDark: lee('--neg-acento-dark', c.acentoDark),
+        acentoFuerte: lee('--neg-acento-fuerte', c.acentoFuerte)
+      };
+      d.body.removeChild(sonda);
+    } catch (e) {}
+    return c;
+  }
+  var ROPA = {
+    capas: { cabeza: 'gorro', torso: 'mandil', mano: 'cuchara', fondo: '', distintivo: '' },
+    colores: coloresDeCocina()
+  };
+
+  /** Chispa en el pie: la dibujada o la foto, en la misma caja de 64 px. */
+  function chispaHTML(cual, clave, talla) {
+    var c = CARAS[clave];
+    var clases = 'mascot' + (talla ? ' mascot--' + talla : '') + ' pie-chispa is-' + c.animo;
+    if (cual === 'foto') {
+      return '<div class="' + clases + ' pie-chispa--foto" data-chispa>' +
+        '<img src="' + rutaFoto(c.foto) + '" alt="Chispa" width="64" height="64"></div>';
+    }
+    return '<div class="' + clases + '" data-chispa>' + w.Mascot.svg(c.animo, ROPA) + '</div>';
+  }
+
+  /** Cambia la cara de una Chispa que ya está pintada. La dibujada lo hace
+      como en la app, con Mascot.setMood; la foto cambia de imagen y vuelve a
+      ponerse la clase para que el gesto arranque de nuevo. */
+  function ponCara(nodo, cual, clave) {
+    if (!nodo) return;
+    var c = CARAS[clave];
+    if (cual !== 'foto') { w.Mascot.setMood(nodo, c.animo, ROPA); return; }
+    cada(w.Mascot.MOODS, function (m) { nodo.classList.remove('is-' + m); });
+    nodo.querySelector('img').src = rutaFoto(c.foto);
+    void nodo.offsetWidth;
+    nodo.classList.add('is-' + c.animo);
+  }
+
+  /* ------------------------------ los textos ------------------------------
+     Sección 6.3. Los seis títulos son los del guion aprobado y van rotando:
+     de «tú» al acertar, de «nos» al fallar. Las frases de los vecinos son las
+     de la maqueta de juegos. */
+  var TITULOS = {
+    ok: ['¡Esa la sacaste tú!', '¡Ya prendió!', '¡Así se hace!'],
+    ko: ['Va de nuez', 'Nos agarró en curva', 'Casi la sacamos']
+  };
+
+  var ESCENAS = {
+    lupe: {
+      consigna: 'Contesta a Doña Lupe',
+      quien: 'Doña Lupe',
+      dice: 'Ay, corazón, ¿por qué tu pan está más caro que el de la esquina? Convénceme.',
+      opciones: ['Es de masa madre y dura 3 días.', 'Ni modo, así está el precio.', 'Se lo dejo más barato.'],
+      buena: 0, mala: 2, avance: 34
+    },
+    beto: {
+      consigna: '¿Cuánto gana Beto por concha?',
+      quien: 'Beto',
+      dice: '¿Qué crees? Cada concha me cuesta $6 y la vendo en $10. Antes ni lo apuntaba.',
+      opciones: ['$4', '$10', '$16'],
+      buena: 0, mala: 2, avance: 46
+    },
+    mau: {
+      consigna: 'Contesta a Mau',
+      quien: 'Mau',
+      dice: 'q onda, info? cuanto el pastel de chocolate',
+      opciones: ['¿Para cuántas personas y para cuándo lo ocupas?', '$350', 'Precio por inbox'],
+      buena: 0, mala: 1, avance: 58
+    }
+  };
+
+  /* Cada momento: en qué ejercicio pasa, qué dice el pie y qué caras pone
+     cada Chispa, en orden. La segunda cara entra a los 700 ms, que es lo que
+     dura el gesto de tristeza (css/components.css:573). */
+  var MOMENTOS = {
+    acierto: {
+      escena: 'lupe', ok: true, vidas: 5,
+      texto: 'No bajaste el precio: explicaste por qué vale.',
+      cita: '¿Dura tres días? Ándale pues, así sí. Apúntame seis.',
+      caras: { dibujo: ['celebra'], foto: ['celebra'] },
+      aviso: 'Acertaste. El pie se pone verde, Chispa celebra y te habla de «tú». Abajo, la frase de Doña Lupe.'
+    },
+    fallo: {
+      escena: 'lupe', ok: false, vidas: 4,
+      texto: 'Era «Es de masa madre y dura 3 días». Nos faltó decir qué lo hace distinto.',
+      cita: '¡Ay, no! Con eso no abro el monedero.',
+      caras: { dibujo: ['triste', 'explica'], foto: ['triste', 'explica'] },
+      aviso: 'Fallaste. El pie se pone rojo. Chispa se pone triste menos de un segundo y enseguida explica. Habla de «nos» y no regaña.'
+    },
+    fallo2: {
+      escena: 'beto', ok: false, vidas: 3,
+      texto: 'Eran $4. Nos faltó restar lo que le cuesta hacerla: $10 − $6.',
+      cita: 'No pasa nada: yo quemé doscientas conchas mi primer año.',
+      caras: { dibujo: ['explica'], foto: ['explica'] },
+      aviso: 'Segundo fallo seguido. Chispa ya no se pone triste otra vez: entra directo explicando, para que la tristeza no se acumule.'
+    },
+    cobrar: {
+      escena: 'beto', ok: true, vidas: 5,
+      texto: '$10 − $6 = $4. Ese es su margen: lo que le queda por pieza.',
+      cita: '¡De rechupete! Cuatro por concha: eso sí lo apunto.',
+      caras: { dibujo: ['dinero'], foto: ['dinero'] },
+      aviso: 'Sacaste cuánto queda. Sale la cara de dinero, que solo aparece cuando lo que lograste fue cobrar, cerrar una venta o sacar cuánto te queda.'
+    },
+    giro: {
+      escena: 'mau', ok: false, vidas: 4,
+      texto: 'Nos dejó en visto. Antes del precio va la pregunta: para cuántos y para cuándo.',
+      cita: 'mmm deja lo pienso y ahorita te aviso 👀',
+      caras: { dibujo: ['triste', 'explica'], foto: ['sorpresa', 'explica'] },
+      aviso: 'Un giro: Mau se esfuma. Con la dibujada lo cuenta Mau y Chispa reacciona como en cualquier fallo. Con la 3D sale su foto de sorpresa y enseguida explica.'
+    }
+  };
+  var ORDEN = ['acierto', 'fallo', 'fallo2', 'cobrar', 'giro'];
+
+  /* ------------------------------ el pie ------------------------------
+     El de hoy (lesson.js:195-202), con Chispa donde hay un emoji y la frase
+     del vecino debajo del texto. «vivo» decide si el botón grande se puede
+     tocar (en los teléfonos) o es solo un dibujo (en los momentos quietos). */
+  function pieHTML(m, cual, clave, titulo, vivo) {
+    var escena = ESCENAS[m.escena];
+    var rotulo = m.ok ? 'Continuar' : 'Entendido';
+    var color = m.ok ? 'btn--green' : 'btn--red';
+    var boton = vivo
+      ? '<button class="btn btn--block btn--lg ' + color + '" type="button" data-sigue><span>' + rotulo + '</span></button>'
+      : '<span class="btn btn--block btn--lg ' + color + ' pie-inerte"><span>' + rotulo + '</span></span>';
+
+    return '' +
+      '<div class="lesson-foot ' + (m.ok ? 'is-ok' : 'is-ko') + '">' +
+        '<div class="lesson-foot__msg">' +
+          chispaHTML(cual, clave, 'sm') +
+          '<div class="grow pie-texto">' +
+            '<div class="lesson-foot__t">' + esc(titulo) + '</div>' +
+            '<div class="lesson-foot__p">' + esc(m.texto) + '</div>' +
+            /* .sin-iconos: lo que dice un vecino conserva sus emojis tal cual. */
+            '<div class="pie-vecino sin-iconos">' +
+              '<span class="pie-vecino__cita">«' + esc(m.cita) + '»</span> ' +
+              '<span class="pie-vecino__quien">— ' + esc(escena.quien) + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<span class="speak-btn speak-btn--sm pie-inerte" aria-hidden="true"><span class="speak-btn__ico">🔊</span></span>' +
+        '</div>' +
+        (m.ok ? '' :
+          '<div class="lesson-foot__mas" aria-hidden="true">' +
+            '<span class="btn btn--ghost btn--sm pie-inerte"><span>Ver la idea</span></span>' +
+            '<span class="btn btn--ghost btn--sm pie-inerte"><span>Explicar mi error</span></span>' +
+          '</div>') +
+        '<div class="row">' + boton + '</div>' +
+      '</div>';
+  }
+
+  /* ------------------------- el cuerpo del ejercicio -------------------------
+     Un ejercicio de opciones ya contestado, con las piezas de hoy (.opt). No
+     se puede jugar: lo que se viene a mirar es el pie. */
+  function cuerpoHTML(m) {
+    var e = ESCENAS[m.escena];
+    var letras = 'ABC';
+    var lista = '';
+    cada(e.opciones, function (texto, i) {
+      var clase = 'opt is-locked', marca = '';
+      if (i === e.buena) { clase += ' is-correct'; marca = '✓'; }
+      else if (!m.ok && i === e.mala) { clase += ' is-wrong'; marca = '✕'; }
+      else clase += ' is-dim';
+      lista += '<div class="' + clase + '">' +
+        '<span class="opt__key">' + letras.charAt(i) + '</span>' +
+        '<span class="opt__body">' + esc(texto) + '</span>' +
+        '<span class="opt__mark">' + marca + '</span></div>';
+    });
+    return '' +
+      '<div class="col">' +
+        '<div class="q-title">' + esc(e.consigna) + '</div>' +
+        '<div class="pie-dice sin-iconos">' +
+          '<div class="pie-dice__quien">' + esc(e.quien) + '</div>' +
+          '<div class="pie-dice__que">«' + esc(e.dice) + '»</div>' +
+        '</div>' +
+        '<div class="col" style="gap:10px">' + lista + '</div>' +
+      '</div>';
+  }
+
+  function telefonoHTML() {
+    return '' +
+      '<div class="lesson-top" aria-hidden="true">' +
+        '<span class="icon-btn icon-btn--plain pie-inerte">' +
+          '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>' +
+        '</span>' +
+        '<div class="pbar"><div class="pbar__fill" data-avance></div></div>' +
+        '<div class="stat stat--heart"><span class="stat__icon">❤️</span><span class="stat__n" data-vidas>5</span></div>' +
+      '</div>' +
+      '<div class="lab-tel__scroll"><div class="lesson-body" data-cuerpo></div></div>' +
+      '<div class="lab-tel__pie" data-pie></div>';
+  }
+
+  /* ------------------------------ los teléfonos ------------------------------ */
+
+  var telefonos = d.querySelectorAll('[data-tel]');
+  var mandos = d.getElementById('mandos');
+  var estado = d.getElementById('estado');
+  var actual = '';
+  var vueltas = { ok: 0, ko: 0 };
+  var esperas = [];
+
+  cada(telefonos, function (tel) {
+    tel.innerHTML = telefonoHTML();
+    iconos(tel);
+  });
+
+  function muestra(id) {
+    var m = MOMENTOS[id];
+    if (!m) return;
+    cada(esperas, function (t) { w.clearTimeout(t); });
+    esperas = [];
+    actual = id;
+
+    var lista = m.ok ? TITULOS.ok : TITULOS.ko;
+    var titulo = lista[(m.ok ? vueltas.ok++ : vueltas.ko++) % lista.length];
+
+    cada(telefonos, function (tel) {
+      var cual = tel.getAttribute('data-tel');
+      var pasos = m.caras[cual];
+      var pie = tel.querySelector('[data-pie]');
+
+      tel.querySelector('[data-cuerpo]').innerHTML = cuerpoHTML(m);
+      tel.querySelector('[data-avance]').style.width = ESCENAS[m.escena].avance + '%';
+      tel.querySelector('[data-vidas]').textContent = String(m.vidas);
+      pie.innerHTML = pieHTML(m, cual, pasos[0], titulo, true);
+      iconos(pie);
+      tel.querySelector('.lab-tel__scroll').scrollTop = 0;
+      pie.scrollTop = 0;
+
+      /* Triste lo que dura su gesto, y enseguida la cara de explicar. */
+      if (pasos[1]) {
+        esperas.push(w.setTimeout(function () {
+          ponCara(pie.querySelector('[data-chispa]'), cual, pasos[1]);
+        }, 700));
+      }
+    });
+
+    cada(mandos.querySelectorAll('[data-momento]'), function (b) {
+      var activo = b.getAttribute('data-momento') === id;
+      b.classList.toggle('is-activo', activo);
+      b.setAttribute('aria-pressed', activo ? 'true' : 'false');
+    });
+    estado.textContent = m.aviso;
+  }
+
+  mandos.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('[data-momento]') : null;
+    if (b) muestra(b.getAttribute('data-momento'));
+  });
+
+  /* El botón grande de cualquiera de los dos teléfonos pasa al momento que
+     sigue: con los teléfonos apilados, es lo que queda a mano. */
+  d.addEventListener('click', function (ev) {
+    var b = ev.target.closest ? ev.target.closest('[data-sigue]') : null;
+    if (!b) return;
+    muestra(ORDEN[(ORDEN.indexOf(actual) + 1) % ORDEN.length]);
+  });
+
+  /* --------------------------- los momentos, quietos --------------------------- */
+
+  var QUIETOS = [
+    { t: 'Aciertas', p: 'Pie verde. Chispa celebra y el título te habla de «tú».',
+      momento: 'acierto', cara: 'celebra', titulo: TITULOS.ok[0] },
+    { t: 'Acabas de fallar', p: 'Pie rojo. Chispa se pone triste menos de un segundo. El título ya habla de «nos».',
+      momento: 'fallo', cara: 'triste', titulo: TITULOS.ko[0] },
+    { t: 'Y enseguida te explica', p: 'El mismo pie, un instante después: solo cambió la cara. Si fallas dos veces seguidas, la segunda empieza aquí.',
+      momento: 'fallo', cara: 'explica', titulo: TITULOS.ko[0] },
+    { t: 'Cobraste', p: 'Solo cuando lo que lograste fue cobrar, cerrar una venta o sacar cuánto te queda.',
+      momento: 'cobrar', cara: 'dinero', titulo: TITULOS.ok[1] }
+  ];
+
+  function quietoHTML(q) {
+    var m = MOMENTOS[q.momento];
+    function lado(cual, nombre) {
+      return '<div><div class="lab-quieto__cual">' + nombre + '</div>' +
+        '<div class="lab-quieto__marco">' + pieHTML(m, cual, q.cara, q.titulo, false) + '</div></div>';
+    }
+    return '<div class="lab-quieto">' +
+      '<div class="lab-quieto__t">' + esc(q.t) + '</div>' +
+      '<div class="lab-quieto__p">' + esc(q.p) + '</div>' +
+      '<div class="lab-quieto__par">' + lado('dibujo', 'A · La dibujada') + lado('foto', 'B · La 3D') + '</div>' +
+    '</div>';
+  }
+
+  var quietos = d.getElementById('quietos');
+  var htmlQuietos = '';
+  cada(QUIETOS, function (q) { htmlQuietos += quietoHTML(q); });
+  quietos.innerHTML = htmlQuietos;
+  iconos(quietos);
+
+  /* --------------------------- las cinco caras, en grande --------------------------- */
+
+  function filaCaras(cual, nombre) {
+    var celdas = '';
+    /* Celebrar y sorprenderse van dentro de un mismo marco: son las dos que
+       hay que comparar. */
+    cada(ORDEN_CARAS, function (k, i) {
+      if (i === 0) celdas += '<div class="lab-caras__junta">';
+      celdas += '<div class="lab-cara">' +
+        chispaHTML(cual, k, '') +
+        '<div class="lab-cara__n">' + CARAS[k].nombre + '</div></div>';
+      if (i === 1) celdas += '</div>';
+    });
+    return '<div class="lab-caras"><div class="lab-quieto__cual">' + nombre + '</div>' +
+      '<div class="lab-caras__fila">' + celdas + '</div></div>';
+  }
+  d.getElementById('caras').innerHTML = filaCaras('dibujo', 'A · La dibujada') + filaCaras('foto', 'B · La 3D');
+
+  /* ------------------------------ claro y oscuro ------------------------------ */
+
+  var botonTema = d.getElementById('tema');
+  function ponTema(oscuro) {
+    d.documentElement.setAttribute('data-theme', oscuro ? 'dark' : 'light');
+    botonTema.textContent = oscuro ? '☀️ Ver en claro' : '🌙 Ver en oscuro';
+    iconos(botonTema);
+  }
+  botonTema.onclick = function () {
+    ponTema(d.documentElement.getAttribute('data-theme') !== 'dark');
+  };
+
+  /* ------------------------------ arranque ------------------------------ */
+
+  ponTema(parametro('tema') === 'oscuro');
+  muestra(MOMENTOS[parametro('momento')] ? parametro('momento') : 'acierto');
+})(window, document);
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+/* ==========================================================================
+   EL ELENCO — lo que comparten los cinco vecinos
+
+   Respirar, parpadear, brincar y negar, y la escena que los rodea: el marco
+   del dibujo, el globo y el avatar. Las manías de cada quien van en su
+   propia hoja (lupe.css, beto.css…), que se carga después de esta.
+
+   Dos reglas para que esta hoja pueda vivir junto a las de la app, y las dos
+   las vigila tools/check-elenco.js:
+     · todo selector empieza por .pj
+     · toda animación se llama pj-algo
+   No son manía: `respira` ya existe en css/iconos.css (es el fuego de la
+   racha), y la que cargara después deformaba a la otra.
+   ========================================================================== */
+
+.pj { display: block; }
+.pj .cuerpo { transform-origin: 60px 140px; animation: pj-respira 3.2s var(--ease-in-out) infinite; }
+@keyframes pj-respira { 50% { transform: scaleY(1.025) translateY(-1px); } }
+
+/* Los dos gestos con los que reaccionan. Son clases de estado que
+   escena.js le pone al dibujo; fuera de .pj no significan nada. */
+.pj.brinca .cuerpo { animation: pj-brinca .5s var(--spring); }
+@keyframes pj-brinca { 40% { transform: translateY(-12px) scaleY(1.04); } }
+.pj.niega .cuerpo { animation: pj-niega .45s; }
+@keyframes pj-niega { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+
+/* todos parpadean y mueven la cabeza desde el cuello */
+.pj .cabeza { transform-box: view-box; transform-origin: 60px 84px; }
+.pj .parpadea { transform-box: view-box; transform-origin: 60px 54px; animation: pj-parpadeo 4.6s infinite; }
+@keyframes pj-parpadeo { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.08); } }
+
+/* Con «reducir movimiento» nadie se mueve: el gesto no se ve y basta el
+   cambio de pose, que está dibujado para entenderse quieto. */
+@media (prefers-reduced-motion: reduce) { .pj, .pj * { animation: none !important; } }
+
+/* ------------------------- la escena -------------------------
+   El vecino con su globo, como lo arma Elenco.escena(). El globo no es el
+   .speech de la app a propósito: `.mascot + .speech` le pondría el margen
+   pensado para Chispa. */
+
+.pj-escena { display: flex; align-items: flex-end; gap: 6px; }
+.pj-escena--solo { justify-content: center; }
+
+/* el marco es la caja del dibujo: el ancho se lo da quien lo pide */
+.pj-marco { flex: none; }
+.pj-marco[hidden], .pj-globo[hidden], .pj-avatar[hidden] { display: none; }
+
+/* El globo queda a la altura de la cabeza: por eso flota 44 px sobre el piso,
+   con la cola abajo, apuntando a quien habla. */
+.pj-globo {
+  position: relative; min-width: 0; margin-bottom: 44px; padding: 12px 14px;
+  border: 2px solid var(--line); border-radius: 18px; background: var(--card); color: var(--ink);
+  font-weight: 800; font-size: var(--fs-md); line-height: 1.4;
+}
+.pj-globo::before {
+  content: ''; position: absolute; left: -11px; bottom: 16px; width: 18px; height: 18px;
+  background: var(--card); border-left: 2px solid var(--line); border-bottom: 2px solid var(--line);
+  transform: rotate(45deg);
+}
+
+/* El avatar: la cara en un círculo de 40 px, para la cabecera de un chat.
+   El dibujo va más grande que el círculo y corrido, para que se vea la cara
+   y no el torso. `max-width: none` porque la app limita todo svg al ancho
+   de su caja (css/base.css) y aquí tiene que salirse. */
+.pj-avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: var(--blue-soft); }
+.pj-avatar .pj { width: 52px; max-width: none; margin: -8px 0 0 -6px; }

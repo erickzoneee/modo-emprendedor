@@ -1,8 +1,20 @@
+/* ==========================================================================
+   EL ELENCO — el dibujo
+
+   Cómo se pinta una persona: SVG plano armado con cadenas, sin ids ni
+   degradados, para que el mismo vecino quepa muchas veces en una pantalla.
+   Va después de datos.js y antes de los archivos de personaje, que usan las
+   funciones que aquí se cuelgan de `Elenco`.
+   ========================================================================== */
+(function (w) {
+  'use strict';
+  var E = w.Elenco, ELENCO = E.ELENCO;
+
   /* =================================================================
      CÓMO SE DIBUJA UNA PERSONA
      Todos comparten cabeza, torso y brazos. Lo que cambia es la cara
      (ojos + cejas + boca) y los detalles de cada quien (DETALLES).
-     El contrato completo está en lab/_taller/LEEME.md.
+     El contrato completo está en js/elenco/LEEME.md.
      ================================================================= */
   var OSCURO = '#1D1D2B', BOCA = '#6B2A2A', LINEA = 'rgba(16,32,58,.16)';
 
@@ -25,7 +37,8 @@
     enojada:    ['enojados', 'enojadas', 'mueca']
   };
 
-  /* Los juegos todavía piden los momentos con sus nombres viejos. */
+  /* La maqueta (lab/juegos.html) todavía pide un momento con su nombre viejo.
+     Se queda solo por ella: los datos de las lecciones no los aceptan. */
   var MOMENTO_VIEJO = { normal: 'reposo', feliz: 'acierto', enojada: 'fallo' };
 
   /** Aclara (f > 0) u oscurece (f < 0) un color #RRGGBB. */
@@ -170,6 +183,12 @@
        brazos  delante de todo, con lo que traen en las manos
        encima  flota sobre el personaje y está quieto (globitos, palomitas)   */
   function persona(id, momento) {
+    /* Un id que no existe —o un vecino al que no le llegó su archivo de
+       dibujo— no revienta la pantalla que lo pidió: no pinta nada y avisa. */
+    if (!E.existe(id) || typeof DETALLES[id] !== 'function') {
+      if (typeof console !== 'undefined' && console.warn) console.warn('Elenco: no hay a quién dibujar con el id «' + id + '».');
+      return '';
+    }
     var p = ELENCO[id];
     momento = MOMENTO_VIEJO[momento] || momento || 'reposo';
     /* un momento que el personaje no conoce se pinta como reposo, con su cara y su tic */
@@ -213,3 +232,23 @@
     '</svg>';
   }
 
+  /* ---- lo que se cuelga de Elenco ---- */
+
+  /** Viste a un personaje: copia sobre sus datos lo que se ve (colores,
+      complexión, caras, momentos propios). Existe para que ningún archivo de
+      personaje necesite Object.assign, que no es ES5. */
+  E.viste = function (id, datos) {
+    if (!E.existe(id)) {
+      if (typeof console !== 'undefined' && console.warn) console.warn('Elenco: «' + id + '» no está en datos.js; no se le puede vestir.');
+      return;
+    }
+    for (var k in datos) {
+      if (Object.prototype.hasOwnProperty.call(datos, k)) ELENCO[id][k] = datos[k];
+    }
+  };
+
+  E.persona = persona; E.DETALLES = DETALLES; E.ANIMOS = ANIMOS;
+  E.tono = tono; E.brazo = brazo; E.mano = mano; E.palma = palma; E.flor = flor;
+  E.palomita = palomita; E.tache = tache; E.corazon = corazon; E.globo = globo;
+  E.OSCURO = OSCURO; E.LINEA = LINEA;
+})(window);

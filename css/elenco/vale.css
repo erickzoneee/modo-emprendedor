@@ -46,7 +46,7 @@
 }
 
 /* las pestañas parpadean con el ojo (el mismo parpadeo de base.css) */
-.pj--vale .vale-pestanas { transform-box: view-box; transform-origin: 60px 54px; animation: parpadeo 4.6s infinite; }
+.pj--vale .vale-pestanas { transform-box: view-box; transform-origin: 60px 54px; animation: pj-parpadeo 4.6s infinite; }
 
 /* sigue al corazón con la mirada y luego baja a la pantalla */
 .pj--vale.momento--reposo .pupilas { animation: vale-mirada 6s var(--ease-in-out) infinite; }

@@ -1,18 +1,54 @@
 # El elenco — reglas de dibujo
 
-Los personajes de Emprendo son SVG plano generado con JavaScript. Cada uno tiene **dos archivos propios** en esta carpeta: `<id>.js` (cómo se ve) y `<id>.css` (cómo se mueve mientras espera). Todo lo demás es compartido.
+Los personajes de Emprendo son SVG plano generado con JavaScript. Cada uno tiene **dos archivos propios**: `js/elenco/<id>.js` (cómo se ve) y `css/elenco/<id>.css` (cómo se mueve mientras espera). Todo lo demás es compartido.
+
+El elenco es un módulo de la app. Deja **un solo nombre global, `window.Elenco`**, y sus hojas no tocan nada que no empiece por `.pj`: así puede cargarse junto a todo lo demás sin pisar a nadie. Nació en el laboratorio (`lab/elenco/`), y de ahí solo quedan la biblia y la hoja de personajes, que leen estos mismos archivos.
 
 | Archivo | Qué es |
 |---|---|
-| `biblia.json` | Lo que decidió el panel de diseño. Cada personaje está en `final.personajes`; las líneas de los juegos, en `final.guion` |
-| `datos.js` | Textos del elenco (edad, lema, muletillas, frases). Define `ELENCO` y `CHISPA` |
-| `dibujo.js` | La cabeza, el torso, las caras y las piezas sueltas. Define `persona()` y `DETALLES` |
-| `base.css` | Lo que hacen todos: respirar, parpadear, brincar, negar |
-| `<id>.js`, `<id>.css` | Un personaje: `lupe`, `beto`, `vale`, `mau`, `ramiro` |
-| `index.html` | La hoja de personajes: pinta a cada quien en todos sus momentos |
-| `revisa.js` | Revisión sin navegador |
+| `js/elenco/datos.js` | Textos del elenco (edad, lema, muletillas, frases), cómo reacciona cada quien (`GESTOS`) y los datos de Chispa. Publica `window.Elenco` |
+| `js/elenco/dibujo.js` | La cabeza, el torso, las caras y las piezas sueltas. Cuelga de `Elenco` a `persona()`, `DETALLES` y las funciones de dibujo |
+| `js/elenco/<id>.js` | Un personaje: `lupe`, `beto`, `vale`, `mau`, `ramiro` |
+| `js/elenco/escena.js` | El vecino ya como nodo, con su globo, y cómo reacciona: `Elenco.nodo()` y `Elenco.escena()`. Es el único que toca el DOM |
+| `css/elenco/base.css` | Lo que hacen todos: respirar, parpadear, brincar, negar. Y la escena: el marco, el globo y el avatar |
+| `css/elenco/<id>.css` | Las manías de un personaje |
+| `tools/check-elenco.js` | Revisión sin navegador |
+| `lab/elenco/biblia.json` | Lo que decidió el panel de diseño. Cada personaje está en `final.personajes`; las líneas de los juegos, en `final.guion`. No es código de la app |
+| `lab/elenco/index.html` | La hoja de personajes: pinta a cada quien en todos sus momentos |
 
-`lab/juegos.html` usa estos mismos archivos. Chispa no está aquí: es una foto 3D por pose.
+**El orden de carga importa**: `datos.js`, `dibujo.js`, los cinco personajes y, al final, `escena.js`. Las hojas: `base.css` antes que las de personaje. `lab/juegos.html` usa estos mismos archivos. Chispa no está aquí: dentro de la lección es la dibujada (`js/core/mascot.js`), y en la maqueta, una foto 3D por pose.
+
+## Lo que ofrece `Elenco`
+
+| | |
+|---|---|
+| `Elenco.ids()` | `['lupe', 'beto', 'vale', 'mau', 'ramiro']` |
+| `Elenco.existe(id)`, `Elenco.nombre(id)` | Si ese id es un vecino, y cómo se llama («Doña Lupe»; cadena vacía si no existe) |
+| `Elenco.momentos(id)` | `['reposo', 'acierto', 'fallo', 'sorpresa']` más los suyos (`pilon`, `seva`) |
+| `Elenco.persona(id, momento)` | La cadena SVG. Con un id que no existe devuelve una cadena vacía y avisa en la consola; un momento que el personaje no conoce se pinta como `reposo` |
+| `Elenco.reaccion(id, acerto)` | `{ momento, gesto }`: cómo reacciona ese vecino **por defecto** al acertar o al fallar |
+| `Elenco.gesto(id, momento)` | El gesto que acompaña a un momento: `'brinca'`, `'niega'` o `''` (ninguno) |
+| `Elenco.nodo(id, momento, ancho)` | El dibujo, ya como nodo. `ancho` en px, o `'avatar'` para el círculo de 40 px |
+| `Elenco.escena({ quien, dice, forma, momento })` | `{ node, quien, momento(m, gesto), di(texto), leer() }`. `forma`: `'globo'` (con su globo; la de siempre), `'solo'` (grande, sin globo) o `'avatar'` (un círculo de 40 px). `momento()` repinta al vecino y le pone su gesto —el suyo para ese momento si no se dice otro; con `''`, ninguno—; `di()` cambia lo que dice; `leer()` devuelve «Doña Lupe dice: …» para la lectura en voz alta |
+| `Elenco.CHISPA` | Sus datos. `hoja.acierto` y `hoja.fallo` son los títulos del pie de la lección; `caras` dice qué cara de la Chispa dibujada le toca en cada momento; `fotos`, qué foto 3D usa la maqueta |
+
+Las seis primeras filas viven en `datos.js` y `dibujo.js` y no necesitan navegador: son las que usan los verificadores. `nodo` y `escena` viven en `escena.js`.
+
+Quien use el elenco pregunta por `window.Elenco` **al pintar, nunca al cargarse**: si no está, la pantalla sale sin vecino y sigue.
+
+### Cómo reacciona cada quien, por defecto
+
+Sale de `GESTOS`, en `datos.js`:
+
+| | Al acertar | Al fallar |
+|---|---|---|
+| Doña Lupe | `acierto`, brinca | `fallo`, niega |
+| Beto, Vale, Mau | `acierto`, brinca | `fallo`, sin gesto |
+| **Don Ramiro** | `acierto`, brinca | **`seva`, sin gesto** |
+
+Don Ramiro es la excepción a propósito. Su `fallo` es una risa («Je, je… hasta me dio pena»), pensada para el regateo en el que le regalaste el precio; en cualquier otro ejercicio se leería como burla, que es lo que prohíbe la regla 8. Fuera del regateo, un fallo con él se ve como «no me convence»: pone la calculadora boca abajo y se hace a un lado (`seva`). Su `fallo` queda para los regateos que lo pidan, y ahí sí brinca: es la risa.
+
+Con «reducir movimiento» el gesto no se ve y basta el cambio de pose: el objeto de cada vecino está dibujado para leerse quieto (regla 5).
 
 ## El lienzo
 
@@ -31,18 +67,26 @@ Los personajes de Emprendo son SVG plano generado con JavaScript. Cada uno tiene
 ## El archivo `<id>.js`
 
 ```js
-Object.assign(ELENCO.lupe, {
-  piel: '#C98A5E', pelo: '#C3C7D0', cejas: '#8E929C', ropa: '#C8433A',
-  cuerpo: 'normal',                 // normal | ancho | flaco
-  caras: { reposo: 'sospecha', acierto: 'feliz', fallo: 'aburrido', sorpresa: 'sorpresa' },
-  extras: ['pilon']                 // momentos propios además de los cuatro
-  // opcionales: rubor (0–1, o false), orejas: false, grosorCeja, bocaY, ojosY, sinBoca: true
-});
+(function (E) { 'use strict';
+  var ELENCO = E.ELENCO, DETALLES = E.DETALLES, tono = E.tono, brazo = E.brazo, mano = E.mano,
+      palma = E.palma, flor = E.flor, palomita = E.palomita, tache = E.tache, corazon = E.corazon,
+      globo = E.globo, OSCURO = E.OSCURO, LINEA = E.LINEA;
 
-DETALLES.lupe = function (p, momento) {
-  return { atras: '…', cuerpo: '…', cara: '…', pelo: '…', frente: '…', brazos: '…' };
-};
+  E.viste('lupe', {
+    piel: '#C98A5E', pelo: '#C3C7D0', cejas: '#8E929C', ropa: '#C8433A',
+    cuerpo: 'normal',                 // normal | ancho | flaco
+    caras: { reposo: 'sospecha', acierto: 'feliz', fallo: 'aburrido', sorpresa: 'sorpresa' },
+    extras: ['pilon']                 // momentos propios además de los cuatro
+    // opcionales: rubor (0–1, o false), orejas: false, grosorCeja, bocaY, ojosY, sinBoca: true
+  });
+
+  DETALLES.lupe = function (p, momento) {
+    return { atras: '…', cuerpo: '…', cara: '…', pelo: '…', frente: '…', brazos: '…' };
+  };
+})(window.Elenco);
 ```
+
+La cabecera (las cuatro primeras líneas) y el cierre son los mismos para los cinco: no hay que pensar cuál necesita qué. Lo que va en medio no deja nada fuera de su envoltura. Es ES5: `var`, `function`, cadenas sumadas con `+`. Para vestir al personaje se usa `E.viste(id, { … })` y no `Object.assign`; lo vigila el verificador.
 
 `DETALLES.<id>(p, momento)` recibe los datos del personaje y el **momento**, y devuelve trozos de SVG por capa. Momentos: `reposo`, `acierto`, `fallo`, `sorpresa`, más los que se declaren en `extras`. Si llega un momento que el personaje no conoce, `persona()` lo pinta como `reposo`.
 
@@ -86,7 +130,9 @@ Piezas de cara disponibles: ojos `abiertos`, `grandes`, `chicos`, `felices` (arc
 - `flor(x, y, escala)`: la flor que borda Vale (cinco pétalos rosa mexicano, centro amarillo, una hoja).
 - `palomita(x, y, escala, color)`, `tache(x, y, escala, color)`, `corazon(x, y, escala, color)`.
 - `globo(x, y, ancho, alto, color, 'izq' | 'der')`: globito de chat con su pico hacia abajo.
-- Constantes: `OSCURO` (pupilas), `BOCA`, `LINEA` (contorno suave).
+- Constantes: `OSCURO` (pupilas) y `LINEA` (contorno suave).
+
+Todas llegan por la cabecera del archivo; fuera de él se llaman `Elenco.tono`, `Elenco.brazo`…
 
 ## Reglas de dibujo
 
@@ -108,12 +154,18 @@ Piezas de cara disponibles: ojos `abiertos`, `grandes`, `chicos`, `felices` (arc
 - El giro o el traslado fijo de una pieza va en un `<g>` de fuera, y la clase que se anima en un `<g>` de dentro sin atributo `transform`: así el CSS nunca pisa la pose.
 - Un brazo que solo mueve el antebrazo se dibuja en dos tramos: el brazo fijo y un `<g>` con el tramo del codo a la mano, que gira desde el codo. Girar el brazo entero desde el hombro lo deja como un palo.
 - Lo que entra con `opacity: 0` se queda invisible si la animación no corre (movimiento reducido): la pose quieta tiene que entenderse sola.
-- Ya existen y no se redefinen: `.cuerpo` respira, `.cabeza` gira desde el cuello `(60, 84)`, `.parpadea` parpadea (con `@keyframes parpadeo`, de 4.6 s), `.pupilas` agrupa las pupilas, `.boca` y `.cejas` agrupan lo suyo, `.pose` es el cuerpo entero y `.sombra` la sombra del piso.
+- Ya existen y no se redefinen: `.cuerpo` respira, `.cabeza` gira desde el cuello `(60, 84)`, `.parpadea` parpadea (con `@keyframes pj-parpadeo`, de 4.6 s), `.pupilas` agrupa las pupilas, `.boca` y `.cejas` agrupan lo suyo, `.pose` es el cuerpo entero y `.sombra` la sombra del piso.
 - Las reacciones `brinca` y `niega` se aplican a `.cuerpo` cuando el jugador contesta: suben 12 unidades o se mueven 5 a cada lado. Si se anima `.cuerpo` en reposo no pasa nada: la reacción manda.
 - El tic de espera es para `reposo`. En `acierto` y `fallo` basta con una entrada corta, o ninguna.
+- Las animaciones comunes se llaman `pj-respira`, `pj-brinca`, `pj-niega` y `pj-parpadeo`. Si una pieza tuya tiene que parpadear con el ojo (las pestañas de Vale), usa `pj-parpadeo` con ese nombre.
+- En `base.css` todo selector empieza por `.pj` y toda animación por `pj-`. No es manía: `respira` ya existe en `css/iconos.css`, y la hoja que cargara después deformaba a la otra.
 
 ## Cómo probar
 
-1. Sin navegador (obligatorio): `node lab/elenco/revisa.js <id>` tiene que decir «Todo en orden».
-2. En el navegador: `http://localhost:4321/lab/elenco/index.html?id=<id>` pinta al personaje en todos sus momentos: grande en oscuro y en claro, a 110 px y 60 px, y en silueta. Con `&quieto=1` se detienen las animaciones. La página vuelve a leer los archivos cada vez que se recarga, y si algo falla sale un recuadro rojo con el error.
+1. Sin navegador (obligatorio): `node tools/check-elenco.js <id>` tiene que decir «Todo en orden». Sin id revisa a los cinco. Además del dibujo y de la hoja de cada quien, comprueba que el módulo entero cargue dejando un solo nombre en `window`, que `base.css` no se salga de `.pj` y que nadie use `Object.assign`.
+2. En el navegador: `http://localhost:4321/lab/elenco/index.html?id=<id>` pinta al personaje en todos sus momentos: grande en oscuro y en claro, a 110 px y 60 px, y en silueta. Con `&quieto=1` se detienen las animaciones. En `localhost` la página vuelve a leer los archivos cada vez que se recarga, y si algo falla sale un recuadro rojo con el error.
 3. Si el panel del navegador de la app no está a la vista, sus capturas fallan. Sirve igual Edge sin ventana sobre la misma dirección (`msedge --headless --screenshot=…`), guardando las imágenes fuera del proyecto.
+
+## Si entra un vecino nuevo
+
+Además de sus dos archivos: sus textos en `ELENCO` y su fila en `GESTOS` (`datos.js`), su id en la lista de `tools/check-elenco.js`, en la de `lab/elenco/index.html` y en las etiquetas de `lab/juegos.html`, y sus dos archivos dados de alta en `index.html` y en el `PRECACHE` de `sw.js` (lo comprueba `node tools/check-precache.js`). `tools/check-lecciones.js` lleva su propia tabla de vecinos y momentos, escrita a mano: también hay que añadirlo ahí.

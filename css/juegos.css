@@ -1,0 +1,276 @@
+/* ==========================================================================
+   LECCIONES-JUEGO — lo común
+
+   Lo que la lección añade cuando se vuelve juego: la presentación, la
+   cabecera de un ejercicio con sus avisos, el pie con Chispa, la hoja «La
+   idea completa» y la tarjeta de «no cargó». Lo de cada juego llega detrás,
+   bajo su rótulo y con el prefijo `jg-`.
+
+   Cuatro reglas de esta hoja:
+
+     · Todo cuelga de `lesson-` (lo que pone el motor) o de `jg-` (lo de un
+       juego). No se redefine ni una clase de components.css ni de
+       screens.css: el botón, la ficha y la tarjeta son los de toda la app.
+
+     · Lo que solo cambia en una lección convertida cuelga de `.lesson-conv`,
+       la clase que el motor le pone a la raíz cuando la lección trae
+       `intro`. Una lección sin convertir no se mueve ni un píxel.
+
+     · Sobre fondo suave se escribe, en tema claro, con --green-dark y
+       --red-dark: con --green y --red no se lee. En tema oscuro es al revés
+       —el fondo suave es casi negro— y se escribe con el color vivo. Donde
+       el texto es chico, ni así alcanza: el pie mezcla el color con la tinta
+       (abajo, «El pie de una convertida»).
+
+     · Lo que arregla una pieza de siempre —el hueco de «ordenar», el de
+       «completar», el deslizador— cuelga de #phone[data-screen="lesson"]:
+       vale para las 50 lecciones y no cambia ni un píxel fuera de la lección.
+
+   Aquí no se anima nada: Chispa y los vecinos traen su movimiento de sus
+   propias hojas, y esas ya respetan «reducir movimiento».
+   ========================================================================== */
+
+
+/* ------------------------- La barra de arriba -------------------------
+   El libro que abre «La idea completa». Es un .icon-btn de 44 px; aquí solo
+   se le quita aire a los lados, para que la barra de progreso no se quede
+   sin sitio entre cuatro cosas. */
+
+.lesson-idea-btn { margin: 0 -4px; color: var(--ink-2); }
+
+
+/* ------------------------- La presentación -------------------------
+   Una pantalla y una frase: Chispa dice de qué va, se asoma quien acompaña
+   y se empieza. */
+
+.lesson-intro { gap: var(--s5); padding-top: var(--s2); }
+.lesson-intro__leccion { color: var(--ink-3); }
+
+.lesson-intro__frase {
+  font-size: var(--fs-xl); font-weight: 900; line-height: 1.3;
+  letter-spacing: -.2px; color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.lesson-intro__con {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.lesson-intro__hoy {
+  font-size: var(--fs-md); font-weight: 800; line-height: 1.4;
+  color: var(--ink-2); text-align: center;
+}
+.lesson-intro__hoy b { color: var(--ink); font-weight: 900; }
+
+.lesson-intro__mas {
+  display: flex; align-items: center; justify-content: center;
+  flex-wrap: wrap; gap: 10px;
+}
+.lesson-intro__mas .btn,
+.lesson-intro__mas .speak-btn { min-height: 44px; }
+
+
+/* ------------------------- La cabecera de un ejercicio -------------------------
+   Los avisos, la consigna y el vecino con su globo. Sin avisos ni vecino la
+   cabecera es la de siempre y nada de esto se pinta. */
+
+.lesson-cab { display: flex; flex-direction: column; gap: var(--s3); }
+
+.lesson-avisos { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* El texto va en tinta, no en el color del aviso: en una píldora tan chica
+   el rojo sobre rosa y el naranja sobre crema se quedan cortos de contraste.
+   El color lo lleva el punto. */
+.lesson-aviso {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--r-full);
+  font-size: var(--fs-xs); font-weight: 900; line-height: 1.2;
+  letter-spacing: .6px; text-transform: uppercase;
+  color: var(--ink);
+  background: var(--line-2);
+}
+.lesson-aviso::before {
+  content: ''; flex: none;
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--ink-3);
+}
+.lesson-aviso--nuez { background: var(--brand-soft); }
+.lesson-aviso--nuez::before { background: var(--brand); }
+.lesson-aviso--dificil { background: var(--red-soft); }
+.lesson-aviso--dificil::before { background: var(--red); }
+
+
+/* ------------------------- El pie de una convertida -------------------------
+   Chispa donde iba un emoji, y debajo de la explicación lo que dice el
+   vecino. Sigue siendo el pie de siempre: reserva su hueco, se desplaza por
+   dentro y lleva su altavoz. */
+
+.lesson-foot__chispa {
+  --m-size: 56px;
+  margin: -4px -2px 0 -4px;
+}
+
+/* Un dato del juego, delante de la explicación: «5 de 6», el orden correcto. */
+.lesson-foot__nota { font-weight: 900; }
+
+/* Una frase más, detrás de la explicación: lo que Chispa añade cuando sobra
+   tiempo. */
+.lesson-foot__remate { font-weight: 900; }
+
+/* La frase del vecino, con su nombre. */
+.lesson-foot__cita {
+  margin-top: 6px;
+  font-style: italic; font-weight: 800;
+}
+
+.lesson-foot__guardado { margin-top: 6px; font-weight: 900; }
+
+/* «Ver la idea» y «Explicar mi error» pueden salir juntos, y los dos se
+   tocan con el dedo. */
+.lesson-conv .lesson-foot__mas { flex-wrap: wrap; gap: 8px; }
+.lesson-conv .lesson-foot__mas .btn { min-height: 44px; }
+
+/* El desglose «por qué esa es la correcta» nace plegado en una convertida:
+   su rótulo pasa de ser un título a ser lo que se toca para abrirlo. */
+.lesson-conv .why__sum { min-height: 44px; }
+
+/* Que se lea. El pie de siempre escribe con --green-dark sobre --green-soft
+   y con --red-dark sobre --red-soft: 3.3 a 1 el verde en tema claro y 3.1 a 1
+   el rojo en tema oscuro, y aquí hay más letra chica que antes (la nota, la
+   frase del vecino). Mezclado con la tinta —que es oscura en tema claro y
+   clara en tema oscuro— el mismo color pasa de 4.5 a 1 en los dos temas:
+   5.6 y 7.3 en claro, 6.3 y 5.1 en oscuro. Donde no exista color-mix se
+   queda el color de siempre. */
+.lesson-conv .lesson-foot.is-ok .lesson-foot__t,
+.lesson-conv .lesson-foot.is-ok .lesson-foot__p {
+  color: color-mix(in srgb, var(--green-dark) 65%, var(--ink));
+}
+.lesson-conv .lesson-foot.is-ko .lesson-foot__t,
+.lesson-conv .lesson-foot.is-ko .lesson-foot__p,
+.lesson-conv .lesson-foot.is-ko .lesson-foot__mas .btn {
+  color: color-mix(in srgb, var(--red-dark) 65%, var(--ink));
+}
+
+/* Lo mismo para la opción corregida, que lleva esos dos colores sobre esos
+   dos fondos. Solo dentro de una convertida: las demás no se tocan. */
+.lesson-conv .opt.is-correct { color: color-mix(in srgb, var(--green-dark) 65%, var(--ink)); }
+.lesson-conv .opt.is-wrong   { color: color-mix(in srgb, var(--red-dark) 65%, var(--ink)); }
+
+/* Y para las otras piezas de siempre que escriben en verde sobre verde suave
+   (o en azul sobre azul suave): el par ya unido —que además va atenuado, y
+   en tema oscuro casi no se leía— y la palabra puesta en su hueco. */
+.lesson-conv .match-cell.is-ok,
+.lesson-conv .lesson-hueco.chip--green { color: color-mix(in srgb, var(--green-dark) 65%, var(--ink)); }
+.lesson-conv .lesson-hueco.chip--blue  { color: color-mix(in srgb, var(--blue-dark) 65%, var(--ink)); }
+.lesson-conv .match-cell.is-ok { opacity: .8; }
+
+
+/* ------------------------- «La idea completa» -------------------------
+   El concepto, el caso y «aplicado a tu idea», con las tarjetas de siempre,
+   dentro de una hoja. */
+
+.lesson-idea__cab {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.lesson-idea__t { min-width: 0; }
+
+/* Lo que enseña el ejercicio desde el que se abrió la hoja: una de las tres
+   ideas, o el caso. Un anillo, que se ve igual en claro y en oscuro. */
+.lesson-idea__clave { box-shadow: 0 0 0 3px var(--brand); }
+.key-row.lesson-idea__clave { background: var(--brand-soft); color: var(--ink); }
+
+
+/* ------------------------- El foco en la consigna -------------------------
+   Al pintar cada paso el foco va a su consigna: así el lector de pantalla la
+   dice y quien usa teclado empieza el ejercicio por arriba. Con teclado se
+   ve el anillo de siempre, que se dibuja por fuera… y la consigna es lo
+   primero del cuerpo: la barra de arriba, que se queda pegada y es opaca, le
+   tapaba el borde superior y el anillo parecía roto.
+
+   Aquí va por dentro, con aire a los lados y abajo para no pisar las letras.
+   El margen negativo compensa el relleno: el texto no se mueve ni parte por
+   otro sitio. Con el dedo este anillo no sale. */
+
+#phone[data-screen="lesson"] .q-title:focus-visible {
+  outline-offset: -3px;
+  padding: 0 8px 4px;
+  margin: 0 -8px -4px;
+}
+
+
+/* ------------------------- Un ejercicio que no cargó ------------------------- */
+
+.lesson-nocargo { padding-top: var(--s5); }
+.lesson-nocargo__t { color: var(--ink); }
+
+
+/* ------------------------- El cierre -------------------------
+   Al terminar una convertida, el vecino que la acompañó se queda junto a
+   Chispa, y bajo el título va lo suyo: su título, su frase y el logro. */
+
+.lesson-cierre__duo {
+  display: flex; align-items: flex-end; justify-content: center;
+}
+/* Arrimado a Chispa y por delante de sus rayos, como en la maqueta. */
+.lesson-cierre__vecino { flex: none; position: relative; margin-left: -34px; }
+
+.lesson-cierre {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  /* El título grande y esto son una sola cosa: se le quita parte del aire
+     que la pantalla del final pone entre bloque y bloque. */
+  margin-top: calc(var(--s3) * -1);
+}
+.lesson-cierre__t {
+  font-size: var(--fs-xl); font-weight: 900; line-height: 1.25;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.lesson-cierre__dice {
+  font-size: var(--fs-md); font-style: italic; font-weight: 800; line-height: 1.45;
+  color: var(--ink);
+}
+.lesson-cierre__logro {
+  font-size: var(--fs-md); font-weight: 800; line-height: 1.45;
+  color: var(--ink-2);
+}
+
+
+/* =========================================================================
+   TRES ARREGLOS PARA LAS 50 LECCIONES — «todo con toques y 44 px»
+
+   Tres piezas de siempre no se podían usar sin arrastrar o sin ratón: el
+   hueco de «ordenar», el de «completar» y el deslizador. Ahora las tres son
+   botones, y aquí está lo que miden. Cuelgan de la pantalla de la lección
+   —el mismo ancla que usa la app para saber dónde está— y no de
+   components.css: fuera de la lección no cambia nada.
+   ========================================================================= */
+
+/* El hueco de «ordenar», ya con su ficha: un botón que la devuelve al banco.
+   Se ve igual que la fila de siempre (que ocupe el ancho y escriba a la
+   izquierda se lo dice el propio motor, en línea). */
+#phone[data-screen="lesson"] .lesson-quita {
+  min-height: 44px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* El hueco de «completar», vacío o con su palabra. Medía unos 34 px. */
+#phone[data-screen="lesson"] .lesson-hueco {
+  min-height: 44px;
+  vertical-align: middle;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Los «−» y «+» del deslizador: redondos, de 44 px, uno a cada lado (la
+   fila la compone el motor, en línea). */
+#phone[data-screen="lesson"] .lesson-paso {
+  width: 44px; height: 44px; min-height: 44px;
+  background: var(--line-2);
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 24px; font-weight: 900; line-height: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+/* En el tope: apagado a la vista, pero sigue siendo un botón (no pierde el
+   foco quien llegó ahí con el teclado). */
+#phone[data-screen="lesson"] .lesson-paso[aria-disabled="true"] { opacity: .35; cursor: default; }

@@ -1,5 +1,14 @@
 /* ==========================================================================
    LECCIÓN — reproductor con 9 tipos de ejercicio + resultados
+
+   Y, desde las lecciones-juego, también el sitio donde se enchufan los juegos
+   nuevos: cada uno vive en su archivo, se registra en `window.Juegos` (al
+   final de este) y habla con la lección por un contrato chico. Lo que cuesta
+   algo —vidas, puntos, nota, repaso— se decide aquí, en `juzgar()`; un juego
+   solo dice qué pasó.
+
+   Una lección está «convertida» cuando trae `intro`. Sin `intro` se juega
+   igual que siempre: es lo que está en producción.
    ========================================================================== */
 (function (w, d) {
   'use strict';
@@ -8,6 +17,16 @@
 
   var S = null; // estado de la sesión
 
+  /* Los juegos registrados: tipo → { crea, sinVida, sinNota }. Los nueve
+     ejercicios de siempre no pasan por aquí: los construye el `switch` de
+     paint(), y por eso sus nombres quedan reservados.
+
+     Sin prototipo a propósito: en un objeto cualquiera, un paso que dijera
+     ser de tipo «constructor» o «toString» encontraría algo, y no un juego. */
+  var REGISTRO = Object.create(null);
+  var DE_HOY = ['quiz', 'tf', 'multi', 'order', 'match', 'fill', 'slider', 'sim', 'write'];
+  var DE_LA_CASA = ['intro', 'concept', 'case', 'apply', 'done'];
+
   /* ==================================================================
      ARRANQUE
      ================================================================== */
@@ -15,6 +34,14 @@
   function render(params) {
     var lesson = w.Engine.lessonById(params.id);
     if (!lesson) return el('div', { class: 'screen', text: 'Lección no encontrada' });
+
+    /* Si la sesión anterior se quedó con un paso vivo —se salió de la lección
+       por un camino que no pasa por exit()—, aquí se le apaga lo suyo. Su
+       ficha deja de ser la de nadie en cuanto `S` cambia, pero un reloj o un
+       micrófono no se enteran solos. */
+    if (S) { cierraPaso(); S.turno = null; }
+
+    var cuentan = conNota(lesson);
 
     S = {
       lesson: lesson,
@@ -26,28 +53,143 @@
       xp: 0,
       startedAt: Date.now(),
       current: null,
-      phase: 'answer'
+      phase: 'answer',
+
+      conv: !!lesson.intro,   // convertida: se presenta con una frase y lo fallado regresa
+      cuentan: cuentan,       // índice del ejercicio → tiene nota (y por tanto parte de los puntos)
+      conNota: Object.keys(cuentan).length, // entre cuántos se reparten los puntos de una convertida
+      turno: null,            // la ficha del paso en pantalla; L.activo() compara contra ella
+      cola: [],               // lo fallado, en el orden en que se falló, esperando el repaso
+      repaso: false,          // ya se llegó al final y lo fallado está de vuelta
+      escena: null,           // el vecino del paso: el último que pidió la cabecera o el juego
+      resueltos: {},          // índice del ejercicio → se acertó (a la primera o en el repaso)
+      contestado: false,      // ya hay al menos una respuesta dada: salir pregunta antes
+      fallosSeguidos: 0,      // al segundo seguido, Chispa ya no se pone triste: entra explicando
+      titulos: {},            // por dónde va la rotación de los títulos de Chispa en el pie
+      tapado: 0,              // cuántas capas tapan el juego ahora mismo (hoja, aviso, pregunta)
+      avisoEnergia: false,    // el aviso de «se acabó la energía» ya salió en esta lección
+      salio: false,           // se salió de la lección: lo que llegue tarde ya no es de nadie
+      barra: 0,               // lo más lejos que ha llegado la barra: nunca retrocede
+      raiz: null
     };
 
-    var root = el('div', { class: 'col', style: { minHeight: '100%', position: 'relative', gap: '0' } });
+    /* `lesson-conv` es el asa de la hoja de estilos: lo que solo cambia en una
+       convertida —el pie con Chispa— cuelga de ella, y así una lección sin
+       convertir no se mueve ni un píxel. */
+    var root = el('div', { class: 'col' + (S.conv ? ' lesson-conv' : ''),
+      style: { minHeight: '100%', position: 'relative', gap: '0' } });
+    S.raiz = root;
     root.appendChild(el('h1', { class: 'sr-only', text: 'Lección: ' + lesson.title }));
     root.appendChild(topBar());
     var body = el('div', { class: 'lesson-body', id: 'lesson-body' });
     root.appendChild(body);
     root.appendChild(footer());
+    /* La región por la que se le habla al lector de pantalla. Va fuera del pie
+       a propósito: mientras se juega algo sin botón el pie está escondido, y
+       una región viva dentro de algo escondido no anuncia nada — justo en los
+       juegos que más la necesitan (la tarjeta siguiente, el mensaje nuevo). */
+    root.appendChild(el('div', { class: 'sr-only', id: 'lesson-anuncio', 'aria-live': 'polite' }));
     setTimeout(function () { paint(); }, 30);
     return root;
   }
 
   function buildSequence(lesson) {
+    if (lesson.intro) return secuenciaConvertida(lesson);
+
     var seq = [{ type: 'concept' }];
     if (lesson.cas) seq.push({ type: 'case' });
     // El caso de ejemplo es de otro negocio; este paso lo traduce al del usuario
     // antes de que empiecen los ejercicios.
     if (w.Personalize.example(lesson)) seq.push({ type: 'apply' });
-    lesson.steps.forEach(function (st) { seq.push(st); });
+    /* El paso que habla del negocio (`aplica`) llega al juego con sus fichas
+       ya puestas, esté la lección convertida o no: es lo que promete el
+       contrato. Hoy ninguna lección sin convertir trae uno, así que para
+       ellas esto no cambia nada. */
+    lesson.steps.forEach(function (st) { seq.push(st && st.aplica ? conFichas(st) : st); });
     seq.push({ type: 'done' });
     return seq;
+  }
+
+  /* Una convertida: la presentación, los ejercicios y el final. El concepto,
+     el caso y «aplicado a tu idea» ya no son pantallas: esperan en la hoja
+     «La idea completa».
+
+     Cada ejercicio va envuelto —{ ej, n, repaso }— porque el paso es el mismo
+     objeto que vive en LESSONS y no se le puede escribir nada: ni que es un
+     repaso, ni qué número de ejercicio es. `n` es su sitio en `steps`, que es
+     como `cierre.si` nombra al ejercicio que sostiene el logro. */
+  function secuenciaConvertida(lesson) {
+    var seq = [{ type: 'intro' }];
+    lesson.steps.forEach(function (st, n) {
+      seq.push({ ej: st.aplica ? conFichas(st) : st, n: n, repaso: false });
+    });
+    seq.push({ type: 'done' });
+    return seq;
+  }
+
+  /** El paso de una entrada de la secuencia, venga envuelto o no. */
+  function pasoDe(entrada) {
+    return (entrada && entrada.ej) ? entrada.ej : entrada;
+  }
+
+  /* El ejercicio que habla del negocio de quien juega trae fichas —«Piensa en
+     {productoCorto}»— y aquí se cambian por sus palabras. Sobre una COPIA: el
+     original se queda con sus llaves para la próxima vez, que puede ser con
+     otro negocio. Solo se miran los cuatro campos donde las fichas están
+     permitidas: la consigna, la aclaración, y el texto y el eco de cada opción. */
+  function conFichas(st) {
+    var P = w.Personalize;
+    function pon(s) { return (typeof s === 'string' && P && P.text) ? P.text(s) : s; }
+    function copia(o) {
+      var c = {};
+      for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) c[k] = o[k];
+      return c;
+    }
+    var c = copia(st);
+    c.q = pon(st.q);
+    c.sub = pon(st.sub);
+    if (Array.isArray(st.opts)) {
+      c.opts = st.opts.map(function (o) {
+        if (!o || typeof o !== 'object') return o;
+        var oc = copia(o);
+        oc.t = pon(o.t);
+        oc.eco = pon(o.eco);
+        return oc;
+      });
+    }
+    return c;
+  }
+
+  /** Qué ejercicios tienen nota, por su sitio en `steps`: entre ellos se
+      reparten los puntos de una convertida. Lo que un tipo tiene de especial
+      lo dice su registro, no este archivo. Un tipo que nadie sabe correr
+      tampoco cuenta: no se va a poder contestar. */
+  function conNota(lesson) {
+    var cuentan = {};
+    (lesson.steps || []).forEach(function (st, n) {
+      var reg = st ? REGISTRO[st.type] : null;
+      if (st && (DE_HOY.indexOf(st.type) >= 0 || (reg && !reg.sinNota))) cuentan[n] = true;
+    });
+    return cuentan;
+  }
+
+  /** Lo que llevan ganado los ejercicios de una convertida: cada acierto a la
+      primera vale su parte exacta de la lección. Se calcula entero cada vez,
+      en lugar de ir sumando, para que no dependa de en qué orden se acertó
+      ni de que el divisor cambie a media lección. El redondeo se hace una
+      sola vez, al sumar los puntos. */
+  function puntosDeConvertida() {
+    return S.conNota ? (S.lesson.xp * S.correct) / S.conNota : 0;
+  }
+
+  /* Un ejercicio que no cargó no cuenta para nada, y eso incluye el reparto
+     de los puntos: si siguiera en el divisor, su parte no la podría ganar
+     nadie. En el repaso ya contó la primera vez, y ahí no se toca. */
+  function noCuenta(turno) {
+    if (!S.conv || turno.repaso || !S.cuentan[turno.n]) return;
+    delete S.cuentan[turno.n];
+    S.conNota = Math.max(0, S.conNota - 1);
+    S.xp = puntosDeConvertida();
   }
 
   /* ==================================================================
@@ -85,8 +227,24 @@
     return el('div', { class: 'lesson-top' }, [
       UI.closeBtn(confirmExit),
       bar,
+      S.conv ? botonIdea() : null,
       hearts
     ]);
+  }
+
+  /* En una convertida el concepto y el caso ya no son pantallas, así que
+     tienen que estar siempre a un toque: este libro abre «La idea completa»
+     desde cualquier paso. Si ya hay veredicto en pantalla, la hoja se abre
+     con la idea de ese ejercicio resaltada; antes no, que sería soplar. */
+  function botonIdea() {
+    return el('button', {
+      class: 'icon-btn icon-btn--plain lesson-idea-btn', type: 'button', 'aria-label': 'La idea completa',
+      html: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg>',
+      onclick: function () {
+        w.Sound.tap();
+        hojaIdea(S.phase === 'feedback' && S.turno ? S.turno.paso : null);
+      }
+    });
   }
 
   function footer() {
@@ -123,12 +281,15 @@
   }
 
   function useHint() {
-    if (!S.current || !S.current.hint) return;
+    if (!S.current || !S.current.hint || S.phase !== 'answer') return;
     if (w.Store.state.hints <= 0) {
       UI.toast('No te quedan pistas. Consigue más en la tienda.', 'gold', '💡');
       return;
     }
-    var descartada = S.current.hint();
+    // Una pista que truena no se cobra: se trata como «aquí no hay nada que descartar».
+    var descartada = false;
+    try { descartada = S.current.hint(); }
+    catch (e) { console.error('[leccion] la pista del ejercicio falló', e); }
     if (!descartada) {
       UI.toast('Aquí ya no puedo descartar más opciones', 'blue', '💡');
       return;
@@ -168,23 +329,53 @@
     return null;
   }
 
+  /* El pie tiene cuatro estados:
+
+       'idle'   el botón, esperando («Comprobar», «Continuar», «Empezar»)
+       'sin'    no hay pie: el juego en pantalla no usa botón y avisa él solo
+                cuando termina. El pie vuelve con el veredicto
+       'ok'     veredicto verde
+       'ko'     veredicto rojo
+
+     Para el veredicto, `opts` trae lo de siempre (icon, title, text, details,
+     label) y lo que añaden las lecciones-juego: `nota` (un dato del juego,
+     delante de la explicación), `remate` (una frase más, detrás), `cita` (lo
+     que dice el vecino: { nombre, dice }), `guardado`, `cara` (la de Chispa)
+     y `caraLuego` (la que pone un instante después), `paso` (el ejercicio
+     juzgado, para abrir la hoja por su idea) y `foco` (el veredicto no llegó
+     por el botón, así que el foco va a él). Sin nada de eso, el pie es el de
+     hoy. */
   function setFoot(state, opts) {
     var f = d.getElementById('lesson-foot');
     var msg = d.getElementById('foot-msg');
     var btn = d.getElementById('foot-primary');
+    if (!f || !msg || !btn) return;      // finish() ya quitó el pie
+    opts = opts || {};
+    f.hidden = state === 'sin';
     f.classList.remove('is-ok', 'is-ko');
     UI.clear(msg);
 
     if (state === 'ok' || state === 'ko') {
       f.classList.add(state === 'ok' ? 'is-ok' : 'is-ko');
+      var conv = S.conv;
+      var cita = opts.cita ? '«' + opts.cita.dice + '» — ' + opts.cita.nombre : '';
+      var guardado = opts.guardado ? 'Guardado en tu emprendimiento' : '';
+      var desglose = null;               // el «por qué esa es la correcta», si lo hay
+
       var leerFeedback = function () {
         var partes = [opts.title];
+        if (opts.nota) partes.push(opts.nota);
         if (opts.text) partes.push(opts.text);
+        if (opts.remate) partes.push(opts.remate);
+        if (opts.cita) partes.push(opts.cita.nombre + ' dice: ' + opts.cita.dice);
+        if (guardado) partes.push(guardado);
         // Solo se lee lo que está a la vista. Al fallar, el desglose vive
         // ahora detrás de «Explicar mi error»: leerlo en alto sin que nadie lo
         // haya pedido devolvería por el oído la avalancha que se quitó de la
-        // pantalla, y encima sin poder mirarla mientras suena.
-        if (state === 'ok') {
+        // pantalla, y encima sin poder mirarla mientras suena. Por lo mismo,
+        // en una convertida el desglose del acierto nace plegado y solo se
+        // lee si alguien lo abrió.
+        if (state === 'ok' && (!conv || (desglose && desglose.open))) {
           (opts.details || []).forEach(function (x) {
             partes.push((x.ok ? 'Correcta: ' : 'Incorrecta: ') + x.t + (x.why ? '. ' + x.why : ''));
           });
@@ -192,14 +383,42 @@
         return partes;
       };
 
-      msg.appendChild(el('div', { class: 'lesson-foot__msg' }, [
-        el('span', { class: 'lesson-foot__ico', text: opts.icon || (state === 'ok' ? '🎉' : '💡') }),
+      /* En una convertida, Chispa donde antes iba un emoji. Escondida al
+         lector de pantalla: lo que dice ya está escrito al lado, y su cara no
+         añade nada que no diga el título. */
+      var quien = conv
+        ? chispaDeLeccion(opts.cara || caraPara(state === 'ok' ? 'acierto' : 'fallo'))
+        : el('span', { class: 'lesson-foot__ico', text: opts.icon || (state === 'ok' ? '🎉' : '💡') });
+      if (conv) {
+        quien.classList.add('lesson-foot__chispa');
+        quien.setAttribute('aria-hidden', 'true');
+      }
+
+      var bloque = el('div', { class: 'lesson-foot__msg', tabindex: '-1' }, [
+        quien,
         el('div', { class: 'grow', style: { minWidth: '0' } }, [
           el('div', { class: 'lesson-foot__t', text: opts.title }),
-          opts.text ? el('div', { class: 'lesson-foot__p', html: UI.rich(opts.text) }) : null
+          opts.nota ? el('div', { class: 'lesson-foot__p lesson-foot__nota', html: UI.rich(opts.nota) }) : null,
+          opts.text ? el('div', { class: 'lesson-foot__p', html: UI.rich(opts.text) }) : null,
+          opts.remate ? el('div', { class: 'lesson-foot__p lesson-foot__remate', html: UI.rich(opts.remate) }) : null,
+          /* La frase del vecino. Con `sin-iconos`: si trae un emoji —los
+             ojitos de quien se hace humo— es parte de lo que dice, no un
+             icono de la app que haya que redibujar. */
+          cita ? el('div', { class: 'lesson-foot__p lesson-foot__cita sin-iconos', text: cita }) : null,
+          guardado ? el('div', { class: 'lesson-foot__p lesson-foot__guardado', text: '✓ ' + guardado }) : null
         ]),
         speakBtn(leerFeedback, { small: true })
-      ]));
+      ]);
+      msg.appendChild(bloque);
+
+      /* Chispa nunca regaña: triste lo que dura su gesto, y enseguida la cara
+         de explicar. Si para entonces el pie ya cambió, no se toca nada. */
+      if (conv && opts.caraLuego) {
+        setTimeout(function () {
+          if (quien.isConnected) caraDeChispa(quien, opts.caraLuego);
+        }, 700);
+      }
+
       /* Al acertar, el desglose completo se queda a la vista: no hay error que
          procesar y saber por qué las otras no valían es la mitad del aprendizaje.
 
@@ -208,19 +427,93 @@
          desplazarse y rompía el ritmo. Ahora se ofrece, no se impone — y solo
          si de verdad hay algo que contar: de los 248 ejercicios de tipo `multi`
          ninguno tiene razones escritas, y en tf, order, match y fill no existe
-         el desglose. Un botón que abre un panel vacío es peor que no tenerlo. */
-      if (opts.details && opts.details.length) {
-        if (state === 'ok') msg.appendChild(whyList(opts.details));
-        else if (hayPorQue(opts.details)) msg.appendChild(botonExplicar(opts));
+         el desglose. Un botón que abre un panel vacío es peor que no tenerlo.
+
+         En una convertida el desglose del acierto sigue ahí, pero plegado: el
+         pie ya lleva a Chispa y la frase del vecino, y abierto se comería
+         media pantalla en cada acierto. */
+      var conDesglose = !!(opts.details && opts.details.length);
+      if (state === 'ok') {
+        if (conDesglose) {
+          desglose = whyList(opts.details, conv);
+          msg.appendChild(desglose);
+        }
+      } else {
+        /* En una convertida, al fallar la idea está a un toque: el concepto ya
+           no pasó por delante como pantalla, y quien falló por no haberlo
+           leído tiene que poder leerlo ahora, con su idea resaltada. */
+        var mas = [];
+        if (S.conv) mas.push(botonVerIdea(opts.paso));
+        if (conDesglose && hayPorQue(opts.details)) mas.push(botonExplicar(opts));
+        if (mas.length) msg.appendChild(el('div', { class: 'lesson-foot__mas' }, mas));
       }
+
       if (w.Speech && w.Speech.canAuto()) w.Speech.autoSpeak(leerFeedback());
+
+      /* Para quien no ve la pantalla, el veredicto se anuncia O se enfoca,
+         nunca las dos cosas: en VoiceOver un cambio de foco suele callar un
+         anuncio. Con botón, el foco se queda donde está —en el botón, que
+         ahora dice «Continuar»— y la frase sale por la región viva. Sin botón,
+         el foco va al veredicto, que lleva la frase como nombre.
+
+         La frase es corta y está compuesta para el oído: sin el desglose de
+         opciones ni los botones del pie, que una región viva leería enteros. */
+      var frase = fraseParaElOido(opts, guardado);
+      if (opts.foco) {
+        bloque.setAttribute('role', 'group');
+        bloque.setAttribute('aria-label', frase);
+        try { bloque.focus({ preventScroll: true }); } catch (e) {}
+      } else {
+        anuncia(frase);
+      }
     }
     btn.className = 'btn btn--block btn--lg ' + (state === 'ko' ? 'btn--red' : 'btn--green');
     var etiqueta = etiquetaBoton(btn);
-    if (etiqueta) etiqueta.textContent = opts && opts.label ? opts.label : 'Continuar';
-    btn.disabled = !!(opts && opts.disabled);
+    if (etiqueta) etiqueta.textContent = opts.label ? opts.label : 'Continuar';
+    btn.disabled = !!opts.disabled;
 
     reserveFootSpace();
+  }
+
+  /** El veredicto en una frase, para el lector de pantalla: el título, lo que
+      se explica y quién dice qué. Sin los asteriscos de las negritas. */
+  function fraseParaElOido(opts, guardado) {
+    var partes = [opts.title, opts.nota, opts.text, opts.remate];
+    if (opts.cita) partes.push(opts.cita.nombre + ': ' + opts.cita.dice);
+    if (guardado) partes.push(guardado);
+    return partes.filter(function (p) { return !!p; }).map(function (p) {
+      p = String(p).replace(/\*/g, '').trim();
+      return /[.!?…]$/.test(p) ? p : p + '.';
+    }).join(' ');
+  }
+
+  /* Lo que se le dice al lector de pantalla sin mover el foco. Se vacía y se
+     vuelve a escribir un instante después, porque una región viva no repite
+     un texto idéntico al que ya tenía; y lo que llega junto se dice junto,
+     para que un aviso no pise al anterior antes de sonar. */
+  var anuncioPendiente = [], anuncioReloj = null;
+  function anuncia(texto) {
+    if (texto == null || texto === '') return;
+    anuncioPendiente.push(String(texto));
+    if (anuncioReloj) return;
+    var region = d.getElementById('lesson-anuncio');
+    if (region) region.textContent = '';
+    anuncioReloj = setTimeout(function () {
+      anuncioReloj = null;
+      var dicho = anuncioPendiente.join(' ');
+      anuncioPendiente = [];
+      var r = d.getElementById('lesson-anuncio');
+      if (r) r.textContent = dicho;
+    }, 80);
+  }
+
+  /** Al cambiar de paso, la región se queda en blanco: lo que se dijo del
+      ejercicio anterior no puede seguir ahí para quien recorre la pantalla
+      leyendo, ni decirse tarde encima del nuevo. */
+  function callaAnuncio() {
+    anuncioPendiente = [];
+    var region = d.getElementById('lesson-anuncio');
+    if (region) region.textContent = '';
   }
 
   /** El pie es sticky: al crecer con la retroalimentación, el contenido de
@@ -238,6 +531,9 @@
     var foot = d.getElementById('lesson-foot');
     var body = d.getElementById('lesson-body');
     if (!foot || !body || !foot.isConnected || !body.isConnected) return;
+    /* Sin pie no hay nada que reservar: el cuerpo se queda con su margen de
+       siempre más el borde seguro del teléfono, que antes cubría el pie. */
+    if (foot.hidden) { body.style.paddingBottom = 'calc(var(--s5) + var(--safe-b))'; return; }
     body.style.paddingBottom = (foot.offsetHeight + 16) + 'px';
   }
 
@@ -260,13 +556,20 @@
     return false;
   }
 
+  /* Los dos devuelven el botón suelto: la fila que los junta la pone el pie,
+     que es quien sabe si van uno, el otro o los dos. */
   function botonExplicar(opts) {
-    return el('div', { class: 'lesson-foot__mas' }, [
-      UI.btn('Explicar mi error', {
-        variant: 'ghost', size: 'sm', block: false, silent: true,
-        onClick: function () { explicarError(opts); }
-      })
-    ]);
+    return UI.btn('Explicar mi error', {
+      variant: 'ghost', size: 'sm', block: false, silent: true,
+      onClick: function () { explicarError(opts); }
+    });
+  }
+
+  function botonVerIdea(paso) {
+    return UI.btn('Ver la idea', {
+      variant: 'ghost', size: 'sm', block: false, silent: true,
+      onClick: function () { hojaIdea(paso); }
+    });
   }
 
   /** Panel hondo. No toca S.phase ni el progreso: el ejercicio sigue donde
@@ -355,9 +658,13 @@
   }
 
   /** Desglose "por qué esta sí y las otras no".
-      details: [{ ok:bool, t:'texto de la opción', why:'razón', pick:bool }] */
-  function whyList(details) {
-    var box = el('details', { class: 'why', open: true });
+      details: [{ ok:bool, t:'texto de la opción', why:'razón', pick:bool }]
+      `plegado`: nace cerrado y se abre con un toque (el pie de una convertida). */
+  function whyList(details, plegado) {
+    var box = el('details', { class: 'why', open: !plegado });
+    /* Al abrirlo el pie crece, y el hueco que se le reserva al cuerpo tiene
+       que crecer con él o la última opción se queda tapada. */
+    if (plegado) box.addEventListener('toggle', aplicarReserva);
     var correctas = details.filter(function (x) { return x.ok; }).length;
     box.appendChild(el('summary', { class: 'why__sum',
       text: correctas > 1 ? 'Por qué esas son las correctas' : 'Por qué esa es la correcta' }));
@@ -381,7 +688,14 @@
 
   function updateBar() {
     var bar = d.getElementById('lesson-bar');
-    if (bar && bar.setFill) bar.setFill((S.i / (S.seq.length - 1)) * 100);
+    if (bar && bar.setFill) {
+      /* Lo apuntado para el repaso también es camino por andar, así que
+         cuenta en el total. Y la barra nunca retrocede: al fallar, el total
+         crece un paso antes de que se avance, y sin guardar el máximo se
+         vería a la barra encogerse justo cuando se pierde una vida. */
+      S.barra = Math.max(S.barra, (S.i / (S.seq.length - 1 + S.cola.length)) * 100);
+      bar.setFill(S.barra);
+    }
     var h = d.getElementById('lesson-hearts');
     var n = d.getElementById('lesson-hearts-n');
     if (h && n) {
@@ -402,30 +716,55 @@
   function paint() {
     var body = d.getElementById('lesson-body');
     if (!body) return;
+    // El paso que se va apaga lo suyo —reloj, micrófono— ANTES de quedarse sin suelo.
+    cierraPaso();
+    callaAnuncio();
     UI.clear(body);
     body.style.paddingBottom = '';     // se recalcula al pintar el pie del paso nuevo
     updateBar();
-    var step = S.seq[S.i];
+    var entrada = S.seq[S.i];
+    var step = pasoDe(entrada);
     S.phase = 'answer';
+    if (step.type === 'done') return finish();
 
-    var built;
-    switch (step.type) {
-      case 'concept': built = viewConcept(); break;
-      case 'case':    built = viewCase(); break;
-      case 'apply':   built = viewApply(); break;
-      case 'quiz':    built = exQuiz(step); break;
-      case 'tf':      built = exTF(step); break;
-      case 'multi':   built = exMulti(step); break;
-      case 'order':   built = exOrder(step); break;
-      case 'match':   built = exMatch(step); break;
-      case 'fill':    built = exFill(step); break;
-      case 'slider':  built = exSlider(step); break;
-      case 'sim':     built = exSim(step); break;
-      case 'write':   built = exWrite(step); break;
-      case 'done':    return finish();
-      default:        built = { node: el('div', { text: '…' }), check: null };
+    var turno = S.turno = nuevoTurno(entrada, step);
+    S.escena = null;
+
+    /* Todo el `switch` va dentro del `try`, no solo su `default:`. paint()
+       ya vació el cuerpo: si un constructor lanza —un dato mal formado, un
+       fallo del juego— la pantalla se quedaría en blanco y sin forma de
+       seguir. Protege también a los nueve de siempre. */
+    var built, roto = false;
+    try {
+      switch (step.type) {
+        case 'intro':   built = viewIntro(); break;
+        case 'concept': built = viewConcept(); break;
+        case 'case':    built = viewCase(); break;
+        case 'apply':   built = viewApply(); break;
+        case 'quiz':    built = exQuiz(step); break;
+        case 'tf':      built = exTF(step); break;
+        case 'multi':   built = exMulti(step); break;
+        case 'order':   built = exOrder(step); break;
+        case 'match':   built = exMatch(step); break;
+        case 'fill':    built = exFill(step); break;
+        case 'slider':  built = exSlider(step); break;
+        case 'sim':     built = exSim(step); break;
+        case 'write':   built = exWrite(step); break;
+        default:        built = delRegistro(step, turno);
+      }
+      if (!built || !built.node) throw new Error('el ejercicio no devolvió su nodo');
+    } catch (e) {
+      console.error('[leccion] no cargó el ejercicio de tipo «' + step.type + '» en ' + S.lesson.id, e);
+      /* Ficha nueva: lo que el juego roto haya dejado andando —un reloj, un
+         manejador— se queda con la vieja, y para la lección ya no es nadie. */
+      turno = S.turno = nuevoTurno(entrada, step);
+      S.escena = null;
+      noCuenta(turno);
+      built = noCargo();
+      roto = true;
     }
 
+    turno.hecho = built;
     S.current = built;
     built.node.classList.add('anim-in');
     body.appendChild(built.node);
@@ -433,64 +772,403 @@
     // altura, así que hay que insistir en los cuadros siguientes.
     UI.resetScroll();
 
-    if (built.check) setFoot('idle', { label: built.label || 'Comprobar', disabled: !built.startEnabled });
-    else setFoot('idle', { label: 'Continuar' });
+    if (built.sinBoton) setFoot('sin');
+    else if (built.check) setFoot('idle', { label: built.label || 'Comprobar', disabled: !built.startEnabled });
+    else setFoot('idle', { label: built.label || 'Continuar' });
     updateHintBtn();
+    enfocaConsigna(built.node, !!turno.registro);
 
     // Cambiar de paso corta la lectura anterior; luego, si procede, lee el nuevo.
     if (w.Speech && w.Speech.supported()) w.Speech.stop();
-    autoRead(step);
+    if (!roto) autoRead(step);
+
+    // Si el paso nace ya tapado —la app se fue al fondo justo ahora—, nace en pausa.
+    ajustaPausa();
+  }
+
+  /* La ficha del turno. Se crea una por paso pintado y `L.activo()` compara
+     contra ella por identidad, no por contador: el estado se rehace entero en
+     cada render(), así que un «paso 3» de la lección anterior coincidiría con
+     el «paso 3» de esta, y el reloj de un juego viejo creería que sigue vivo. */
+  function nuevoTurno(entrada, step) {
+    return {
+      paso: step,
+      n: (entrada && typeof entrada.n === 'number') ? entrada.n : -1,
+      repaso: !!(entrada && entrada.repaso),
+      registro: null,        // si el paso es de un juego registrado, lo que dijo al registrarse
+      hecho: null,           // lo que devolvió su constructor
+      sub: undefined,        // la aclaración que el juego le dio a su cabecera
+      enPausa: false
+    };
+  }
+
+  /** Un tipo que no es de los nueve: lo construye quien se haya registrado. */
+  function delRegistro(step, turno) {
+    var reg = REGISTRO[step.type];
+    if (!reg) throw new Error('nadie registró ese tipo');
+    turno.registro = reg;
+    var built = reg.crea(step, contrato(turno));
+    if (built && !built.sinBoton && typeof built.check !== 'function') {
+      throw new Error('el juego no devolvió «check» ni dijo «sinBoton»: no habría forma de contestarlo');
+    }
+    return built;
+  }
+
+  /* Lo que se pinta cuando un ejercicio no carga: se dice, se sigue y no
+     cuenta para nada. Que esto no llegue a publicarse es trabajo de los
+     verificadores; que no deje a nadie atorado, de la lección. */
+  function noCargo() {
+    return {
+      node: el('div', { class: 'col lesson-nocargo' }, [
+        el('div', { class: 'card', style: { textAlign: 'center' } }, [
+          el('h2', { class: 'h4 lesson-nocargo__t', text: 'Este ejercicio no cargó.' }),
+          el('p', { class: 'small', style: { marginTop: '6px' }, text: 'Seguimos con el siguiente.' })
+        ])
+      ]),
+      check: null
+    };
+  }
+
+  /* Al pintar un paso, el foco va a su consigna. Antes se quedaba en el botón
+     del pie, que acababa de apagarse: quien navega con lector de pantalla o
+     con teclado empezaba cada ejercicio parado en un botón muerto, sin oír
+     qué se le preguntaba.
+
+     La consigna la crea la cabecera. Si un juego registrado no la pidió, el
+     foco va a su nodo entero: se oye todo de corrido, que es peor, pero no
+     se queda nadie parado en el botón del ejercicio anterior. */
+  function enfocaConsigna(node, deJuego) {
+    var t = node.querySelector('.q-title, .lesson-intro__frase, .lesson-nocargo__t') || (deJuego ? node : null);
+    if (!t) return;
+    if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+    try { t.focus({ preventScroll: true }); } catch (e) {}
+  }
+
+  /** El paso en curso apaga lo suyo. Se llama al cambiar de paso, al salir y
+      al terminar; después de esto el paso ya no es el de nadie. */
+  function cierraPaso() {
+    if (!S) return;
+    var c = S.current;
+    S.current = null;
+    if (c && typeof c.salir === 'function') {
+      try { c.salir(); } catch (e) { console.error('[leccion] un ejercicio falló al salir', e); }
+    }
   }
 
   function next() {
     S.i++;
+    /* Al llegar al final, lo fallado entra delante de la celebración: una
+       sola vez y en el orden en que se falló. Lo que se falle ahí ya no
+       vuelve —juzgar() no apunta nada en el repaso—, así que la lección
+       tiene un largo máximo conocido. */
+    if (S.cola.length && pasoDe(S.seq[S.i]).type === 'done') {
+      Array.prototype.splice.apply(S.seq, [S.i, 0].concat(S.cola));
+      S.cola = [];
+      S.repaso = true;
+    }
     paint();
   }
 
   function enablePrimary(on, label) {
-    var f = d.getElementById('lesson-foot');
     var btn = d.getElementById('foot-primary');
+    if (!btn) return;                  // finish() quita el pie; un juego rezagado no debe reventar
     btn.disabled = !on;
     var etiqueta = label ? etiquetaBoton(btn) : null;
     if (etiqueta) etiqueta.textContent = label;
   }
 
   function onPrimary() {
-    if (S.phase === 'answer' && S.current && S.current.check) {
-      var res = S.current.check();
-      if (res == null) return;
+    if (S.phase === 'answer' && S.current && S.current.check) comprueba();
+    // Un juego sin botón avisa él cuando termina: su «Continuar» no existe hasta el veredicto.
+    else if (S.phase === 'answer' && S.current && S.current.sinBoton) return;
+    else next();
+  }
+
+  /** Le pide la respuesta al ejercicio en pantalla y, si la hay, la juzga. */
+  function comprueba() {
+    var res;
+    try {
+      res = S.current.check();
+    } catch (e) {
+      console.error('[leccion] el ejercicio de tipo «' + S.turno.paso.type + '» falló al comprobar', e);
+      seCayo();
+      return;
+    }
+    if (res == null) return;            // todavía no hay respuesta
+    if (typeof res !== 'object') {
+      console.error('[leccion] el ejercicio de tipo «' + S.turno.paso.type + '» devolvió un resultado que no se entiende', res);
+      seCayo();
+      return;
+    }
+    juzgar(res, false);
+  }
+
+  /* Un ejercicio que truena a media partida se cambia por la tarjeta de «no
+     cargó», igual que si hubiera tronado al construirse: no cuenta y se sigue. */
+  function seCayo() {
+    var body = d.getElementById('lesson-body');
+    if (!body) return;
+    var entrada = S.seq[S.i];
+    cierraPaso();
+    UI.clear(body);
+    var turno = S.turno = nuevoTurno(entrada, pasoDe(entrada));
+    S.escena = null;
+    S.phase = 'answer';
+    noCuenta(turno);
+    var built = noCargo();
+    turno.hecho = built;
+    S.current = built;
+    body.appendChild(built.node);
+    setFoot('idle', { label: 'Continuar' });
+    updateHintBtn();
+    enfocaConsigna(built.node);
+    if (w.Speech && w.Speech.supported()) w.Speech.stop();
+  }
+
+  /* ==================================================================
+     EL JUICIO
+
+     Aquí, y en ningún otro sitio, se decide lo que cuesta algo: la vida, la
+     nota, los puntos y si el ejercicio regresa al final. Llega por dos
+     caminos —el botón del pie, que le pide la respuesta a `check()`, y
+     `L.resolver()`, para los juegos sin botón— y los dos se juzgan igual.
+
+     En una lección sin convertir hace exactamente lo de siempre.
+     ================================================================== */
+
+  function juzgar(res, porResolver) {
+    var turno = S.turno;
+    if (!turno || !res || S.phase !== 'answer') return;
+    var step = turno.paso;
+    var reg = turno.registro || {};
+
+    // Desde aquí salir ya cuesta algo —lo andado, quizá una vida—, y la ✕ pregunta antes.
+    S.contestado = true;
+
+    /* Saltado: ni acierto ni fallo. No hay veredicto, no cuenta en nada y se
+       pasa al siguiente. Con un respiro: esto puede llegar desde dentro de un
+       manejador del juego, y repintar ahí mismo le quitaría el suelo a medio toque. */
+    if (res.saltado) {
       S.phase = 'feedback';
-      S.answered++;
       updateHintBtn();
-      if (res.ok) {
+      setTimeout(function () { if (S && S.turno === turno) next(); }, 0);
+      return;
+    }
+
+    var ok = !!res.ok;
+    var primera = !turno.repaso;             // el repaso ni cobra ni paga
+    var puntua = primera && !reg.sinNota;    // entra en la nota y en los puntos
+    var vuelve = !ok && S.conv && puntua;    // lo fallado a la primera regresa al final, una vez
+    var voz = vozDelVeredicto(step, res, ok, vuelve);
+
+    S.phase = 'feedback';
+    updateHintBtn();
+    // El pie vuelve antes de nada: las chispas del acierto salen de él.
+    var pie = d.getElementById('lesson-foot');
+    if (pie) pie.hidden = false;
+
+    if (puntua) S.answered++;
+    if (ok && turno.n >= 0) S.resueltos[turno.n] = true;
+
+    var comun = {
+      title: voz.titulo,
+      nota: res.nota,
+      text: voz.explica,
+      remate: res.remate,
+      details: res.details,
+      cita: reaccionDelVecino(step, ok, voz),
+      guardado: guardaEnElNegocio(step, res),
+      paso: step,
+      foco: !!porResolver
+    };
+
+    if (ok) {
+      S.fallosSeguidos = 0;
+      if (puntua) {
         S.correct++;
-        var gain = Math.max(4, Math.round(S.lesson.xp / S.lesson.steps.length));
-        S.xp += gain;
-        w.Sound.correct();
-        w.Sound.buzz(20);
-        w.FX.burst(d.getElementById('lesson-foot'), { count: 20, speed: 8, lift: 3 });
-        setFoot('ok', {
-          icon: pickPraise(),
-          title: res.title || '¡Correcto!',
-          text: res.explain,
-          details: res.details,
-          label: 'Continuar'
-        });
-      } else {
-        S.errors++;
-        var left = w.Engine.loseHeart();
-        updateBar();
-        setFoot('ko', {
-          icon: '💡',
-          title: res.title || 'Casi',
-          text: res.explain,
-          details: res.details,
-          label: 'Entendido'
-        });
-        if (left <= 0) { setTimeout(noHearts, 900); }
+        /* En una convertida cada ejercicio vale su parte exacta de la lección
+           y solo se cobra a la primera: a igual proporción de aciertos, los
+           mismos puntos que antes. */
+        if (S.conv) S.xp = puntosDeConvertida();
+        else S.xp += Math.max(4, Math.round(S.lesson.xp / S.lesson.steps.length));
       }
+      w.Sound.correct();
+      w.Sound.buzz(20);
+      w.FX.burst(pie, { count: 20, speed: 8, lift: 3 });
+      comun.icon = pickPraise();
+      comun.cara = caraPara(voz.chispa === 'dinero' ? 'dinero' : 'acierto');
+      comun.label = 'Continuar';
+      setFoot('ok', comun);
     } else {
-      next();
+      S.fallosSeguidos++;
+      if (puntua) S.errors++;
+      // Lo fallado a la primera se apunta para el final. Antes de mover la barra, que lo cuenta.
+      if (vuelve) S.cola.push({ ej: step, n: turno.n, repaso: true });
+
+      /* Chispa nunca regaña: triste lo que dura su gesto y enseguida la cara
+         de explicar. Y nunca dos tristes seguidas: al segundo fallo seguido
+         entra ya explicando, que la tristeza repetida se acumula y pesa.
+         Un giro (`chispa: 'sorpresa'`) no cambia su cara: lo cuenta el vecino. */
+      if (S.fallosSeguidos >= 2) comun.cara = caraPara('explica');
+      else { comun.cara = caraPara('fallo'); comun.caraLuego = caraPara('explica'); }
+
+      /* La vida se cobra una vez por ejercicio: la primera que se falla. El
+         repaso no cobra, y un tipo que se registró sin vida, tampoco. */
+      var cobra = primera && !reg.sinVida;
+      var antes = w.Store.state.hearts;
+      var left = cobra ? w.Engine.loseHeart() : null;
+      updateBar();
+      /* Cuando sí se pierde una vida, ya suena al perderla. Cuando no —el
+         repaso, energía sin límite, cero vidas— el fallo no sonaba a nada.
+         No vale mirar lo que devuelve loseHeart(): da 0 tanto si acaba de
+         quitar la última como si ya no había. Se comparan las vidas. */
+      if (S.conv && w.Store.state.hearts >= antes) w.Sound.wrong();
+      comun.icon = '💡';
+      comun.label = 'Entendido';
+      setFoot('ko', comun);
+      if (cobra && left <= 0) avisaSinEnergia();
+    }
+  }
+
+  /* El aviso de «se acabó la energía» sale casi un segundo después del fallo,
+     para que primero se lea el veredicto. En ese segundo pueden pasar cosas:
+
+       · Que se salga de la lección, o que se entre en otra: el aviso ya no
+         es de nadie y no sale. Antes aparecía encima del mapa, o encima de
+         la presentación de la lección siguiente.
+       · Que haya otro aviso abierto —la pregunta de salir—: se espera a que
+         se cierre. Abrirlo encima se llevaría la pregunta por delante sin
+         que nadie la hubiera contestado.
+
+     En una convertida sale una sola vez por lección: con el doble de
+     ejercicios, uno en cada fallo sería una ventana cada veinte segundos. En
+     las demás, en cada fallo sin vidas, como siempre. */
+  function avisaSinEnergia() {
+    var sesion = S;
+    if (sesion.conv && sesion.avisoEnergia) return;
+    sesion.avisoEnergia = true;
+    setTimeout(function intenta() {
+      if (S !== sesion || sesion.salio || !sesion.raiz || !sesion.raiz.isConnected) return;
+      var capa = d.getElementById('modal-layer');
+      if (capa && !capa.hidden) { setTimeout(intenta, 300); return; }
+      noHearts();
+    }, 900);
+  }
+
+  /* Quién dice qué en el veredicto.
+
+     Los datos mandan y el resultado rellena: para el título, la explicación,
+     la frase del vecino y su momento se mira primero `siAcierta` o `siFalla`
+     del paso; si ahí no viene, lo que entregó el ejercicio; y si tampoco, lo
+     de siempre. Así un ejercicio de los de hoy, que siempre trae su título y
+     su texto, dice lo que diga la lección y no lo que traía.
+
+     Salvo cuando el resultado es `propio`: hay ejercicios que se pueden
+     terminar por caminos distintos, y una sola explicación diría algo falso
+     en alguno. Ahí manda el resultado, que es quien sabe a cuál se llegó. */
+  function vozDelVeredicto(step, res, ok, vuelve) {
+    var datos = (ok ? step.siAcierta : step.siFalla) || {};
+    function gana(delPaso, delResultado) {
+      return res.propio ? (delResultado || delPaso) : (delPaso || delResultado);
+    }
+    /* En una convertida los títulos de los ejercicios de siempre no se usan
+       nunca, tampoco cuando su resultado es `propio`: «No era esa» o «Ajusta
+       tu criterio» son de otro tono. Ahí habla Chispa. El de un juego
+       registrado sí vale: es su forma de decir otra cosa cuando hace falta. */
+    var tituloDelJuego = (S.conv && !S.turno.registro) ? null : res.title;
+    return {
+      titulo: gana(datos.titulo, tituloDelJuego) ||
+              (S.conv ? tituloDeChispa(ok, vuelve) : (ok ? '¡Correcto!' : 'Casi')),
+      explica: gana(datos.explica, res.explain),
+      dice: gana(datos.dice, res.dice),
+      momento: gana(datos.momento, res.momento),
+      chispa: datos.chispa
+    };
+  }
+
+  /* Lo que dice Chispa en el pie de una convertida cuando ni el paso ni el
+     juego traen título. Al acertar habla de «tú»; al fallar, de «nos».
+
+     Los títulos y las caras viven en los datos del elenco (Elenco.CHISPA),
+     junto a lo demás que dice cada quien: una sola copia. Si el elenco no
+     cargó, la lección sigue con esta reserva, que es lo mínimo para no
+     quedarse muda.
+
+     En las dos listas de fallo el primero es el que promete otra vuelta
+     («Va de nuez»), y solo sale cuando de verdad la hay. */
+  var CHISPA_DE_RESERVA = {
+    hoja: { acierto: ['¡Esa la sacaste tú!'], fallo: ['Va de nuez', 'Casi la sacamos'] },
+    caras: { reposo: 'happy', acierto: 'party', dinero: 'money', fallo: 'sad', explica: 'think' }
+  };
+
+  function deChispaEnElElenco(que) {
+    try { return (w.Elenco && w.Elenco.CHISPA && w.Elenco.CHISPA[que]) || null; }
+    catch (e) { return null; }
+  }
+
+  /** La cara de Chispa para un momento del pie: reposo, acierto, dinero, fallo o explica. */
+  function caraPara(momento) {
+    var caras = deChispaEnElElenco('caras');
+    return (caras && caras[momento]) || CHISPA_DE_RESERVA.caras[momento];
+  }
+
+  /* Los títulos rotan: cada veredicto toma el siguiente de su lista, para que
+     tres aciertos seguidos no digan tres veces lo mismo. `vuelve` dice si el
+     ejercicio fallado va a regresar al final; si no —es el repaso, o un tipo
+     sin nota—, «Va de nuez» se salta: prometería una vuelta que ya no hay. */
+  function tituloDeChispa(ok, vuelve) {
+    var hoja = deChispaEnElElenco('hoja') || {};
+    var cual = ok ? 'acierto' : 'fallo';
+    var lista = (Array.isArray(hoja[cual]) && hoja[cual].length) ? hoja[cual] : CHISPA_DE_RESERVA.hoja[cual];
+    var cuenta = cual;
+    if (!ok && !vuelve && lista.length > 1) { lista = lista.slice(1); cuenta = 'sinVuelta'; }
+    var n = S.titulos[cuenta] || 0;
+    S.titulos[cuenta] = n + 1;
+    return lista[n % lista.length];
+  }
+
+  /* El vecino reacciona al veredicto: cambia de momento, hace su gesto y dice
+     lo suyo. Se hace sobre la última escena que pidió la cabecera o el juego.
+     Devuelve su frase para el pie —{ nombre, dice }—, que sale aunque el
+     juego haya colocado al vecino por su cuenta.
+
+     Si el elenco no está cargado, aquí no pasa nada y la lección sigue. */
+  function reaccionDelVecino(step, ok, voz) {
+    var E = w.Elenco;
+    if (!step.quien || !E) return null;
+    var nombre = '';
+    try {
+      if (E.existe && !E.existe(step.quien)) return null;
+      nombre = E.nombre ? E.nombre(step.quien) : '';
+      var esc = S.escena;
+      if (esc) {
+        var suya = (E.reaccion && E.reaccion(step.quien, ok)) || {};
+        /* Un momento pedido a mano trae su propio gesto; el de por defecto ya
+           viene con el suyo (y cada quien falla a su manera). */
+        var momento = voz.momento || suya.momento;
+        var gesto = voz.momento ? (E.gesto ? E.gesto(step.quien, voz.momento) : null) : suya.gesto;
+        if (momento && esc.momento) esc.momento(momento, gesto);
+        if (voz.dice && esc.di) esc.di(voz.dice);
+      }
+    } catch (e) {
+      console.warn('[leccion] el vecino no pudo reaccionar', e);
+    }
+    return (voz.dice && nombre) ? { nombre: nombre, dice: voz.dice } : null;
+  }
+
+  /* Lo que el ejercicio pide apuntar en el emprendimiento. Guarda la lección
+     y no el juego, que no sabe qué es `Venture`: él solo entrega `guarda`.
+     Entra por la misma puerta que la reflexión del final. */
+  function guardaEnElNegocio(step, res) {
+    if (res.guarda == null || res.guarda === false || !String(res.guarda).trim()) return false;
+    try {
+      return !!w.Venture.recordDecision('leccion:' + S.lesson.id, String(res.guarda), {
+        label: (typeof step.guarda === 'string' && step.guarda) ? step.guarda : S.lesson.title,
+        from: 'leccion'
+      });
+    } catch (e) {
+      console.warn('[leccion] no se pudo guardar en el emprendimiento', e);
+      return false;
     }
   }
 
@@ -498,8 +1176,182 @@
   function pickPraise() { return PRAISE[Math.floor(Math.random() * PRAISE.length)]; }
 
   /* ==================================================================
+     EL CONTRATO — lo único que un juego sabe de la lección
+
+     Cada juego registrado recibe su paso y este objeto, `L`. Con él enciende
+     el botón, entrega su resultado, pide la cabecera y al vecino, y le habla
+     a quien no ve la pantalla. No hay nada aquí que deje tocar una vida, un
+     punto ni el guardado: eso lo decide juzgar().
+
+     Todo cuelga de la ficha del turno. Un juego que siga vivo después de su
+     paso —un temporizador rezagado, un manejador que llega tarde— pregunta
+     `L.activo()`, le dicen que no, y lo que pida después no hace nada.
+     ================================================================== */
+
+  function contrato(turno) {
+    var paso = turno.paso;
+
+    /** ¿Sigue siendo este el paso en pantalla? Por identidad de la ficha, y
+        con la lección todavía colgada: si se salió por otro camino, ya no. */
+    function mio() {
+      return !!S && S.turno === turno && !!S.raiz && S.raiz.isConnected;
+    }
+    /** Y además se puede contestar: todavía no hay veredicto. */
+    function activo() {
+      return mio() && S.phase === 'answer';
+    }
+    /** Y ya está construido y con su pie puesto. Mientras `crea()` no ha
+        devuelto, el botón que hay en pantalla todavía es el del paso
+        anterior: encenderlo, tocarlo o dar un veredicto ahí sería hacérselo
+        al ejercicio equivocado. */
+    function armado() {
+      return activo() && !!turno.hecho;
+    }
+
+    return {
+      repaso: turno.repaso,
+      activo: activo,
+
+      listo: function (si, etiqueta) {
+        if (armado()) enablePrimary(!!si, etiqueta);
+      },
+      // Lo mismo que tocar el botón del pie: si está apagado, nada.
+      comprobar: function () {
+        var btn = d.getElementById('foot-primary');
+        if (armado() && btn && !btn.disabled) onPrimary();
+      },
+      resolver: function (resultado) {
+        if (!activo()) return;
+        if (!turno.hecho) {
+          console.error('[leccion] el juego «' + paso.type + '» quiso resolverse mientras se construía: se ignora');
+          return;
+        }
+        if (!resultado || typeof resultado !== 'object') {
+          console.error('[leccion] el juego «' + paso.type + '» entregó un resultado que no se entiende', resultado);
+          return;
+        }
+        juzgar(resultado, true);
+      },
+
+      cabecera: function (p, sub, opc) {
+        if (mio()) turno.sub = sub;      // para que la lectura automática la lea también
+        return qHead(p || paso, sub, opc, turno);
+      },
+      personaje: function (forma) {
+        return personaje(paso, forma, turno);
+      },
+
+      anuncia: function (texto) { if (mio()) anuncia(texto); },
+      lee: function (texto) { if (mio()) lee(texto); },
+
+      semilla: function () { return semillaDe(turno, String(paso.type) + '·' + String(paso.q)); },
+      quieto: quieto,
+      util: { fmtVal: fmtVal, bandFor: bandFor, bandDetails: bandDetails }
+    };
+  }
+
+  /* ==================================================================
+     LA PAUSA
+
+     Un juego con reloj o con micrófono solo cuenta el tiempo en que está a
+     la vista. Mientras algo lo tapa —la hoja «La idea completa», la pregunta
+     de salir, el aviso de energía— o la app está en segundo plano, la
+     lección se lo dice con `pausa(true)`, y con `pausa(false)` cuando se va
+     la última capa y la app está delante.
+
+     Solo se avisa a un paso que todavía se puede contestar. Con el veredicto
+     dado, el juego ya terminó: una pausa que llegara entonces podría volver
+     a arrancar un reloj que nadie va a parar.
+     ================================================================== */
+
+  function ajustaPausa() {
+    if (!S || !S.turno || S.phase !== 'answer') return;
+    if (!S.raiz || !S.raiz.isConnected) return;
+    var turno = S.turno, hecho = turno.hecho;
+    var debe = S.tapado > 0 || !!d.hidden;
+    if (turno.enPausa === debe) return;
+    turno.enPausa = debe;
+    if (hecho && typeof hecho.pausa === 'function') {
+      try { hecho.pausa(debe); }
+      catch (e) { console.error('[leccion] un ejercicio falló al pausarse', e); }
+    }
+  }
+
+  /* Algo tapa el juego. Devuelve la función que lo destapa, que vale una
+     sola vez y recuerda de qué sesión era: una capa que se cierra tarde —el
+     aviso de energía tarda un cuarto de segundo en irse— no puede descontar
+     de la lección siguiente. */
+  function tapa() {
+    var sesion = S, hecho = false;
+    sesion.tapado++;
+    ajustaPausa();
+    return function () {
+      if (hecho) return;
+      hecho = true;
+      sesion.tapado = Math.max(0, sesion.tapado - 1);
+      if (S === sesion) ajustaPausa();
+    };
+  }
+
+  // La app se va al fondo o vuelve: lo mismo que una capa más.
+  d.addEventListener('visibilitychange', ajustaPausa);
+
+  /* ==================================================================
      VISTAS DE CONTENIDO
      ================================================================== */
+
+  /* Las tres tarjetas —el concepto, el caso y «aplicado a tu idea»— son las
+     mismas en los dos sitios donde salen: como pantallas, en una lección sin
+     convertir, y juntas en la hoja «La idea completa», en una convertida. Por
+     eso cada una se dibuja en un solo sitio. */
+
+  /** La tarjeta del concepto. `resalta` es cuál de sus ideas clave sale
+      marcada (solo en la hoja, cuando se llega desde un ejercicio). */
+  function tarjetaConcepto(l, resalta) {
+    return el('div', { class: 'concept-card' }, [
+      el('div', { class: 'concept-card__tag', text: l.concept.tag || 'Concepto' }),
+      el('h2', { class: 'h3', text: l.concept.title }),
+      UI.frag(l.concept.body.map(function (p) { return el('p', { html: UI.rich(p) }); })),
+      el('div', { class: 'keys' }, l.concept.keys.map(function (k, i) {
+        return el('div', { class: 'key-row' + (i === resalta ? ' lesson-idea__clave' : '') }, [
+          el('span', { class: 'key-row__ico', text: '✅' }),
+          el('span', { html: UI.rich(k) })
+        ]);
+      }))
+    ]);
+  }
+
+  function tarjetaCaso(c) {
+    return el('div', { class: 'case-card' }, [
+      el('div', { class: 'case-card__head' }, [
+        el('span', { class: 'case-card__emoji', text: c.emoji }),
+        el('div', [
+          el('div', { class: 'tiny', style: { color: 'var(--blue-dark)' }, text: 'Caso real' }),
+          el('h2', { class: 'case-card__t', text: c.title })
+        ])
+      ]),
+      el('p', { html: UI.rich(c.text) })
+    ]);
+  }
+
+  /** «Aplicado a tu idea». Devuelve también el párrafo y el rótulo, que la
+      pantalla de siempre puede cambiar cuando llega un texto mejor. */
+  function tarjetaAplicado(ej) {
+    var t = w.Venture.terms();
+    var texto = el('p', { style: { marginTop: '8px' }, html: UI.rich(ej ? ej.text : '') });
+    // El color por clase, no en línea: así el tema del negocio puede alcanzarlo.
+    var tag = el('div', { class: 'tiny neg-aplica__k',
+      text: ej && ej.ia ? 'Aplicado a tu idea ✨' : 'Aplicado a tu idea' });
+    return {
+      texto: texto,
+      tag: tag,
+      node: el('div', { class: 'concept-card neg-aplica' }, [
+        tag,
+        el('h2', { class: 'h4', style: { marginTop: '4px' }, text: t.tiene.producto ? t.negocio : 'Tu negocio' }),
+        texto
+      ])
+    };
+  }
 
   function viewConcept() {
     var l = S.lesson;
@@ -515,17 +1367,7 @@
         ])
       ]),
       escuchar ? el('div', { class: 'row', style: { gap: '8px' } }, [escuchar]) : null,
-      el('div', { class: 'concept-card' }, [
-        el('div', { class: 'concept-card__tag', text: l.concept.tag || 'Concepto' }),
-        el('h2', { class: 'h3', text: l.concept.title }),
-        UI.frag(l.concept.body.map(function (p) { return el('p', { html: UI.rich(p) }); })),
-        el('div', { class: 'keys' }, l.concept.keys.map(function (k) {
-          return el('div', { class: 'key-row' }, [
-            el('span', { class: 'key-row__ico', text: '✅' }),
-            el('span', { html: UI.rich(k) })
-          ]);
-        }))
-      ])
+      tarjetaConcepto(l)
     ]);
     return { node: node, check: null };
   }
@@ -535,11 +1377,8 @@
     var lesson = S.lesson;
     var ej = w.Personalize.example(lesson);
     var t = w.Venture.terms();
-
-    var texto = el('p', { style: { marginTop: '8px' }, html: UI.rich(ej ? ej.text : '') });
-    // El color por clase, no en línea: así el tema del negocio puede alcanzarlo.
-    var tag = el('div', { class: 'tiny neg-aplica__k',
-      text: ej && ej.ia ? 'Aplicado a tu idea ✨' : 'Aplicado a tu idea' });
+    var tarjeta = tarjetaAplicado(ej);
+    var texto = tarjeta.texto, tag = tarjeta.tag;
 
     var node = el('div', { class: 'col stagger' }, [
       el('div', { class: 'row', style: { gap: '12px', alignItems: 'flex-start' } }, [
@@ -548,11 +1387,7 @@
           el('div', { class: 'small', text: 'Esto es lo que significa para ' + t.negocio + '.' })
         ])
       ]),
-      el('div', { class: 'concept-card neg-aplica' }, [
-        tag,
-        el('h2', { class: 'h4', style: { marginTop: '4px' }, text: t.tiene.producto ? t.negocio : 'Tu negocio' }),
-        texto
-      ]),
+      tarjeta.node,
       (function () {
         var b = speakBtn(function () { return texto.textContent; }, { text: 'Escuchar' });
         return b ? el('div', { class: 'row', style: { gap: '8px' } }, [b]) : null;
@@ -571,34 +1406,215 @@
     var c = S.lesson.cas;
     var escuchar = speakBtn(function () { return [c.title, c.text]; }, { text: 'Escuchar' });
     var node = el('div', { class: 'col stagger' }, [
-      el('div', { class: 'case-card' }, [
-        el('div', { class: 'case-card__head' }, [
-          el('span', { class: 'case-card__emoji', text: c.emoji }),
-          el('div', [
-            el('div', { class: 'tiny', style: { color: 'var(--blue-dark)' }, text: 'Caso real' }),
-            el('h2', { class: 'case-card__t', text: c.title })
-          ])
-        ]),
-        el('p', { html: UI.rich(c.text) })
-      ]),
+      tarjetaCaso(c),
       escuchar ? el('div', { class: 'row', style: { gap: '8px' } }, [escuchar]) : null
     ]);
     return { node: node, check: null };
+  }
+
+  /* ---------- Lo que estrena una lección convertida ---------- */
+
+  /* Las dos Chispas nuevas de la lección —la de la presentación, con su
+     burbuja, y la del pie, sola— salen de aquí y de ningún otro sitio. Hoy es
+     la dibujada, la misma del mapa y con lo que lleve puesto del negocio. El
+     día que sea otra, se cambia en estas dos funciones. */
+  function chispaDeLeccion(cara, cuerpo) {
+    if (cuerpo) return UI.chispaDice(cara, cuerpo, { grande: true, entrada: true });
+    return w.Mascot.node(cara, 'sm');
+  }
+
+  function caraDeChispa(nodo, cara) {
+    w.Mascot.setMood(nodo, cara);
+  }
+
+  /** Con quién toca la lección: su nombre, si el elenco está y lo conoce.
+      Sin elenco no hay nombre, y la presentación sale solo con Chispa. */
+  function quienAcompana() {
+    var con = S.lesson.intro && S.lesson.intro.con;
+    var E = w.Elenco;
+    try {
+      return (con && E && E.existe && E.existe(con) && E.nombre) ? (E.nombre(con) || '') : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  /** Lo que se lee en voz alta de la presentación. */
+  function introLeida() {
+    var partes = [S.lesson.title, (S.lesson.intro && S.lesson.intro.frase) || ''];
+    var nombre = quienAcompana();
+    if (nombre) partes.push('Hoy te toca con ' + nombre + '.');
+    return partes;
+  }
+
+  /* La presentación: una pantalla y una frase. Chispa dice de qué va, se
+     asoma quien acompaña y se empieza. El concepto y el caso enteros esperan
+     a un toque, para quien quiera leerlos antes. */
+  function viewIntro() {
+    var l = S.lesson;
+    var nombre = quienAcompana();
+    var dibujo = null;
+    if (nombre) {
+      try {
+        var escena = w.Elenco.escena ? w.Elenco.escena({ quien: l.intro.con, forma: 'solo' }) : null;
+        dibujo = escena ? escena.node : null;
+      } catch (e) {
+        console.warn('[leccion] no se pudo pintar a quien acompaña la lección', e);
+      }
+    }
+    var escuchar = speakBtn(introLeida, { text: 'Escuchar' });
+
+    var node = el('div', { class: 'col lesson-intro' }, [
+      el('div', { class: 'tiny lesson-intro__leccion', text: l.title }),
+      chispaDeLeccion(caraPara('reposo'), [
+        el('h2', { class: 'lesson-intro__frase', html: UI.rich((l.intro && l.intro.frase) || '') })
+      ]),
+      nombre ? el('div', { class: 'lesson-intro__con' }, [
+        dibujo,
+        el('div', { class: 'lesson-intro__hoy' }, ['Hoy te toca con ', el('b', { text: nombre })])
+      ]) : null,
+      el('div', { class: 'lesson-intro__mas' }, [
+        escuchar,
+        UI.btn('Leer la idea completa', {
+          variant: 'ghost', size: 'sm', block: false,
+          onClick: function () { hojaIdea(null); }
+        })
+      ])
+    ]);
+    return { node: node, check: null, label: 'Empezar' };
+  }
+
+  /* «La idea completa»: el concepto, el caso y «aplicado a tu idea», enteros
+     y con las tarjetas de siempre. No se tira ni una línea: lo que dejó de
+     ser pantalla está aquí, a un toque desde la presentación, desde el libro
+     de la barra de arriba y desde el pie cuando se falla.
+
+     Si se llega desde un ejercicio (`paso`), la hoja se abre con lo que ese
+     ejercicio enseña resaltado y a la vista: una de las tres ideas clave, o
+     el caso. Así quien falló por no haberla leído la encuentra sin buscarla.
+
+     El párrafo aplicado al negocio es el que ya está escrito; aquí no se le
+     pide nada a la IA. */
+  function hojaIdea(paso) {
+    var l = S.lesson;
+    var clave = (paso && typeof paso.clave === 'number') ? paso.clave : -1;
+    var ej = w.Personalize.example(l);
+    var aplicado = ej ? tarjetaAplicado(ej) : null;
+    var caso = l.cas ? tarjetaCaso(l.cas) : null;
+    if (caso && paso && paso.caso) caso.classList.add('lesson-idea__clave');
+
+    var escuchar = speakBtn(function () {
+      var partes = [l.concept.title].concat(l.concept.body || []).concat(l.concept.keys || []);
+      if (l.cas) partes.push(l.cas.title, l.cas.text);
+      if (aplicado) partes.push('Aplicado a tu idea.', aplicado.texto.textContent);
+      return partes;
+    }, { text: 'Escuchar' });
+
+    /* Mientras la hoja tapa el juego, su reloj no corre y su micrófono no
+       escucha: se avisa al abrir y al cerrarse, se cierre como se cierre. */
+    var destapa = tapa();
+    var hoja = UI.sheet([
+      el('div', { class: 'lesson-idea__cab' }, [
+        el('h2', { class: 'h3 lesson-idea__t', text: 'La idea completa' }),
+        escuchar
+      ]),
+      tarjetaConcepto(l, clave),
+      caso,
+      aplicado ? aplicado.node : null,
+      UI.btn('Volver a la lección', {
+        variant: 'brand', size: 'lg',
+        onClick: function () { UI.closeSheet(); }
+      })
+    ], { onClose: destapa });
+
+    /* Lo resaltado, al centro de la hoja. A mano y sobre la propia hoja: un
+       scrollIntoView movería también lo que hay debajo. */
+    var marcada = hoja.box.querySelector('.lesson-idea__clave');
+    if (marcada) {
+      setTimeout(function () {
+        if (!marcada.isConnected) return;
+        var caja = hoja.box.getBoundingClientRect(), m = marcada.getBoundingClientRect();
+        hoja.box.scrollTop += (m.top - caja.top) - (caja.height - m.height) / 2;
+      }, 60);
+    }
   }
 
   /* ==================================================================
      EJERCICIOS
      ================================================================== */
 
-  function qHead(step, sub) {
+  /* La cabecera de un ejercicio: los avisos («Va de nuez» cuando regresa,
+     «Ejercicio difícil»), la consigna con su aclaración y su altavoz, y el
+     vecino con su globo si el paso dice quién habla.
+
+     El orden es el de la maqueta, y es también el que le sirve a quien usa
+     lector de pantalla: el foco va a la consigna y, avanzando desde ahí, lo
+     primero que se encuentra es lo que dice el vecino —que es donde va lo
+     que hace falta saber para contestar— y después el ejercicio.
+
+     Un paso sin avisos ni vecino devuelve exactamente lo de siempre.
+
+     `turno` solo lo pasa el contrato; los nueve ejercicios de casa se
+     construyen dentro de paint() y su turno es el que está en pantalla. */
+  function qHead(step, sub, opc, turno) {
+    opc = opc || {};
+    turno = turno || S.turno;
+    var titulo = el('h2', { class: 'q-title', text: step.q });
     var texto = el('div', { class: 'col grow', style: { gap: '6px' } }, [
-      el('h2', { class: 'q-title', text: step.q }),
+      titulo,
       (step.sub || sub) ? el('div', { class: 'q-sub', text: step.sub || sub }) : null
     ]);
     // Botón de escucha: lee la pregunta y todas sus opciones, numeradas.
-    var boton = speakBtn(function () { return readableStep(step, sub); });
-    if (!boton) return texto;
-    return el('div', { class: 'q-head-row' }, [texto, boton]);
+    var boton = speakBtn(function () { return loQueSeLee(turno, step, sub); });
+    var fila = boton ? el('div', { class: 'q-head-row' }, [texto, boton]) : texto;
+
+    var avisos = avisosDe(turno, step);
+    var escena = opc.sinPersonaje ? null : personaje(step, 'globo', turno);
+    if (!avisos && !escena) return fila;
+
+    /* Los avisos van delante de la consigna, pero el foco cae en ella: se
+       los cuelga como descripción, para que se oigan igual. */
+    if (avisos) {
+      avisos.id = 'lesson-avisos';
+      titulo.setAttribute('aria-describedby', 'lesson-avisos');
+    }
+    return el('div', { class: 'lesson-cab' }, [avisos, fila, escena ? escena.node : null]);
+  }
+
+  function avisosDe(turno, step) {
+    var lista = [];
+    if (turno && turno.repaso) lista.push(el('span', { class: 'lesson-aviso lesson-aviso--nuez', text: 'Va de nuez' }));
+    if (step.dificil) {
+      // El espacio no se ve, pero sin él el lector de pantalla los lee pegados.
+      if (lista.length) lista.push(' ');
+      lista.push(el('span', { class: 'lesson-aviso lesson-aviso--dificil', text: 'Ejercicio difícil' }));
+    }
+    return lista.length ? el('div', { class: 'lesson-avisos' }, lista) : null;
+  }
+
+  /* El vecino del paso, ya como escena: { node, momento(m, gesto), di(texto) }.
+     La última que se pide es sobre la que reacciona la lección al dar el
+     veredicto. Devuelve null si el paso no dice quién habla, si ese vecino no
+     existe o si el elenco no está cargado: el ejercicio sale sin vecino y la
+     lección sigue. Se pregunta por `window.Elenco` aquí, al pintar, y nunca
+     al cargarse este archivo. */
+  function personaje(step, forma, turno) {
+    var E = w.Elenco;
+    if (!step || !step.quien || !E || typeof E.escena !== 'function') return null;
+    try {
+      if (E.existe && !E.existe(step.quien)) {
+        console.warn('[leccion] el paso nombra a un vecino que no existe: «' + step.quien + '»');
+        return null;
+      }
+      var escena = E.escena({ quien: step.quien, dice: step.dice, forma: forma || 'globo' });
+      if (!escena || !escena.node) return null;
+      // Solo se apunta la del paso en pantalla: la de un juego rezagado no es de nadie.
+      if (S && S.turno === (turno || S.turno)) S.escena = escena;
+      return escena;
+    } catch (e) {
+      console.warn('[leccion] no se pudo pintar al vecino', e);
+      return null;
+    }
   }
 
   /* ==================================================================
@@ -611,11 +1627,19 @@
     return w.Speech.button(getText, opts || {});
   }
 
-  /** Qué se lee de un ejercicio: el enunciado y, numeradas, las respuestas.
-      Sin numerar no hay forma de seguirlas escuchando. */
-  function readableStep(step, sub) {
+  /* Qué se lee de un ejercicio: el enunciado y, numeradas, las respuestas.
+     Sin numerar no hay forma de seguirlas escuchando. Va en dos mitades —la
+     consigna y los campos— porque entre una y otra habla el vecino. */
+  function consignaLeida(step, sub) {
     var partes = [step.q];
     if (step.sub || sub) partes.push(step.sub || sub);
+    return partes;
+  }
+
+  /** Lo que se lee de un paso mirando sus campos. Es lo que vale para los
+      nueve ejercicios de siempre; un juego con campos propios trae su `leer`. */
+  function camposLeidos(step) {
+    var partes = [];
 
     if (step.type === 'tf') {
       partes.push('Afirmación: ' + step.statement);
@@ -639,9 +1663,40 @@
     return partes;
   }
 
+  /* Lo que se lee en voz alta del paso en pantalla, en el orden en que se
+     ve: los avisos, la consigna, lo que dice el vecino y el ejercicio.
+
+     Si lo construido trae `leer`, eso es lo que se lee del ejercicio: el
+     juego sabe qué tiene en pantalla —revuelto, y sin cantar la solución— y
+     la lección no. Sin `leer` se lee por campos, como siempre: para un paso
+     sin avisos, sin vecino y sin `leer`, se lee lo mismo que se leía antes
+     de las lecciones-juego. */
+  function loQueSeLee(turno, step, sub) {
+    var partes = [];
+    if (turno && turno.repaso) partes.push('Va de nuez.');
+    if (step.dificil) partes.push('Ejercicio difícil.');
+    partes = partes.concat(consignaLeida(step, sub));
+
+    var escena = (turno && S && S.turno === turno) ? S.escena : null;
+    if (escena && typeof escena.leer === 'function') {
+      var dicho = escena.leer();
+      if (dicho) partes.push(dicho);
+    }
+
+    var hecho = turno ? turno.hecho : null;
+    if (hecho && typeof hecho.leer === 'function') {
+      try { partes = partes.concat(hecho.leer() || []); }
+      catch (e) { console.error('[leccion] un ejercicio falló al decir qué se lee', e); }
+    } else {
+      partes = partes.concat(camposLeidos(step));
+    }
+    return partes;
+  }
+
   /** Lectura automática del paso, si el usuario la dejó activada. */
   function autoRead(step) {
     if (!w.Speech || !w.Speech.canAuto()) return;
+    var turno = S.turno;
     if (step.type === 'concept') {
       var l = S.lesson;
       w.Speech.autoSpeak([l.concept.title].concat(l.concept.body || []));
@@ -650,15 +1705,33 @@
     } else if (step.type === 'apply') {
       var ej = w.Personalize.example(S.lesson);
       if (ej) w.Speech.autoSpeak(ej.text);
-    } else if (step.q) {
-      w.Speech.autoSpeak(readableStep(step));
+    } else if (step.type === 'intro') {
+      w.Speech.autoSpeak(introLeida());
+    } else if (step.q || (turno && turno.hecho && typeof turno.hecho.leer === 'function')) {
+      // `turno.sub` es la aclaración que un juego le dio a su cabecera; los de casa no la leen solos.
+      w.Speech.autoSpeak(loQueSeLee(turno, step, turno ? turno.sub : undefined));
     }
+  }
+
+  /** Lee algo en voz alta a media partida —el mensaje nuevo, la tarjeta
+      siguiente—, solo si quien juega tiene encendida la lectura automática.
+      Una llamada corta a la anterior, así que lo que llega junto se manda
+      junto. Mientras algo tapa el juego no se lee nada. */
+  function lee(texto) {
+    if (texto == null || texto === '' || (S && S.tapado > 0) || d.hidden) return;
+    if (w.Speech && w.Speech.canAuto()) w.Speech.autoSpeak(texto);
+  }
+
+  /** «Reducir movimiento», tal como lo pide el sistema. */
+  function quieto() {
+    try { return !!(w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+    catch (e) { return false; }
   }
 
   /* ---------- quiz (una respuesta) ---------- */
   function exQuiz(step) {
     var chosen = -1;
-    var opts = UI.shuffle(step.opts.map(function (o, i) { return { o: o, i: i }; }), hash(step.q));
+    var opts = UI.shuffle(step.opts.map(function (o, i) { return { o: o, i: i }; }), semilla(step));
     var list = el('div', { class: 'col stagger', style: { gap: '10px' } });
 
     opts.forEach(function (item, idx) {
@@ -773,7 +1846,7 @@
   /* ---------- selección múltiple ---------- */
   function exMulti(step) {
     var picked = {};
-    var opts = UI.shuffle(step.opts.map(function (o, i) { return o; }), hash(step.q));
+    var opts = UI.shuffle(step.opts.map(function (o, i) { return o; }), semilla(step));
     var list = el('div', { class: 'col stagger', style: { gap: '10px' } });
 
     opts.forEach(function (o, idx) {
@@ -829,6 +1902,12 @@
           ok: ok,
           title: ok ? '¡Todas correctas!' : 'Casi: ' + resumen.join(' y '),
           explain: step.explain,
+          faltaron: faltaron,
+          sobraron: sobraron,
+          /* En una convertida el título es de Chispa, y la cuenta de lo que
+             faltó y lo que sobró baja a ser la primera línea del texto. De
+             «nos», como todo lo que se lee al fallar. */
+          nota: (S.conv && !ok) ? cuentaDeNos(faltaron, sobraron) : undefined,
           details: byCorrectFirst(opts.map(function (o, i) {
             return { ok: !!o.ok, t: o.t, why: o.why, pick: !!picked[i] };
           }))
@@ -837,38 +1916,63 @@
     };
   }
 
+  /** «Nos faltó 1 correcta y marcamos 2 que no lo eran.» */
+  function cuentaDeNos(faltaron, sobraron) {
+    var partes = [];
+    if (faltaron) partes.push(faltaron === 1 ? 'nos faltó 1 correcta' : 'nos faltaron ' + faltaron + ' correctas');
+    if (sobraron) partes.push(sobraron === 1 ? 'marcamos 1 que no lo era' : 'marcamos ' + sobraron + ' que no lo eran');
+    if (!partes.length) return undefined;
+    var frase = partes.join(' y ');
+    return frase.charAt(0).toUpperCase() + frase.slice(1) + '.';
+  }
+
   /* ---------- ordenar (banco de fichas) ---------- */
   function exOrder(step) {
     var answer = [];
     var bank = el('div', { class: 'row wrap', style: { gap: '9px' } });
     var slots = el('div', { class: 'col', style: { gap: '9px' } });
 
-    function repaint() {
+    /* Un hueco lleno es un botón: quitar una ficha mal puesta era tocar un
+       <div>, y con teclado o con lector de pantalla no había forma; solo
+       quedaba comprobar y perder la vida. Un hueco vacío no hace nada, y
+       sigue siendo lo que era.
+
+       `devuelta` es la ficha que se acaba de quitar: el foco se va con ella
+       al banco, porque el botón que lo tenía ya no existe. */
+    function repaint(devuelta) {
       UI.clear(slots);
       step.items.forEach(function (_, i) {
         var val = answer[i];
-        var s = el('div', {
-          class: 'order-item' + (val == null ? '' : ''),
-          style: val == null ? { borderStyle: 'dashed', background: 'var(--line-2)' } : {},
-          onclick: function () {
-            if (S.phase !== 'answer' || val == null) return;
-            w.Sound.tap();
-            answer.splice(i, 1);
-            repaint();
-          }
-        }, [
+        var dentro = [
           el('span', { class: 'order-item__num', text: String(i + 1) }),
           el('span', { class: 'grow', text: val == null ? '—' : val, style: val == null ? { color: 'var(--ink-3)' } : {} })
-        ]);
-        slots.appendChild(s);
+        ];
+        slots.appendChild(val == null
+          ? el('div', { class: 'order-item', style: { borderStyle: 'dashed', background: 'var(--line-2)' } }, dentro)
+          : el('button', {
+              class: 'order-item lesson-quita', type: 'button',
+              // Un <button> centra su texto y no se estira solo: se le dice aquí, para que la fila se vea como siempre.
+              style: { width: '100%', textAlign: 'left' },
+              'aria-label': 'Quitar: ' + val + ' (lugar ' + (i + 1) + ')',
+              onclick: function () {
+                if (S.phase !== 'answer') return;
+                w.Sound.tap();
+                answer.splice(i, 1);
+                repaint(val);
+              }
+            }, dentro));
       });
       UI.qsa('.token', bank).forEach(function (t) {
         t.classList.toggle('is-used', answer.indexOf(t.dataset.val) >= 0);
+        if (devuelta != null && t.dataset.val === devuelta) {
+          try { t.focus({ preventScroll: true }); } catch (e) {}
+        }
       });
       enablePrimary(answer.length === step.items.length, 'Comprobar');
     }
 
-    UI.shuffle(step.items, hash(step.q)).forEach(function (it) {
+    var revueltas = UI.shuffle(step.items, semilla(step));
+    revueltas.forEach(function (it) {
       var t = el('button', { class: 'token', type: 'button', data: { val: it }, onclick: function () {
         if (S.phase !== 'answer') return;
         if (answer.indexOf(it) >= 0) return;
@@ -889,24 +1993,29 @@
 
     return {
       node: node,
+      /* Se leen las fichas como están en el banco, revueltas. Leerlas de los
+         datos, que están escritos en el orden correcto, era cantar la respuesta. */
+      leer: function () {
+        return [revueltas.length + ' elementos para ordenar, revueltos.'].concat(revueltas);
+      },
       check: function () {
         if (answer.length !== step.items.length) return null;
-        var ok = true;
-        UI.qsa('.order-item', slots).forEach(function (row, i) {
-          var right = answer[i] === step.items[i];
-          row.classList.add(right ? 'is-ok' : 'is-ko');
-          if (!right) ok = false;
+        var ok = answer.every(function (a, i) { return a === step.items[i]; });
+        /* Corregido, ya no hay nada que quitar: los huecos dejan de ser
+           botones y enseñan el orden correcto, se haya acertado o no. */
+        UI.clear(slots);
+        step.items.forEach(function (it, i) {
+          slots.appendChild(el('div', { class: 'order-item is-ok' }, [
+            el('span', { class: 'order-item__num', text: String(i + 1) }),
+            el('span', { class: 'grow', text: it })
+          ]));
         });
-        if (!ok) {
-          UI.clear(slots);
-          step.items.forEach(function (it, i) {
-            slots.appendChild(el('div', { class: 'order-item is-ok' }, [
-              el('span', { class: 'order-item__num', text: String(i + 1) }),
-              el('span', { class: 'grow', text: it })
-            ]));
-          });
-        }
-        return { ok: ok, explain: step.explain, title: ok ? '¡Orden perfecto!' : 'Este es el orden correcto' };
+        return {
+          ok: ok, explain: step.explain,
+          title: ok ? '¡Orden perfecto!' : 'Este es el orden correcto',
+          // En una convertida el título es de Chispa; el dato baja a la primera línea del texto.
+          nota: (S.conv && !ok) ? 'Este es el orden correcto.' : undefined
+        };
       }
     };
   }
@@ -914,7 +2023,7 @@
   /* ---------- emparejar ---------- */
   function exMatch(step) {
     var left = step.pairs.map(function (p) { return p[0]; });
-    var right = UI.shuffle(step.pairs.map(function (p) { return p[1]; }), hash(step.q) + 7);
+    var right = UI.shuffle(step.pairs.map(function (p) { return p[1]; }), semilla(step) + 7);
     var selL = null, selR = null, done = {}, wrongCount = 0;
 
     var grid = el('div', { class: 'match-row', style: { alignItems: 'start' } });
@@ -973,14 +2082,25 @@
 
     return {
       node: node,
+      /* Se lee cada columna como está en pantalla: la de la derecha, revuelta.
+         Leer los datos era decir cada pareja ya unida. */
+      leer: function () {
+        return ['Primera columna.'].concat(left).concat(['Segunda columna.']).concat(right);
+      },
       check: function () {
         if (Object.keys(done).length !== left.length) return null;
+        var extra = wrongCount
+          ? 'Emparejado con ' + UI.count(wrongCount, 'intento extra', 'intentos extra')
+          : '';
         return {
-          ok: wrongCount === 0,
+          /* En una convertida se perdona un par mal unido —un dedo mal
+             puesto—; al segundo ya cuenta como fallo. En las demás, como
+             siempre: cualquier intento de más es fallo. */
+          ok: wrongCount <= (S.conv ? 1 : 0),
           explain: step.explain,
-          title: wrongCount === 0
-            ? '¡Todo emparejado!'
-            : 'Emparejado con ' + UI.count(wrongCount, 'intento extra', 'intentos extra')
+          title: extra || '¡Todo emparejado!',
+          // En una convertida el título es de Chispa; los intentos de más bajan al texto.
+          nota: (S.conv && extra) ? extra + '.' : undefined
         };
       }
     };
@@ -993,33 +2113,56 @@
     var textWrap = el('div', { class: 'card', style: { lineHeight: '2.4', fontSize: 'var(--fs-md)', fontWeight: '700' } });
     var bank = el('div', { class: 'row wrap', style: { gap: '9px' } });
 
-    function repaint() {
+    var corregido = false;     // ya se comprobó: los huecos dejan de poder tocarse
+
+    /* El hueco de la frase. Vacío no hace nada; lleno es un botón que
+       devuelve su palabra al banco —antes era un <span> con onclick, que ni
+       el teclado ni el lector de pantalla podían tocar—; y ya corregido
+       vuelve a ser texto, en verde. Los tres miden lo que pide un dedo. */
+    function hueco(i) {
+      var val = filled[i];
+      var estilo = { margin: '0 4px', cursor: 'pointer', minWidth: '70px', justifyContent: 'center' };
+      if (!val) {
+        return el('span', { class: 'chip chip--outline lesson-hueco', style: estilo }, [
+          el('span', { 'aria-hidden': 'true', text: '______' }),
+          el('span', { class: 'sr-only', text: 'hueco' })
+        ]);
+      }
+      if (corregido) {
+        estilo.cursor = '';
+        return el('span', { class: 'chip chip--green lesson-hueco', style: estilo, text: val });
+      }
+      return el('button', {
+        class: 'chip chip--blue lesson-hueco', type: 'button', style: estilo,
+        'aria-label': 'Quitar: ' + val, text: val,
+        onclick: function () {
+          if (S.phase !== 'answer') return;
+          w.Sound.tap();
+          filled[i] = null;
+          repaint(val);
+        }
+      });
+    }
+
+    // `devuelta`: la palabra que se acaba de quitar. El foco se va con ella al banco.
+    function repaint(devuelta) {
       UI.clear(textWrap);
       parts.forEach(function (p, i) {
         textWrap.appendChild(d.createTextNode(p));
-        if (i < parts.length - 1) {
-          var val = filled[i];
-          textWrap.appendChild(el('span', {
-            class: 'chip ' + (val ? 'chip--blue' : 'chip--outline'),
-            style: { margin: '0 4px', cursor: 'pointer', minWidth: '70px', justifyContent: 'center' },
-            text: val || '______',
-            onclick: function () {
-              if (S.phase !== 'answer' || !val) return;
-              w.Sound.tap();
-              filled[i] = null;
-              repaint();
-            }
-          }));
-        }
+        if (i < parts.length - 1) textWrap.appendChild(hueco(i));
       });
       UI.qsa('.token', bank).forEach(function (t) {
         t.classList.toggle('is-used', filled.indexOf(t.dataset.val) >= 0);
+        if (devuelta != null && t.dataset.val === devuelta) {
+          try { t.focus({ preventScroll: true }); } catch (e) {}
+        }
       });
       var complete = step.answer.every(function (_, i) { return !!filled[i]; });
       enablePrimary(complete, 'Comprobar');
     }
 
-    UI.shuffle(step.bank, hash(step.text)).forEach(function (word) {
+    var palabras = UI.shuffle(step.bank, semilla(step, step.text));
+    palabras.forEach(function (word) {
       bank.appendChild(el('button', { class: 'token', type: 'button', data: { val: word }, onclick: function () {
         if (S.phase !== 'answer') return;
         if (filled.indexOf(word) >= 0) return;
@@ -1042,21 +2185,31 @@
 
     return {
       node: node,
+      /* La frase con sus huecos y las palabras del banco, como están en
+         pantalla. Antes no se leía ninguna de las dos cosas: se buscaba un
+         campo que no existe. */
+      leer: function () {
+        var frase = [];
+        parts.forEach(function (p, i) {
+          // Sin la coma o el punto que el trozo traiga pegado al hueco: los trozos ya se leen separados por comas.
+          var t = String(p).replace(/\s+/g, ' ').replace(/^[\s,;:.]+|[\s,;:]+$/g, '');
+          if (/[0-9A-Za-zÀ-ÿ]/.test(t)) frase.push(t);
+          if (i < parts.length - 1) frase.push('hueco');
+        });
+        return ['Frase: ' + frase.join(', ') + '.', 'Palabras: ' + palabras.join(', ') + '.'];
+      },
       check: function () {
         var ok = step.answer.every(function (a, i) { return filled[i] === a; });
-        if (!ok) {
-          filled = step.answer.slice();
-          repaint();
-          UI.qsa('.chip', textWrap).forEach(function (c) {
-            c.classList.remove('chip--outline', 'chip--blue');
-            c.classList.add('chip--green');
-          });
-        } else {
-          UI.qsa('.chip', textWrap).forEach(function (c) {
-            c.classList.remove('chip--blue'); c.classList.add('chip--green');
-          });
-        }
-        return { ok: ok, explain: step.explain, title: ok ? '¡Frase completa!' : 'Así queda la frase' };
+        // Corregido: la frase queda como debe ser, en verde, y ya no se toca.
+        if (!ok) filled = step.answer.slice();
+        corregido = true;
+        repaint();
+        return {
+          ok: ok, explain: step.explain,
+          title: ok ? '¡Frase completa!' : 'Así queda la frase',
+          // En una convertida el título es de Chispa; el dato baja a la primera línea del texto.
+          nota: (S.conv && !ok) ? 'Así queda la frase.' : undefined
+        };
       }
     };
   }
@@ -1068,15 +2221,59 @@
     var bandEl = el('div', { class: 'small t-center', text: '' });
     var input = el('input', {
       class: 'range', type: 'range',
-      min: step.min, max: step.max, step: step.step, value: val
+      min: step.min, max: step.max, step: step.step, value: val,
+      style: { flex: '1', minWidth: '0' },      // entre sus dos botones, se queda con lo que sobra
+      'aria-label': step.q, 'aria-valuetext': fmtVal(val, step.unit)
     });
 
-    input.addEventListener('input', function () {
+    /* «−» y «+»: la otra forma de mover el valor. La pista mide 12 px y el
+       pulgar 30, y hasta ahora no había más camino que arrastrarlo; quien no
+       puede arrastrar —o no atina— no podía contestar. Cada toque mueve un
+       paso, igual que una flecha del teclado. Arrastrar sigue valiendo. */
+    var menos = botonDePaso('−', 'Bajar un paso', -1);
+    var mas = botonDePaso('+', 'Subir un paso', 1);
+
+    function botonDePaso(signo, nombre, hacia) {
+      return el('button', {
+        class: 'icon-btn lesson-paso', type: 'button', 'aria-label': nombre, text: signo,
+        onclick: function () {
+          if (S.phase !== 'answer') return;
+          var antes = input.value;
+          if (hacia > 0) input.stepUp(); else input.stepDown();
+          if (input.value === antes) return;        // ya estaba en el tope
+          var b = pinta();
+          w.Sound.tap();
+          input.__last = val;
+          // El número cambia lejos del botón: a quien no lo ve hay que decírselo.
+          // Con su punto: dos toques seguidos se dicen juntos, y sin él se leerían de corrido.
+          var dicho = fmtVal(val, step.unit) + (b ? '. ' + b.label : '');
+          anuncia(/[.!?…]$/.test(dicho) ? dicho : dicho + '.');
+        }
+      });
+    }
+
+    /** Lleva a la pantalla el valor que tenga el control. Devuelve su banda. */
+    function pinta() {
       val = parseFloat(input.value);
       valueEl.textContent = fmtVal(val, step.unit);
       var b = bandFor(step, val);
       bandEl.textContent = b ? b.label : '';
       bandEl.style.color = b ? toneColor(b.tone) : 'var(--ink-3)';
+      input.setAttribute('aria-valuetext', fmtVal(val, step.unit) + (b ? ', ' + b.label : ''));
+      topes();
+      return b;
+    }
+
+    /* En el tope el botón se apaga a la vista, pero sigue siendo botón: con
+       `disabled` perdería el foco quien llegó ahí con el teclado. */
+    function topes() {
+      menos.setAttribute('aria-disabled', String(val <= step.min));
+      mas.setAttribute('aria-disabled', String(val >= step.max));
+    }
+    topes();
+
+    input.addEventListener('input', function () {
+      pinta();
       if (Math.abs(val - (input.__last == null ? val : input.__last)) >= step.step) w.Sound.tap();
       input.__last = val;
     });
@@ -1086,7 +2283,7 @@
       el('div', { class: 'slider-box' }, [
         valueEl,
         bandEl,
-        input,
+        el('div', { class: 'lesson-pasos', style: { display: 'flex', alignItems: 'center', gap: '10px' } }, [menos, input, mas]),
         el('div', { class: 'slider-box__scale' }, [
           el('span', { text: fmtVal(step.min, step.unit) }),
           el('span', { text: fmtVal(step.max, step.unit) })
@@ -1100,12 +2297,26 @@
       check: function () {
         var b = bandFor(step, val);
         var ok = val >= step.best[0] && val <= step.best[1];
+        var ideal = fmtVal(step.best[0], step.unit) + ' a ' + fmtVal(step.best[1], step.unit);
         valueEl.style.color = ok ? 'var(--green-dark)' : 'var(--red)';
-        bandEl.textContent = (b ? b.label : '') + (ok ? '' : ' · Rango ideal: ' + fmtVal(step.best[0], step.unit) + ' a ' + fmtVal(step.best[1], step.unit));
+        bandEl.textContent = (b ? b.label : '') + (ok ? '' : ' · Rango ideal: ' + ideal);
+
+        /* En una convertida una sola explicación no alcanza, porque se puede
+           caer en bandas distintas y cada una dice lo suyo: la explicación es
+           el mensaje de la banda en la que se cayó (`propio`), y el rango
+           ideal baja a ser la primera línea del texto. */
+        if (S.conv) {
+          return {
+            ok: ok,
+            propio: true,
+            explain: (b && b.msg) || '',
+            nota: 'Rango ideal: ' + ideal + '.',
+            details: bandDetails(step, b)
+          };
+        }
         return {
           ok: ok,
-          explain: 'Rango ideal: **' + fmtVal(step.best[0], step.unit) + ' a ' +
-                   fmtVal(step.best[1], step.unit) + '**. ' + (step.explain || ''),
+          explain: 'Rango ideal: **' + ideal + '**. ' + (step.explain || ''),
           title: ok ? '¡Buen criterio!' : 'Ajusta tu criterio',
           details: bandDetails(step, b)
         };
@@ -1146,7 +2357,7 @@
 
   function exSim(step) {
     var chosen = -1;
-    var opts = UI.shuffle(step.opts, hash(step.q));
+    var opts = UI.shuffle(step.opts, semilla(step));
     var list = el('div', { class: 'col stagger', style: { gap: '10px' } });
     var outWrap = el('div', { class: 'col', style: { gap: '10px' } });
 
@@ -1293,6 +2504,21 @@
     return Math.abs(h);
   }
 
+  /* La semilla con la que un ejercicio baraja lo suyo. Sale de su consigna
+     (o del texto que se le dé), así que las opciones salen revueltas igual
+     cada vez que se abre la lección… salvo cuando el ejercicio regresa al
+     final: ahí es otra, para que no se resuelva de memoria por posición. */
+  var OTRA_VUELTA = 104729;
+
+  function semillaDe(turno, texto) {
+    return hash(texto) + (turno && turno.repaso ? OTRA_VUELTA : 0);
+  }
+
+  /** La de los ejercicios de casa, que se construyen con su turno en pantalla. */
+  function semilla(step, texto) {
+    return semillaDe(S.turno, texto == null ? step.q : texto);
+  }
+
   /* ==================================================================
      SIN VIDAS
      ================================================================== */
@@ -1324,6 +2550,10 @@
     var eta = w.Engine.heartsETA();
     var puedePagar = w.Store.state.coins >= V.recarga;
 
+    /* Este aviso sale casi un segundo después del fallo, y para entonces
+       puede haber ya otro ejercicio en pantalla: mientras lo tapa, en pausa. */
+    var destapa = tapa();
+
     UI.modal([
       el('div', { class: 'mascot mascot--lg is-think', style: { margin: '0 auto' }, html: w.Mascot.svg('think') }),
       el('h3', { class: 'h2', text: 'Se acabó la energía' }),
@@ -1350,7 +2580,7 @@
       guinoImpulso(),
 
       UI.btn('Salir de la lección', { variant: 'flat', onClick: function () { UI.closeModal(); exit(); } })
-    ], { dismissible: false });
+    ], { dismissible: false, onClose: destapa });
   }
 
   /**
@@ -1380,17 +2610,42 @@
     return g;
   }
 
+  /* La ✕. Si salir no cuesta nada, se sale sin preguntar. En una lección de
+     siempre eso son las dos primeras pantallas, que solo se leen. En una
+     convertida no hay pantallas de leer: se pregunta en cuanto hay una
+     respuesta dada —también con el veredicto del primer ejercicio todavía
+     en pantalla, que ya pudo costar una vida—, y antes no. */
   function confirmExit() {
-    if (S.i <= 1) return exit();
+    if (S.conv ? !S.contestado : S.i <= 1) return exit();
+    // La pregunta tapa el juego: mientras se decide, su reloj no corre.
+    var destapa = tapa();
     UI.confirm({
       title: '¿Salir de la lección?',
       text: 'Perderás el avance de esta sesión.',
       ok: 'Sí, salir', cancel: 'Seguir aprendiendo', danger: true, mood: 'sad'
-    }).then(function (yes) { if (yes) exit(); });
+    }).then(function (yes) {
+      // Si se sale, no se reanuda nada para apagarlo un instante después.
+      if (yes) exit();
+      else destapa();
+    });
+  }
+
+  /* El paso en curso apaga lo suyo y deja de ser el de nadie: a partir de
+     aquí, `L.activo()` es falso para cualquier juego de esta sesión. */
+  function sueltaPaso() {
+    cierraPaso();
+    S.turno = null;
+    S.escena = null;
   }
 
   function exit() {
+    S.salio = true;          // lo que llegue tarde —el aviso de energía— ya no sale
+    sueltaPaso();
     if (w.Speech) w.Speech.stop();
+    /* Si había una hoja abierta —«La idea completa», «Explicar mi error»— se
+       cierra con la lección. Se puede salir con ella puesta desde el aviso de
+       energía, que va por encima, y se quedaba tapando el mapa. */
+    UI.closeSheet();
     w.App.showChrome(true);
     UI.Router.go('home', {}, 'back');
   }
@@ -1400,6 +2655,7 @@
      ================================================================== */
 
   function finish() {
+    sueltaPaso();
     var lesson = S.lesson;
     var total = Math.max(1, S.answered);
     var acc = Math.round((S.correct / total) * 100);
@@ -1408,7 +2664,10 @@
     var day = w.Engine.touchDay();
 
     var bonus = S.errors === 0 ? 15 : 0;
-    var totalXP = S.xp + lesson.xp + bonus;
+    /* En una convertida lo ganado por los ejercicios es una parte de la
+       lección —cinco de nueve— y puede no ser entero: se redondea aquí, una
+       sola vez, antes de sumarlo a lo demás. */
+    var totalXP = Math.round(S.xp) + lesson.xp + bonus;
     var gained = w.Engine.addXP(totalXP, true);
     w.Engine.addCoins(res.first ? 12 : 4);
 
@@ -1423,12 +2682,18 @@
     w.Sound.complete();
     w.FX.celebrate();
 
+    /* El cierre de una convertida: el vecino que acompaña a Chispa al
+       terminar. El título grande no cambia; lo suyo va debajo. */
+    var cierre = S.conv ? cierreDe(lesson) : null;
+    var chispa = el('div', { style: { position: 'relative', display: 'grid', placeItems: 'center' } }, [
+      el('div', { class: 'rays' }),
+      el('div', { class: 'mascot mascot--xl is-party', html: w.Mascot.svg('party') })
+    ]);
+
     var wrap = el('div', { class: 'finish anim-in' }, [
-      el('div', { style: { position: 'relative', display: 'grid', placeItems: 'center' } }, [
-        el('div', { class: 'rays' }),
-        el('div', { class: 'mascot mascot--xl is-party', html: w.Mascot.svg('party') })
-      ]),
+      (cierre && cierre.vecino) ? el('div', { class: 'lesson-cierre__duo' }, [chispa, cierre.vecino]) : chispa,
       el('h2', { class: 'h1', text: S.errors === 0 ? '¡Perfecto!' : '¡Lección completada!' }),
+      cierre ? cierre.node : null,
       el('p', { class: 'p', text: lesson.title }),
       el('div', { class: 'finish__stats' }, [
         statBox('XP ganado', '+' + gained, '#FFC800', '#D9A400'),
@@ -1494,6 +2759,55 @@
     }
     wrap.appendChild(actions);
     body.appendChild(wrap);
+  }
+
+  /* El cierre de una lección convertida (`lesson.cierre`): quién acompaña a
+     Chispa al terminar y qué dice.
+
+     Su título, su frase de celebrar y el logro solo salen si se lo ganó: si
+     el ejercicio que sostiene el logro (`cierre.si`, su sitio en `steps`) se
+     acertó, a la primera o cuando regresó. Si no, el vecino dice su frase de
+     `otra` y nada más: quien falló todo no puede terminar leyendo «Defendiste
+     tu precio sin bajarlo» con un 0%. Aquí no se promete de más.
+
+     Un cierre sin `si` no sostiene nada: el vecino acompaña y dice su frase,
+     sin título ni logro.
+
+     Devuelve { vecino, node } —el dibujo, que va junto a Chispa, y las
+     líneas, que van bajo el título—, o null si no hay nada que pintar. Sin
+     elenco no hay dibujo ni frase (no se sabría de quién es), pero el título
+     y el logro ganados salen igual. */
+  function cierreDe(lesson) {
+    var c = lesson.cierre;
+    if (!c || typeof c !== 'object') return null;
+    var sostiene = typeof c.si === 'number';
+    var ganado = sostiene && S.resueltos[c.si] === true;
+    var dice = (ganado || !sostiene) ? c.dice : c.otra;
+
+    var E = w.Elenco, nombre = '', vecino = null;
+    try {
+      if (c.quien && E && E.existe && E.existe(c.quien)) {
+        nombre = (E.nombre && E.nombre(c.quien)) || '';
+        if (typeof E.escena === 'function') {
+          var escena = E.escena({ quien: c.quien, forma: 'solo' });
+          // Con su gesto: si celebra, brinca. Si no se lo ganó, se queda como está.
+          if (ganado || !sostiene) escena.momento('acierto');
+          vecino = el('div', { class: 'lesson-cierre__vecino' }, [escena.node]);
+        }
+      }
+    } catch (e) {
+      console.warn('[leccion] no se pudo pintar a quien cierra la lección', e);
+      vecino = null;
+    }
+
+    var lineas = [];
+    if (ganado && c.titulo) lineas.push(el('h3', { class: 'lesson-cierre__t', text: c.titulo }));
+    // Con `sin-iconos`: un emoji en lo que dice el vecino es parte de su frase.
+    if (dice && nombre) lineas.push(el('p', { class: 'lesson-cierre__dice sin-iconos', text: '«' + dice + '» — ' + nombre }));
+    if (ganado && c.logro) lineas.push(el('p', { class: 'lesson-cierre__logro', text: c.logro }));
+
+    if (!lineas.length && !vecino) return null;
+    return { vecino: vecino, node: lineas.length ? el('div', { class: 'lesson-cierre' }, lineas) : null };
   }
 
   /* La pregunta del día de Chispa, dentro de la celebración. Cabe en la misma
@@ -1590,6 +2904,55 @@
       el('span', { text: value })
     ]);
   }
+
+  /* ==================================================================
+     EL REGISTRO DE JUEGOS
+
+     El único nombre que este archivo deja en `window`. Cada juego nuevo vive
+     en su archivo, se carga después de este y se registra al cargarse:
+
+       window.Juegos.registrar(tipo, crea, opciones)
+         crea      function (paso, L) { … return { node, check, … }; }
+         opciones  { sinVida: true, sinNota: true }   para el tipo que nunca
+                   cuesta una vida y nunca entra en la nota
+
+     Este archivo no nombra ningún tipo nuevo: lo que un juego tiene de
+     especial lo dice su registro.
+     ================================================================== */
+
+  w.Juegos = {
+    registrar: function (tipo, crea, opciones) {
+      if (typeof tipo !== 'string' || !tipo || typeof crea !== 'function') {
+        console.warn('[juegos] registro ignorado: hacen falta el tipo y la función que lo construye', tipo);
+        return false;
+      }
+      if (DE_HOY.indexOf(tipo) >= 0 || DE_LA_CASA.indexOf(tipo) >= 0) {
+        console.warn('[juegos] «' + tipo + '» es de la propia lección: registro ignorado');
+        return false;
+      }
+      if (REGISTRO[tipo]) {
+        console.warn('[juegos] «' + tipo + '» ya estaba registrado: se queda el primero');
+        return false;
+      }
+      opciones = opciones || {};
+      REGISTRO[tipo] = {
+        crea: crea,
+        sinVida: opciones.sinVida === true,
+        sinNota: opciones.sinNota === true
+      };
+      return true;
+    },
+
+    /** ¿Hay un juego registrado para ese tipo? */
+    tiene: function (tipo) {
+      return typeof tipo === 'string' && !!REGISTRO[tipo];
+    },
+
+    /** Los tipos registrados, en el orden en que llegaron. */
+    tipos: function () {
+      return Object.keys(REGISTRO);
+    }
+  };
 
   UI.Router.register('lesson', render);
 })(window, document);

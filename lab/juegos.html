@@ -17,19 +17,19 @@
   Casi todos los teléfonos se pueden jugar. Las clases nuevas empiezan por
   .jg- y viven aquí; si se aprueba, se mudan a css/screens.css.
 
-  Los personajes viven en lab/elenco (un archivo .js y uno .css por cada
-  uno) y esta página los carga de ahí. Su hoja completa, con todos sus
-  momentos y tamaños, es lab/elenco/index.html.
+  Los personajes ya son un módulo de la app: viven en js/elenco y css/elenco
+  (un archivo .js y uno .css por cada uno) y esta página los carga de ahí.
+  Su hoja completa, con todos sus momentos y tamaños, es lab/elenco/index.html.
 -->
 
 <link rel="stylesheet" href="../css/fonts.css">
 <link rel="stylesheet" href="../css/tokens.css">
-<link rel="stylesheet" href="elenco/base.css">
-<link rel="stylesheet" href="elenco/lupe.css">
-<link rel="stylesheet" href="elenco/beto.css">
-<link rel="stylesheet" href="elenco/vale.css">
-<link rel="stylesheet" href="elenco/mau.css">
-<link rel="stylesheet" href="elenco/ramiro.css">
+<link rel="stylesheet" href="../css/elenco/base.css">
+<link rel="stylesheet" href="../css/elenco/lupe.css">
+<link rel="stylesheet" href="../css/elenco/beto.css">
+<link rel="stylesheet" href="../css/elenco/vale.css">
+<link rel="stylesheet" href="../css/elenco/mau.css">
+<link rel="stylesheet" href="../css/elenco/ramiro.css">
 
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -180,7 +180,7 @@
   .hoja .cita { margin-top: 5px; font-style: italic; font-weight: 900; opacity: .9; }
 
   /* ------------------------- personajes -------------------------
-     Cómo respiran, parpadean y esperan viene de lab/elenco/base.css y de
+     Cómo respiran, parpadean y esperan viene de css/elenco/base.css y de
      un archivo .css por personaje. Aquí solo va la escena que los rodea. */
 
   .escena { display: flex; align-items: flex-end; gap: 6px; }
@@ -660,23 +660,25 @@
 <div class="ideas" id="ideas"></div>
 
 <!-- El elenco: primero los textos, luego el dibujo y al final un archivo por personaje. -->
-<script src="elenco/datos.js"></script>
-<script src="elenco/dibujo.js"></script>
-<script src="elenco/lupe.js"></script>
-<script src="elenco/beto.js"></script>
-<script src="elenco/vale.js"></script>
-<script src="elenco/mau.js"></script>
-<script src="elenco/ramiro.js"></script>
+<script src="../js/elenco/datos.js"></script>
+<script src="../js/elenco/dibujo.js"></script>
+<script src="../js/elenco/lupe.js"></script>
+<script src="../js/elenco/beto.js"></script>
+<script src="../js/elenco/vale.js"></script>
+<script src="../js/elenco/mau.js"></script>
+<script src="../js/elenco/ramiro.js"></script>
 <script>
 (function () {
   'use strict';
 
   /* =================================================================
-     EL ELENCO vive en lab/elenco: datos.js (quién es cada quien),
+     EL ELENCO vive en js/elenco: datos.js (quién es cada quien),
      dibujo.js (cómo se dibuja una persona) y un archivo por personaje.
-     Esta página los carga antes que este código, así que aquí ya existen
-     ELENCO, CHISPA y persona(id, momento).
+     Esta página los carga antes que este código, así que aquí ya existe
+     Elenco, el único nombre que dejan. De él salen los tres que usa la
+     maqueta.
      ================================================================= */
+  var persona = Elenco.persona, ELENCO = Elenco.ELENCO, CHISPA = Elenco.CHISPA;
 
   function pintar(nodo, animo) {
     nodo.innerHTML = persona(nodo.getAttribute('data-pj'), animo || nodo.getAttribute('data-animo'));

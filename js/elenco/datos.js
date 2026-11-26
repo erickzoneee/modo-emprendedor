@@ -1,3 +1,18 @@
+/* ==========================================================================
+   EL ELENCO — los datos
+
+   Los cinco vecinos del barrio y Chispa: lo que se lee de cada quien y cómo
+   reaccionan. Es el primer archivo del módulo y el que publica su único
+   nombre global, `window.Elenco`; los demás (dibujo.js, un archivo por
+   personaje y escena.js) le cuelgan lo suyo, en ese orden.
+
+   Aquí no hay nada que necesite navegador: `tools/check-elenco.js` y el
+   verificador de lecciones lo cargan con un `window` de mentira.
+   Las reglas de dibujo están en js/elenco/LEEME.md.
+   ========================================================================== */
+(function (w) {
+  'use strict';
+
   /* =================================================================
      EL ELENCO — quién es cada quien
      Aquí va lo que se lee (edad, historia, muletillas, frases). Lo que se ve
@@ -125,6 +140,20 @@
     relacion: 'Beto fue el primero que le hizo caso. De esa cuenta nació su libreta.',
     ensena: 'parar un segundo antes de festejar: apalabrado no es cobrado',
     fotos: { reposo: 'feliz', acierto: 'celebrando', fallo: 'triste', sorpresa: 'sorpresa' },
+    /* Dentro de la lección Chispa no es la foto: es la dibujada, la misma del
+       mapa (Mascot). Esta es la cara que le toca en cada momento del pie: al
+       fallar, `fallo` y enseguida `explica`. La de sorpresa no está a
+       propósito: dibujada se confunde con la de celebrar, así que un giro se
+       pinta como cualquier fallo y lo cuenta el vecino. */
+    caras: { reposo: 'happy', acierto: 'party', dinero: 'money', fallo: 'sad', explica: 'think' },
+    /* Los títulos del pie, tal como los aprobó el panel (lab/elenco/biblia.json,
+       final.guion). Rotan. Si aciertas habla de «tú»; si fallas, de «nos».
+       «Va de nuez» va primero porque promete otra vuelta: en el repaso, donde
+       ya no la hay, solo rotan los otros dos. */
+    hoja: {
+      acierto: ['¡Esa la sacaste tú!', '¡Ya prendió!', '¡Así se hace!'],
+      fallo: ['Va de nuez', 'Nos agarró en curva', 'Casi la sacamos']
+    },
     frases: {
       reposo: '«Tú dale sin prisa; yo aquí te echo porras.»',
       acierto: '«¡Esa la sacaste tú! Yo nomás brinqué.»',
@@ -133,3 +162,63 @@
     }
   };
 
+  /* -----------------------------------------------------------------
+     CÓMO REACCIONA CADA QUIEN
+     `acierta` y `falla` son el momento que pone el vecino cuando la lección
+     no le pide otro; `gesto` es el movimiento que acompaña a cada momento
+     ('brinca' o 'niega'; si no está, ninguno).
+
+     Don Ramiro es la excepción a propósito. Su `fallo` es una risa («Je,
+     je… hasta me dio pena») pensada para el regateo en el que le regalaste
+     el precio; en cualquier otro ejercicio se leería como burla, y aquí
+     nadie se burla. Por eso, por defecto, cuando fallas pone `seva`: la
+     calculadora boca abajo y se hace a un lado. Su `fallo` solo sale si un
+     regateo lo pide, y entonces sí brinca: es la risa.
+     ----------------------------------------------------------------- */
+  var GESTOS = {
+    lupe:   { acierta: 'acierto', falla: 'fallo', gesto: { acierto: 'brinca', fallo: 'niega' } },
+    beto:   { acierta: 'acierto', falla: 'fallo', gesto: { acierto: 'brinca' } },
+    vale:   { acierta: 'acierto', falla: 'fallo', gesto: { acierto: 'brinca' } },
+    mau:    { acierta: 'acierto', falla: 'fallo', gesto: { acierto: 'brinca' } },
+    ramiro: { acierta: 'acierto', falla: 'seva',  gesto: { acierto: 'brinca', fallo: 'brinca' } }
+  };
+
+  /* Los cuatro momentos que tiene todo el mundo. Los propios de cada quien
+     (`pilon`, `seva`) los declara su archivo de dibujo en `extras`. */
+  var MOMENTOS = ['reposo', 'acierto', 'fallo', 'sorpresa'];
+
+  /* Con hasOwnProperty y no con `ELENCO[id]`: «constructor» o «toString»
+     también dan algo en un objeto cualquiera, y no son vecinos. */
+  function existe(id) {
+    return typeof id === 'string' && Object.prototype.hasOwnProperty.call(ELENCO, id);
+  }
+
+  function ids() { return Object.keys(ELENCO); }
+
+  /** El nombre con el que se le presenta: «Doña Lupe». Vacío si no existe. */
+  function nombre(id) { return existe(id) ? ELENCO[id].nombre : ''; }
+
+  /** Los momentos en los que se le puede pintar. Vacío si no existe. */
+  function momentos(id) {
+    return existe(id) ? MOMENTOS.concat(ELENCO[id].extras || []) : [];
+  }
+
+  /** El gesto que acompaña a un momento: 'brinca', 'niega' o '' (ninguno). */
+  function gesto(id, momento) {
+    var g = existe(id) && GESTOS[id] ? GESTOS[id].gesto : null;
+    return (g && Object.prototype.hasOwnProperty.call(g, momento) && g[momento]) || '';
+  }
+
+  /** Cómo reacciona por defecto al acertar o al fallar: { momento, gesto }. */
+  function reaccion(id, acerto) {
+    var g = existe(id) ? GESTOS[id] : null;
+    var m = acerto ? (g ? g.acierta : 'acierto') : (g ? g.falla : 'fallo');
+    return { momento: m, gesto: gesto(id, m) };
+  }
+
+  w.Elenco = {
+    ELENCO: ELENCO, CHISPA: CHISPA,
+    ids: ids, existe: existe, nombre: nombre, momentos: momentos,
+    reaccion: reaccion, gesto: gesto
+  };
+})(window);
