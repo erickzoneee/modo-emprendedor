@@ -1,6 +1,6 @@
 {
   "name": "emprendo",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "La app de iPhone de Emprendo. La web no necesita nada de esto: es un sitio estático y se publica tal cual. Esto solo arma el paquete para la App Store.",
   "scripts": {
