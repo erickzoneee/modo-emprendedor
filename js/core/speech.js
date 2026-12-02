@@ -170,8 +170,12 @@
            "20%"     se leía "veinte" a secas        → "20 por ciento"
            "7/10"    se leía "siete diez"            → "7 de 10"
          La coma se quita porque en es-MX es el separador de miles, y el motor
-         la interpreta como decimal. */
-      .replace(/\$\s?(\d[\d.,]*)/g, function (todo, n) {
+         la interpreta como decimal.
+
+         El punto solo entra en la cifra si le siguen decimales. Con cualquier
+         punto dentro, el que cierra la frase se iba con ella: «la vendo en
+         $10.» se leía «10. pesos», con la pausa antes de la palabra. */
+      .replace(/\$\s?(\d[\d,]*(?:\.\d+)?)/g, function (todo, n) {
         return n.replace(/,/g, '') + ' pesos';
       })
       .replace(/(\d)\s?%/g, '$1 por ciento')

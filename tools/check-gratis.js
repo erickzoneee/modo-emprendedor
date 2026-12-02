@@ -60,12 +60,24 @@ var HUECOS_PERMITIDOS = ['leccion', 'ruta'];
 
    lesson.js es la excepción declarada: enseña la INVITACIÓN a Impulso en el
    modal de cero energía, y para eso tiene que preguntar si ya lo tiene. Por
-   eso se le permite `ImpulsoScreen.guino` y `energiaIlimitada`, y nada más. */
+   eso se le permite `ImpulsoScreen.guino` y `energiaIlimitada`, y nada más.
+
+   Los ocho juegos de las lecciones (js/juegos/) son contenido igual que la
+   lección que los corre, y no tienen excepción: un juego no sabe quién paga
+   ni tiene por qué. Quien añada un juego nuevo lo añade aquí también. */
 var PANTALLAS_DE_CONTENIDO = {
   'js/screens/mission.js': [],
   'js/screens/simulator.js': [],
   'js/screens/business.js': [],
-  'js/screens/lesson.js': ['ImpulsoScreen', 'guinoImpulso', 'energiaIlimitada']
+  'js/screens/lesson.js': ['ImpulsoScreen', 'guinoImpulso', 'energiaIlimitada'],
+  'js/juegos/error.js': [],
+  'js/juegos/arma.js': [],
+  'js/juegos/numero.js': [],
+  'js/juegos/desliza.js': [],
+  'js/juegos/chat.js': [],
+  'js/juegos/voz.js': [],
+  'js/juegos/regateo.js': [],
+  'js/juegos/elige.js': []
 };
 
 /* ==========================================================================

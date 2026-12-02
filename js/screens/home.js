@@ -15,6 +15,11 @@
     // título lo da el mapa, pero la jerarquía tiene que existir igual.
     root.appendChild(el('h1', { class: 'sr-only', text: 'Tu ruta de emprendimiento' }));
 
+    /* La tarjeta de «el nivel 1 ahora se juega», antes que todo lo demás:
+       es una noticia, y solo sale una vez. Casi siempre es null. */
+    var aviso = avisoJuegos(ps, root);
+    if (aviso) root.appendChild(aviso);
+
     /* El orden de estas tres tarjetas depende del negocio: quien todavía está
        definiendo su idea necesita el perfil delante; quien ya vende necesita
        la tarea del día. Lo decide js/core/persona.js, y si no hay nada que
@@ -86,6 +91,108 @@
       }
       w.Anuncios.preguntar();
     }, 1400);
+  }
+
+  /* ------------------------- Las lecciones que ahora se juegan -------------------------
+
+     Una lección «convertida» es la que trae `intro` (js/screens/lesson.js):
+     se juega con los vecinos del barrio en lugar de leerse. Quien ya había
+     hecho alguna de ellas no tiene por qué enterarse sola —tendría que volver
+     a una lección terminada y tocar «Repasar»—, así que Chispa se lo cuenta
+     una vez, aquí arriba.
+
+     LAS TRES REGLAS
+     · Mientras ninguna lección tenga `intro`, esto no existe: ni tarjeta ni
+       marca en el guardado. La app publicada hoy no nota nada.
+     · A quien empieza no le sale nunca. La primera vez que el mapa se pinta
+       con lecciones convertidas, si no ha hecho ninguna de ellas se apunta la
+       marca en silencio: para esa persona no hay «ahora», siempre fue así. Y
+       como la marca ya está, tampoco le sale después de su primera lección.
+     · Quien sí tenía alguna hecha la ve hasta que toca algo: «Jugar la
+       primera» o la ✕. Es una tarjeta que se queda en su sitio, no una
+       ventana que haya que cerrar para seguir usando la Ruta.
+
+     La marca vive en `settings` y no en el emprendimiento: es de la persona,
+     y registrar otra idea no tiene que volver a contarle la noticia. No hace
+     falta darla de alta en store.js: el guardado conserva las claves que no
+     conoce (merge(), store.js). */
+
+  var MARCA_JUEGOS = 'juegosAvisado';
+
+  /** Las paradas de la ruta que son lecciones convertidas, en el orden del mapa. */
+  function convertidas(ps) {
+    return ps.filter(function (x) {
+      return x.node.kind === 'lesson' && x.node.data && !!x.node.data.intro;
+    });
+  }
+
+  function avisoJuegos(ps, root) {
+    var conv = convertidas(ps);
+    if (!conv.length) return null;
+
+    var s = w.Store.state;
+    if (s.settings && s.settings[MARCA_JUEGOS]) return null;
+
+    function apuntar() {
+      w.Store.set(function (st) { st.settings[MARCA_JUEGOS] = true; }, 'ui');
+    }
+
+    var alguna = conv.some(function (x) { return x.state === 'done'; });
+    if (!alguna) { apuntar(); return null; }
+
+    /* «La primera» es la primera que se juega, en el orden de la ruta. Con el
+       nivel 1 entero convertido es n1-01. No puede estar cerrada: para haber
+       hecho una convertida hubo que pasar por todas las de antes, o empezar
+       la ruta más adelante, y eso deja abiertas las anteriores. */
+    var primera = conv[0].node.id;
+
+    var card = el('section', {
+      class: 'card card--tight',
+      'aria-label': 'Novedad en tu ruta',
+      style: { position: 'relative' }
+    });
+
+    /** `moverFoco`: con la ✕, el foco pasa a lo siguiente de la pantalla,
+        porque borrar la tarjeta con el foco dentro lo tiraría al principio.
+        Con «Jugar la primera» no: ahí se abre la ficha de la lección, y el
+        foco no tiene que irse detrás de ella. */
+    function quitar(moverFoco) {
+      var conFoco = card.contains(d.activeElement);
+      apuntar();
+      if (card.parentNode) card.parentNode.removeChild(card);
+      if (moverFoco && conFoco) {
+        var sig = root.querySelector('button');
+        if (sig) sig.focus();
+      }
+    }
+
+    // El hueco de la derecha es para la ✕, y solo en esta fila: sin él el
+    // globo pasaría por debajo; en toda la tarjeta descentraría el botón.
+    card.appendChild(el('div', { style: { paddingRight: '36px' } }, [
+      UI.chispaDice('celebrando', [
+        el('div', { class: 'small', style: { fontWeight: '800' }, text: 'El nivel 1 ahora se juega.' }),
+        el('div', { class: 'small', text: 'Las mismas lecciones, con los vecinos del barrio. ¿Va de nuez?' })
+      ])
+    ]));
+
+    card.appendChild(el('div', { style: { marginTop: '10px' } }, [
+      UI.btn('Jugar la primera', {
+        variant: 'brand',
+        onClick: function () { quitar(false); openNode(primera); }
+      })
+    ]));
+
+    // La ✕ de siempre (la de las hojas y las pantallas), con un nombre que
+    // diga qué cierra: «Cerrar» a secas, en mitad de la Ruta, no se entiende.
+    var cerrar = UI.closeBtn(function () { quitar(true); });
+    cerrar.type = 'button';
+    cerrar.setAttribute('aria-label', 'Cerrar la novedad');
+    cerrar.style.position = 'absolute';
+    cerrar.style.top = '4px';
+    cerrar.style.right = '4px';
+    card.appendChild(cerrar);
+
+    return card;
   }
 
   /* ------------------------- El plan de la semana -------------------------
@@ -548,6 +655,39 @@
     if (boss) return bossSheet(boss);
   }
 
+  /** «Se juega · con Doña Lupe». Si el vecino no se encuentra —un id mal
+      escrito, o el elenco sin cargar— queda «Se juega», que sigue siendo
+      cierto, en lugar de un «con» colgando. */
+  function marcaJuego(lesson) {
+    var con = lesson.intro && lesson.intro.con;
+    var nombre = (con && w.Elenco && w.Elenco.nombre) ? w.Elenco.nombre(con) : '';
+    return nombre ? 'Se juega · con ' + nombre : 'Se juega';
+  }
+
+  /** El texto del bloque «Incluye un paso aplicado a tu idea», o null si la
+      lección no tiene ese paso.
+
+      Convertida: la consigna de su `elige` y su aclaración («¿Con qué te vas
+      a distinguir? Piensa en velas aromáticas. Aquí no hay respuesta mala.»),
+      con las fichas puestas por Personalize.text(), como hace la lección al
+      jugarlo. Sin convertir: el párrafo de siempre. */
+  function pasoAplicado(lesson) {
+    if (!lesson.intro) {
+      var ej = w.Personalize.example(lesson);
+      return ej ? ej.text : null;
+    }
+    var elige = null;
+    (lesson.steps || []).some(function (st) {
+      if (st && st.type === 'elige') { elige = st; return true; }
+      return false;
+    });
+    if (!elige) return null;
+    var P = w.Personalize;
+    var partes = [elige.q, elige.sub].filter(function (s) { return typeof s === 'string' && s; });
+    var texto = partes.map(function (s) { return P && P.text ? P.text(s) : s; }).join(' ');
+    return texto || null;
+  }
+
   function lessonSheet(lesson) {
     var lv = w.Engine.levelInfo(lesson.level);
     var done = w.Engine.isDone(lesson.id);
@@ -567,6 +707,8 @@
         ])
       ]),
       el('div', { class: 'row wrap', style: { gap: '8px' } }, [
+        // La primera, porque es lo nuevo. En una lección sin `intro` no existe.
+        lesson.intro ? UI.chip(marcaJuego(lesson), 'brand', '🎮') : null,
         UI.chip(lesson.min + ' min', 'blue', '⏱️'),
         UI.chip('+' + lesson.xp + ' XP', 'gold', '⚡'),
         UI.chip(lesson.steps.length + ' ejercicios', null, '🧩'),
@@ -580,14 +722,20 @@
          escrita sobre su idea. No lo está: el concepto, el caso y los
          ejercicios son los mismos para todos; solo este paso es suyo. Sale con
          la misma condición con la que buildSequence() añade el paso, así que
-         si la tarjeta se ve, el paso existe. */
+         si la tarjeta se ve, el paso existe.
+
+         En una lección convertida ese paso es su `elige`, y lo que se adelanta
+         es su consigna, no el párrafo de antes (ese queda en «La idea
+         completa», dentro de la lección). Sale aunque todavía no haya
+         negocio registrado, porque el `elige` está siempre: sin negocio, sus
+         fichas dicen «lo que vendes». */
       (function () {
-        var ej = w.Personalize.example(lesson);
+        var texto = pasoAplicado(lesson);
         // El color va por clase y no en línea: es el bloque que habla del
         // negocio del usuario, así que es de los que toma su color.
-        return ej ? el('div', { class: 'card card--tight neg-aplica', style: { textAlign: 'left' } }, [
+        return texto ? el('div', { class: 'card card--tight neg-aplica', style: { textAlign: 'left' } }, [
           el('div', { class: 'tiny neg-aplica__k', text: 'Incluye un paso aplicado a tu idea' }),
-          el('div', { class: 'small', style: { marginTop: '6px' }, text: ej.text })
+          el('div', { class: 'small', style: { marginTop: '6px' }, text: texto })
         ]) : null;
       })(),
       /* Sin energía la lección SE PUEDE EMPEZAR igual.

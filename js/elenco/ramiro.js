@@ -1,7 +1,11 @@
+(function (E) { 'use strict';
+  var ELENCO = E.ELENCO, DETALLES = E.DETALLES, tono = E.tono, brazo = E.brazo, mano = E.mano,
+      palma = E.palma, flor = E.flor, palomita = E.palomita, tache = E.tache, corazon = E.corazon,
+      globo = E.globo, OSCURO = E.OSCURO, LINEA = E.LINEA;
   /* Don Ramiro — el callado de colmillo. Calvo, de bigotazo gris y lentes
      redondos a media nariz. El bigote es su semáforo: en reposo, horizontal;
      si le late, puntas arriba; si se va, puntas abajo; si se ríe, se lo tapa. */
-  Object.assign(ELENCO.ramiro, {
+  E.viste('ramiro', {
     piel: '#D79B70', pelo: '#B9BEC9', cejas: '#8F95A2', grosorCeja: 3.8,
     ropa: '#F2E8D5', chaleco: '#8A5A2B', cuerpo: 'ancho',
     ojosY: -5, sinBoca: true, rubor: .3,
@@ -137,3 +141,4 @@
     }
     return d;
   };
+})(window.Elenco);

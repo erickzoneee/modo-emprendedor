@@ -156,6 +156,7 @@
 
   var modalCloser = null;
   var modalQueue = [];
+  var modalTimer = null;
 
   /** Muestra un modal ahora, o lo encola si ya hay uno abierto.
       Sin esto, dos recompensas simultáneas (insignia + ascenso) se pisan. */
@@ -165,9 +166,23 @@
     else modalQueue.push(fn);
   }
 
+  /** ¿Hay un aviso a la vista, o alguno esperando turno en la cola? Para quien
+      quiere abrir el suyo sin pisar a nadie: con la capa recién escondida,
+      el siguiente de la cola todavía no se ha pintado, pero ya viene. */
+  function modalOcupado() {
+    var layer = d.getElementById('modal-layer');
+    return !!(layer && !layer.hidden) || modalQueue.length > 0;
+  }
+
   function modal(content, opts) {
     opts = opts || {};
     var layer = d.getElementById('modal-layer');
+    /* Igual que con las hojas: cerrar un aviso deja programado, a 240 ms,
+       esconder la capa y vaciarla. Si en ese hueco se abre otro, ese
+       temporizador se lo llevaba por delante y el aviso nuevo desaparecía
+       solo. Se cancela; el onClose pendiente se ejecuta justo abajo, y lo que
+       hubiera en la cola sigue ahí para cuando se cierre este. */
+    if (modalTimer) { clearTimeout(modalTimer); modalTimer = null; }
     // Si se reemplaza un modal abierto, su onClose no debe quedarse colgado.
     if (!layer.hidden && modalCloser) {
       var anterior = modalCloser;
@@ -197,14 +212,22 @@
     if (!layer || layer.hidden) return;
     layer.classList.add('is-closing');
     d.removeEventListener('keydown', escHandler);
-    setTimeout(function () {
+    // Un solo temporizador a la vez: es el que modal() sabe cancelar.
+    if (modalTimer) clearTimeout(modalTimer);
+    modalTimer = setTimeout(function () {
+      modalTimer = null;
       layer.hidden = true;
       clear(layer);
       layer.classList.remove('is-closing');
       if (modalCloser) { var f = modalCloser; modalCloser = null; f(); }
+      /* El siguiente sale de la cola al pintarse, no antes: mientras espera
+         sus 160 ms sigue contando como «en la cola», y modalOcupado() no
+         dice que la capa está libre justo cuando otro está por entrar. */
       if (modalQueue.length) {
-        var siguiente = modalQueue.shift();
-        setTimeout(siguiente, 160);
+        setTimeout(function () {
+          var siguiente = modalQueue.shift();
+          if (siguiente) siguiente();
+        }, 160);
       }
     }, 240);
   }
@@ -244,13 +267,26 @@
     layer.appendChild(scrim);
     layer.appendChild(box);
     sheetCloser = opts.onClose || null;
+    d.addEventListener('keydown', sheetEsc);
     return { box: box, close: closeSheet };
+  }
+
+  /* Escape cierra la hoja, igual que cierra un aviso. Con un aviso encima
+     —el aviso gana a la hoja— solo se cierra el de arriba: mientras la capa
+     de avisos esté a la vista, también el cuarto de segundo que tarda en
+     irse, esta tecla es suya y aquí no se hace nada. */
+  function sheetEsc(e) {
+    if (e.key !== 'Escape') return;
+    var avisos = d.getElementById('modal-layer');
+    if (avisos && !avisos.hidden) return;
+    closeSheet();
   }
 
   function closeSheet() {
     var layer = d.getElementById('sheet-layer');
     if (!layer || layer.hidden) return;
     layer.classList.add('is-closing');
+    d.removeEventListener('keydown', sheetEsc);
     if (sheetTimer) clearTimeout(sheetTimer);
     sheetTimer = setTimeout(function () {
       sheetTimer = null;
@@ -491,7 +527,7 @@
     el: el, append: append, frag: frag, qs: qs, qsa: qsa, clear: clear,
     money: money, num: num, pct: pct, plural: plural, days: days, count: count,
     escapeHTML: escapeHTML, rich: rich, resetScroll: resetScroll,
-    toast: toast, modal: modal, queueModal: queueModal, closeModal: closeModal,
+    toast: toast, modal: modal, queueModal: queueModal, closeModal: closeModal, modalOcupado: modalOcupado,
     sheet: sheet, closeSheet: closeSheet,
     confirm: confirm, btn: btn, pbar: pbar, chip: chip, metric: metric,
     chispaDice: chispaDice,

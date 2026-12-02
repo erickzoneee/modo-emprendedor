@@ -5,10 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>El elenco</title>
 <!--
-  EL ELENCO — hoja de personajes y taller de dibujo. No es parte de la app.
-  Carga datos.js + dibujo.js + un archivo por personaje y pinta a cada quien en
-  sus momentos: grande, en sus tamaños reales, en claro, en oscuro y en silueta.
-  Es la misma gente que sale en lab/juegos.html, que usa estos mismos archivos.
+  EL ELENCO — hoja de personajes y taller de dibujo. Esta página no es parte
+  de la app, pero los personajes sí: viven en js/elenco y css/elenco, y aquí
+  se leen de ahí. Carga datos.js + dibujo.js + un archivo por personaje y
+  pinta a cada quien en sus momentos: grande, en sus tamaños reales, en
+  claro, en oscuro y en silueta. Es la misma gente que sale en
+  lab/juegos.html y en las lecciones, que usan estos mismos archivos.
 
     index.html?id=lupe            un solo personaje
     index.html                    los cinco
@@ -16,7 +18,7 @@
 -->
 <link rel="stylesheet" href="../../css/fonts.css">
 <link rel="stylesheet" href="../../css/tokens.css">
-<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="../../css/elenco/base.css">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: var(--font); background: #0A0F18; color: #F2F6FC; padding: 14px; }
@@ -49,9 +51,15 @@
   function error(t) { var d = document.createElement('div'); d.className = 'error'; d.textContent = t; aviso.appendChild(d); }
   window.onerror = function (m, f, l) { error('Error: ' + m + ' (línea ' + l + ')'); };
 
-  var t = '?t=' + Date.now();
+  /* Dónde vive el elenco, visto desde esta página. */
+  var CSS = '../../css/elenco/', JS = '../../js/elenco/';
+  /* El ?t= es para no leer copias viejas mientras se dibuja, y solo se pone en
+     la computadora de quien dibuja. Publicado no: estos archivos ya no están
+     bajo /lab/, y el service worker guardaría una copia nueva en cada visita. */
+  var enCasa = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  var t = enCasa ? '?t=' + Date.now() : '';
   IDS.forEach(function (id) {
-    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = id + '.css' + t; document.head.appendChild(l);
+    var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = CSS + id + '.css' + t; document.head.appendChild(l);
   });
   /* Los archivos se cargan uno tras otro, como etiquetas <script> normales:
      así la página también abre con doble clic, sin servidor. */
@@ -59,14 +67,14 @@
   function carga(i) {
     if (i === archivos.length) return pinta();
     var s = document.createElement('script');
-    s.src = archivos[i] + t;
+    s.src = JS + archivos[i] + t;
     s.onload = function () { carga(i + 1); };
     s.onerror = function () { error('No se pudo leer ' + archivos[i]); };
     document.body.appendChild(s);
   }
 
   function pinta() {
-    var E = { ELENCO: window.ELENCO, persona: window.persona };
+    var E = { ELENCO: window.Elenco.ELENCO, persona: window.Elenco.persona };
     ver.forEach(function (id) {
       var p = E.ELENCO[id];
       if (!p) { error('No existe el personaje ' + id); return; }

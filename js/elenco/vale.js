@@ -1,5 +1,9 @@
+(function (E) { 'use strict';
+  var ELENCO = E.ELENCO, DETALLES = E.DETALLES, tono = E.tono, brazo = E.brazo, mano = E.mano,
+      palma = E.palma, flor = E.flor, palomita = E.palomita, tache = E.tache, corazon = E.corazon,
+      globo = E.globo, OSCURO = E.OSCURO, LINEA = E.LINEA;
   /* Vale — la artista de los mil likes (24 años). Sigue la biblia del taller. */
-  Object.assign(ELENCO.vale, {
+  E.viste('vale', {
     piel: '#F1C09A', pelo: '#7A4528', cejas: '#4E2C17', ropa: '#A855F7', cuerpo: 'flaco',
     caras: { reposo: 'ilusion', acierto: 'emocionada', fallo: 'apenada', sorpresa: 'sorpresa' },
     extras: []
@@ -120,3 +124,4 @@
       encima: encima
     };
   };
+})(window.Elenco);

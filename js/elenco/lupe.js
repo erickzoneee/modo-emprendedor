@@ -1,8 +1,12 @@
+(function (E) { 'use strict';
+  var ELENCO = E.ELENCO, DETALLES = E.DETALLES, tono = E.tono, brazo = E.brazo, mano = E.mano,
+      palma = E.palma, flor = E.flor, palomita = E.palomita, tache = E.tache, corazon = E.corazon,
+      globo = E.globo, OSCURO = E.OSCURO, LINEA = E.LINEA;
   /* Doña Lupe, la reina del pilón.
      Silueta: un jarrito con dos asas (brazos en jarra) y una bolita arriba (el chongo).
      Semáforo: su monedero verde botella. Cerrado contra la cadera, duda; arriba y
      abierto con una moneda que brinca, compra; apretado contra el pecho, no la convenciste. */
-  Object.assign(ELENCO.lupe, {
+  E.viste('lupe', {
     piel: '#C98A5E', pelo: '#C3C7D0', cejas: '#8E929C', ropa: '#C8433A', cuerpo: 'normal',
     caras: { reposo: 'sospecha', acierto: 'feliz', fallo: 'aburrido', sorpresa: 'sorpresa', pilon: 'astuto' },
     extras: ['pilon']   /* le bajaste el precio sin pelear: sonríe de lado y estira la mano por su pilón */
@@ -106,3 +110,4 @@
     for (var k in extra) d[k] = extra[k];
     return d;
   };
+})(window.Elenco);

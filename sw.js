@@ -27,7 +27,7 @@ try { importScripts('./js/data/brand.js'); } catch (e) {
 
 var MARCA = self.BRAND || {};
 
-var VERSION = (MARCA.cachePrefijos ? MARCA.cachePrefijos[0] : 'modo-emprendedor-') + 'v1.31.0';
+var VERSION = (MARCA.cachePrefijos ? MARCA.cachePrefijos[0] : 'modo-emprendedor-') + 'v1.32.0';
 
 /* Los nombres de caché que son nuestros. Todo lo demás que viva en este origen
    —los pesos del modelo de IA local, por ejemplo, que ocupan cientos de megas—
@@ -90,6 +90,14 @@ var PRECACHE = [
   './css/components.css',
   './css/captura.css',
   './css/screens.css',
+  './css/elenco/base.css',
+  './css/elenco/lupe.css',
+  './css/elenco/beto.css',
+  './css/elenco/vale.css',
+  './css/elenco/mau.css',
+  './css/elenco/ramiro.css',
+  // Una sola hoja para la lección-juego y sus ocho juegos.
+  './css/juegos.css',
   './css/impulso.css',
   './css/animations.css',
   './css/iconos.css',
@@ -163,9 +171,29 @@ var PRECACHE = [
   './js/data/materiales.js',
   './js/data/kb.js',
 
+  // El elenco de las lecciones-juego, en el orden en que lo carga index.html.
+  './js/elenco/datos.js',
+  './js/elenco/dibujo.js',
+  './js/elenco/lupe.js',
+  './js/elenco/beto.js',
+  './js/elenco/vale.js',
+  './js/elenco/mau.js',
+  './js/elenco/ramiro.js',
+  './js/elenco/escena.js',
+
   './js/screens/onboarding.js',
   './js/screens/home.js',
   './js/screens/lesson.js',
+  // Los ocho juegos: sin ellos, una lección convertida sin conexión pintaría
+  // «Este ejercicio no cargó» en cada paso nuevo.
+  './js/juegos/error.js',
+  './js/juegos/arma.js',
+  './js/juegos/numero.js',
+  './js/juegos/desliza.js',
+  './js/juegos/chat.js',
+  './js/juegos/voz.js',
+  './js/juegos/regateo.js',
+  './js/juegos/elige.js',
   './js/screens/mission.js',
   './js/screens/simulator.js',
   './js/screens/mentor.js',

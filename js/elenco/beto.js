@@ -1,8 +1,12 @@
+(function (E) { 'use strict';
+  var ELENCO = E.ELENCO, DETALLES = E.DETALLES, tono = E.tono, brazo = E.brazo, mano = E.mano,
+      palma = E.palma, flor = E.flor, palomita = E.palomita, tache = E.tache, corazon = E.corazon,
+      globo = E.globo, OSCURO = E.OSCURO, LINEA = E.LINEA;
   /* Beto — el panadero que ya la regó por ti.
      Silueta: un brazo arriba con el lápiz a la altura del gorro y la libreta
      contra la panza. El gorro es su termómetro (normal / esponjado / desinflado)
      y la libreta su semáforo (tapa con concha / palomita verde / su propio tache). */
-  Object.assign(ELENCO.beto, {
+  E.viste('beto', {
     piel: '#E0A679', pelo: '#3A2A20', ropa: '#F4F4F7', cuerpo: 'ancho', rubor: .6, bocaY: 1.5,
     caras: { reposo: 'contento', acierto: 'risa', fallo: 'apenada', sorpresa: 'sorpresa' },
     extras: []
@@ -126,3 +130,4 @@
         : ''
     };
   };
+})(window.Elenco);
