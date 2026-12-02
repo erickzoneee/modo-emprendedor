@@ -233,6 +233,21 @@ var PRESENTES_DE_TU = ['tienes', 'quieres', 'puedes', 'sabes', 'haces', 'vas', '
 /* Los verbos tuteados de Don Ramiro, que habla de usted. */
 var VERBOS_TUTEADOS = ['quieres', 'tienes', 'puedes', 'sabes', 'vas', 'dices', 'haces',
                        'mira', 'oye', 'dime', 'fíjate', 'fijate'];
+/* La lista de arriba es cerrada, y el tuteo se cuela por cualquier otro
+   verbo: «¿Me explicas?», «lo dejas», «le pones», «me dirás». Por eso
+   también se busca un pronombre pegado a una palabra que acaba en -as o en
+   -es (o en -ás, -és): de usted ese verbo acabaría en -a o en -e («¿Me
+   explica?»). «La», «las» y «los» no entran: casi siempre son artículos
+   («las piezas», «los martes»). */
+var CLITICOS = ['me', 'te', 'nos', 'lo', 'le', 'les', 'se'];
+/* Acaban en -as o en -es, van detrás de un pronombre y no son un verbo de
+   «tú». Se escriben a mano, una por una, para que se vean en el diff. */
+var NO_SON_TUTEO_TRAS_CLITICO = [
+  'es',                  // «me es igual», «le es difícil»: ser, de usted
+  'más', 'mas',          // «lo más», «lo más que puedo»
+  'demás', 'demas',      // «lo demás»
+  'antes'                // «lo antes posible»
+];
 /* Un imperativo abriendo frase es un regaño con buenos modales. */
 var IMPERATIVOS = ['Revisa', 'Mira', 'Piensa', 'Recuerda', 'F[ií]jate', 'Preg[uú]ntale', 'Intenta', 'Busca'];
 /* Lo que Chispa no dice jamás. */
@@ -335,15 +350,15 @@ var REGLAS = {
   '2.quiz':            'quiz: opciones con una sola correcta',
   '2.tf':              'tf: una afirmación y un booleano',
   '2.multi':           'multi: opciones con al menos una correcta',
-  '2.order':           'order: sus elementos',
-  '2.match':           'match: pares de dos',
-  '2.fill':            'fill: tantos ___ como respuestas, y todas en el banco',
+  '2.order':           'order: sus elementos, sin repetir ninguno',
+  '2.match':           'match: pares de dos, sin repetir un texto en la misma columna',
+  '2.fill':            'fill: tantos ___ como respuestas, todas en el banco y sin repetir',
   '2.slider':          'slider y regateo: bandas en orden y best dentro de una banda ok',
   '2.sim':             'sim: opciones con efectos y una sola correcta',
   '2.write':           'write: sus campos',
   '2.arma':            'arma: fichas, trampas y órdenes que valen',
   '2.numero':          'numero: un solo ___ y un número',
-  '2.desliza':         'desliza: dos lados y cartas que van a uno de ellos',
+  '2.desliza':         'desliza: dos lados distintos y cartas, sin repetir, que van a uno de ellos',
   '2.chat':            'chat: quién escribe, cómo abre y sus nodos',
   '2.error':           'error: una sola frase mala',
   '2.voz':             'voz: tantos corchetes como entradas en oye',
@@ -707,6 +722,24 @@ function camposDe(obj, permitidos, inf, sitio, de) {
 
 function huecos(texto) { return (String(texto).match(/___/g) || []).length; }
 
+/* Dos textos que en pantalla se leen igual: sin los espacios de sobra (el
+   navegador los junta) y sin mirar mayúsculas. */
+function comoSeLee(t) { return String(t).replace(/\s+/g, ' ').trim().toLowerCase(); }
+
+/** Los textos de una lista que salen más de una vez, cada uno una sola vez
+    y escrito como la primera vez que apareció. */
+function repetidos(textos) {
+  var vistos = Object.create(null), out = [];   // sin prototipo: una ficha puede decir «constructor»
+  lista(textos).forEach(function (t) {
+    if (typeof t !== 'string') return;
+    var k = comoSeLee(t);
+    if (vistos[k] === 1) out.push(t.replace(/\s+/g, ' ').trim());
+    vistos[k] = (vistos[k] || 0) + 1;
+  });
+  return out;
+}
+function entreComillas(textos) { return textos.map(function (t) { return '«' + corta(t, 40) + '»'; }).join(', '); }
+
 /** Lo que comparten `slider` y `regateo`. */
 function esquemaDeslizador(s, F) {
   var numeros = ['min', 'max', 'step', 'value'].every(function (k) {
@@ -782,14 +815,30 @@ var ESQUEMA = {
   },
   order: function (s, F) {
     if (!Array.isArray(s.items) || s.items.length < 2 || !s.items.every(esTexto)) {
-      F('`items` tiene que ser una lista de al menos dos textos, escritos en el orden correcto');
+      F('`items` tiene que ser una lista de al menos dos textos, escritos en el orden correcto'); return;
     }
+    /* El motor no deja poner una ficha cuyo texto ya está puesto (lesson.js,
+       exOrder): con dos iguales, el último hueco no se llena nunca y
+       «Comprobar» no se enciende. */
+    var rep = repetidos(s.items);
+    if (rep.length) F('`items` repite ' + entreComillas(rep) + ': la segunda no se deja poner y el ejercicio no se puede terminar');
   },
   match: function (s, F) {
     if (!Array.isArray(s.pairs) || s.pairs.length < 2) { F('`pairs` tiene que traer al menos dos pares'); return; }
+    var bien = true;
     s.pairs.forEach(function (p, k) {
-      if (!Array.isArray(p) || p.length !== 2 || !p.every(esTexto)) F('el par ' + (k + 1) + ' tiene que ser [izquierda, derecha]');
+      if (!Array.isArray(p) || p.length !== 2 || !p.every(esTexto)) { F('el par ' + (k + 1) + ' tiene que ser [izquierda, derecha]'); bien = false; }
     });
+    if (!bien) return;
+    /* El motor apunta cada par hecho por el texto de la izquierda (lesson.js,
+       exMatch: `done[...]`): con dos izquierdas iguales cuenta uno solo y el
+       ejercicio no se termina. Dos derechas iguales sí se terminan, pero son
+       dos celdas que no se distinguen: unir cualquiera vale, y el par ya no
+       pregunta nada. */
+    var izq = repetidos(s.pairs.map(function (p) { return p[0]; }));
+    var der = repetidos(s.pairs.map(function (p) { return p[1]; }));
+    if (izq.length) F('la columna izquierda repite ' + entreComillas(izq) + ': los pares se apuntan por ese texto y el ejercicio no se puede terminar');
+    if (der.length) F('la columna derecha repite ' + entreComillas(der) + ': son dos celdas que no se distinguen, y el par ya no pregunta nada');
   },
   fill: function (s, F) {
     if (!esTexto(s.text)) { F('falta `text`'); return; }
@@ -801,6 +850,13 @@ var ESQUEMA = {
     s.answer.forEach(function (a) {
       if (s.bank.indexOf(a) < 0) F('la respuesta «' + corta(a, 40) + '» no está en el banco: no se podría completar');
     });
+    /* Igual que en `order`: una palabra del banco que ya está en un hueco no
+       se deja poner otra vez (lesson.js, exFill). Así que ni el banco puede
+       traer dos iguales ni la respuesta puede pedir la misma dos veces. */
+    var rep = repetidos(s.bank);
+    if (rep.length) F('el banco repite ' + entreComillas(rep) + ': la segunda no se deja poner');
+    var dosVeces = repetidos(s.answer);
+    if (dosVeces.length) F('la respuesta pide dos veces ' + entreComillas(dosVeces) + ': una palabra puesta no se deja poner otra vez, y el ejercicio no se puede terminar');
   },
   slider: function (s, F) { esquemaDeslizador(s, F); },
   sim: function (s, F) {
@@ -821,8 +877,16 @@ var ESQUEMA = {
     if (s.trampas !== undefined && (!Array.isArray(s.trampas) || !s.trampas.every(esTexto))) {
       F('`trampas` tiene que ser una lista de textos');
     }
+    /* Dos fichas iguales sí valen: arma.js las lleva por su lugar en el banco
+       y compara el texto armado, así que «de» puede salir dos veces. Lo que
+       no vale es una ficha y una trampa que se leen igual —aunque cambie una
+       mayúscula o un espacio—: se vería la misma ficha dos veces, una buena
+       y otra no, y acertar sería echar un volado. */
+    var deFichas = s.fichas.map(comoSeLee);
     lista(s.trampas).forEach(function (t) {
-      if (s.fichas.indexOf(t) >= 0) F('«' + t + '» es ficha y trampa a la vez: no se sabría cuál se tocó');
+      if (typeof t === 'string' && deFichas.indexOf(comoSeLee(t)) >= 0) {
+        F('«' + t + '» es ficha y trampa a la vez: no se sabría cuál se tocó');
+      }
     });
     if (s.tambien !== undefined) {
       if (!Array.isArray(s.tambien)) { F('`tambien` tiene que ser una lista de órdenes: [[ … ], [ … ]]'); return; }
@@ -863,8 +927,24 @@ var ESQUEMA = {
     }
     lados = [s.lados[0].id, s.lados[1].id];
     if (lados[0] === lados[1]) F('los dos lados se llaman igual («' + lados[0] + '»)');
+    else if (comoSeLee(s.lados[0].t) === comoSeLee(s.lados[1].t)) {
+      F('los dos lados dicen «' + s.lados[0].t.trim() + '»: son dos botones que no se distinguen');
+    }
     s.lados.forEach(function (d) { camposSueltos(d, ['id', 't'], F, 'un lado'); });
     if (!Array.isArray(s.cartas) || !s.cartas.length) { F('faltan las `cartas`'); return; }
+    /* desliza.js lleva cada carta por su lugar, así que una repetida no
+       atora el juego como en `order`. Pero es un error de copiar y pegar: si
+       las dos van al mismo lado, es la misma pregunta dos veces; si van a
+       lados distintos, una de las dos se falla siempre. */
+    var vaDe = Object.create(null);
+    s.cartas.forEach(function (c, k) {
+      if (!esObjeto(c) || !esTexto(c.t)) return;
+      var clave = comoSeLee(c.t);
+      if (!vaDe[clave]) { vaDe[clave] = { k: k, va: c.va }; return; }
+      var antes = vaDe[clave];
+      F('la carta ' + (k + 1) + ' repite la ' + (antes.k + 1) + ' («' + corta(c.t.replace(/\s+/g, ' ').trim(), 40) + '»)' +
+        (antes.va === c.va ? ': es la misma pregunta dos veces' : ' y la manda al otro lado: una de las dos se fallaría siempre'));
+    });
     s.cartas.forEach(function (c, k) {
       if (!esObjeto(c) || !esTexto(c.t)) { F('la carta ' + (k + 1) + ' no trae `t`'); return; }
       if (lados.indexOf(c.va) < 0) {
@@ -1214,32 +1294,25 @@ function revisarVecinos(l, inf, lasFrases) {
     pero no se puede cargar: un verificador que no puede leer el elenco no
     tiene por qué ser el último en enterarse. */
 function elencoDeVerdad() {
-  var E, origen;
+  if (!hay('js/elenco')) return null;
   var archivos = ['datos.js', 'dibujo.js'].concat(IDS.map(function (i) { return i + '.js'; }));
+  var ventana = {};
+  archivos.forEach(function (f) { new Function('window', leer('js/elenco/' + f))(ventana); });
+  var E = ventana.Elenco;
+  if (!E || !E.ELENCO) throw new Error('js/elenco/ no publicó `window.Elenco`');
+  /* Lo que se le pregunta al elenco es lo que promete su manual
+     (js/elenco/LEEME.md). Si falta, se dice cuál: comparar contra un
+     elenco a medias daría un «coincide» que no lo es. */
+  ['ids', 'nombre', 'momentos', 'reaccion'].forEach(function (f) {
+    if (typeof E[f] !== 'function') throw new Error('`Elenco.' + f + '` no es una función');
+  });
 
-  if (hay('js/elenco')) {
-    origen = 'js/elenco';
-    var ventana = {};
-    archivos.forEach(function (f) { new Function('window', leer('js/elenco/' + f))(ventana); });
-    E = ventana.Elenco;
-    if (!E || !E.ELENCO) throw new Error('js/elenco/ no publicó `window.Elenco`');
-  } else if (hay('lab/elenco/datos.js')) {
-    /* Antes de la mudanza son trozos sin envoltura, pensados para pegarse uno
-       tras otro (así los leía lab/elenco/revisa.js). */
-    origen = 'lab/elenco';
-    var todo = archivos.map(function (f) { return leer('lab/elenco/' + f); }).join('\n');
-    E = new Function(todo + '\nreturn { ELENCO: ELENCO, CHISPA: CHISPA };')();
-  } else {
-    return null;
-  }
-
-  var real = { origen: origen, ids: [], nombre: {}, momentos: {}, alFallar: {}, habla: {} };
-  real.ids = typeof E.ids === 'function' ? E.ids() : Object.keys(E.ELENCO);
+  var real = { origen: 'js/elenco', ids: E.ids(), nombre: {}, momentos: {}, alFallar: {}, habla: {} };
   real.ids.forEach(function (id) {
     var p = E.ELENCO[id] || {};
-    real.nombre[id] = typeof E.nombre === 'function' ? E.nombre(id) : p.nombre;
-    real.momentos[id] = typeof E.momentos === 'function' ? E.momentos(id) : COMUNES.concat(p.extras || []);
-    if (typeof E.reaccion === 'function') real.alFallar[id] = E.reaccion(id, false).momento;
+    real.nombre[id] = E.nombre(id);
+    real.momentos[id] = E.momentos(id);
+    real.alFallar[id] = E.reaccion(id, false).momento;
     real.habla[id] = lista(p.habla);
   });
   if (E.CHISPA) real.habla.chispa = lista(E.CHISPA.habla);
@@ -1432,6 +1505,23 @@ function duenosDe(texto) {
   return MULETILLAS.filter(function (m) { return entera(m[2]).test(texto); });
 }
 
+/** Por dónde tutea Don Ramiro en un texto: las palabras sueltas («te»,
+    «quieres») y los pronombres pegados a un verbo de «tú» («me explicas»).
+    Cada una entre comillas, lista para el mensaje. */
+function tuteoDeRamiro(texto) {
+  var p = trozos(texto), t = String(texto).toLowerCase(), out = [];
+  p.forEach(function (x, i) {
+    if (TUTEO.indexOf(x.w) >= 0 || VERBOS_TUTEADOS.indexOf(x.w) >= 0) { out.push('«' + x.w + '»'); return; }
+    var sig = p[i + 1];
+    if (CLITICOS.indexOf(x.w) < 0 || !sig) return;
+    /* Pegados de verdad: solo espacio en medio. «Se, es decir» no cuenta. */
+    if (!/^\s+$/.test(t.slice(x.hasta, sig.desde))) return;
+    if (CLITICOS.indexOf(sig.w) >= 0 || NO_SON_TUTEO_TRAS_CLITICO.indexOf(sig.w) >= 0) return;
+    if (/(as|es|ás|és)$/.test(sig.w)) out.push('«' + x.w + ' ' + sig.w + '»');
+  });
+  return out;
+}
+
 function revisarVoces(l, inf, lasFrases, convertida) {
   lasFrases.forEach(function (e) {
     var sitio = donde(l, e.ruta);
@@ -1455,9 +1545,7 @@ function revisarVoces(l, inf, lasFrases, convertida) {
     }
 
     if (e.voz === 'vecino' && e.quien === 'ramiro') {
-      var tuteos = trozos(e.texto).filter(function (p) {
-        return TUTEO.indexOf(p.w) >= 0 || VERBOS_TUTEADOS.indexOf(p.w) >= 0;
-      }).map(function (p) { return '«' + p.w + '»'; });
+      var tuteos = tuteoDeRamiro(e.texto);
       if (tuteos.length) {
         inf.falla('6.usted', sitio, 'Don Ramiro habla de usted y aquí tutea (' + tuteos.join(', ') + '): «' + corta(e.texto) + '»');
       }
@@ -2497,10 +2585,20 @@ var ROTAS = [
     hace: function () { var m = DE_HOY.multi(); m.opts[0].ok = false; m.opts[1].ok = false; return conPaso(P.error, m); } },
   { regla: '2.order', que: 'un order con un solo elemento',
     hace: function () { var o = DE_HOY.order(); o.items = [o.items[0]]; return conPaso(P.error, o); } },
+  { regla: '2.order', que: 'un order con dos elementos iguales (uno con mayúscula y espacios de más)',
+    hace: function () { var o = DE_HOY.order(); o.items[3] = '  observa dónde se  pierde tiempo o dinero'; return conPaso(P.error, o); } },
   { regla: '2.match', que: 'un par con un solo lado',
     rompe: function (l) { l.steps[P.match].pairs[0] = ['Especialización']; } },
+  { regla: '2.match', que: 'dos pares con la misma izquierda',
+    rompe: function (l) { l.steps[P.match].pairs[2][0] = 'especialización '; } },
+  { regla: '2.match', que: 'dos pares con la misma derecha',
+    rompe: function (l) { l.steps[P.match].pairs[2][1] = 'Cotización en 15 minutos, siempre'; } },
   { regla: '2.fill', que: 'un fill con dos huecos y tres respuestas',
     hace: function () { var f = DE_HOY.fill(); f.answer.push('todos'); return conPaso(P.error, f); } },
+  { regla: '2.fill', que: 'un banco con la misma palabra dos veces',
+    hace: function () { var f = DE_HOY.fill(); f.bank.push('Todos'); return conPaso(P.error, f); } },
+  { regla: '2.fill', que: 'una respuesta que pide la misma palabra en los dos huecos',
+    hace: function () { var f = DE_HOY.fill(); f.answer[1] = f.answer[0]; return conPaso(P.error, f); } },
   { regla: '2.slider', que: 'un slider con las bandas fuera de orden',
     hace: function () { var s = DE_HOY.slider(); s.bands[1].max = 30; return conPaso(P.error, s); } },
   { regla: '2.slider', que: 'un regateo con `best` fuera de la banda «ok»',
@@ -2511,12 +2609,18 @@ var ROTAS = [
     rompe: function (l) { delete l.steps[4].minWords; } },
   { regla: '2.arma', que: 'un orden de `tambien` al que le faltan fichas',
     rompe: function (l) { l.steps[P.arma].tambien = [['Es', 'de', 'masa madre']]; } },
+  { regla: '2.arma', que: 'una trampa que se lee igual que una ficha',
+    rompe: function (l) { l.steps[P.arma].trampas = ['ni modo', 'Masa  madre ']; } },
   { regla: '2.numero', que: 'la respuesta de `numero` entre comillas',
     rompe: function (l) { l.steps[P.numero].answer = '2000'; } },
   { regla: '2.numero', que: 'una respuesta con decimales, que el teclado de cifras no puede escribir',
     rompe: function (l) { l.steps[P.numero].answer = 12.5; } },
   { regla: '2.desliza', que: 'una carta que va a un lado que no existe',
     rompe: function (l) { l.steps[P.desliza].cartas[0].va = 'señal'; } },
+  { regla: '2.desliza', que: 'una carta repetida que va al otro lado',
+    rompe: function (l) { l.steps[P.desliza].cartas[5].t = 'Ya paga por resolverlo, aunque mal'; } },
+  { regla: '2.desliza', que: 'los dos lados dicen lo mismo',
+    rompe: function (l) { l.steps[P.desliza].lados[1].t = 'cumplido'; } },
   { regla: '2.chat', que: 'un chat sin `abre`',
     rompe: function (l) { delete l.steps[P.chat].abre; } },
   { regla: '2.error', que: 'dos frases con `mal: true`',
@@ -2623,6 +2727,10 @@ var ROTAS = [
     rompe: function (l) { l.steps[P.arma].siAcierta.explica = '¡De rechupete! Dijiste qué lo hace distinto.'; } },
   { regla: '6.usted', que: 'Don Ramiro tutea',
     rompe: function (l) { l.steps[P.regateo].dice = 'A ver, a ver… ¿cuánto quieres que te deje hoy?'; } },
+  { regla: '6.usted', que: 'Don Ramiro tutea con un verbo que no está en la lista («¿Me explicas…?»)',
+    rompe: function (l) { l.steps[P.regateo].dice = 'A ver, a ver… ¿me explicas por qué tan caro?'; } },
+  { regla: '6.usted', que: 'Don Ramiro tutea en futuro, en una banda («se lo dirás»)',
+    rompe: function (l) { l.steps[P.regateo].bands[1].cita = 'Trato hecho. Mañana se lo dirás a mi compadre.'; } },
   { regla: '6.je', que: 'Don Ramiro se ríe en un fallo que no es regateo',
     rompe: function (l) {
       var s = l.steps[P.tf];
@@ -2751,6 +2859,15 @@ function correrPrueba() {
   var inf = new Informe();
   revisarLeccion(leccionBuena(), inf);
   limpia('la lección buena: dos de hoy para abrir y los ocho ejemplos de la sección 4', inf, true);
+
+  /* Las excepciones del tuteo tras pronombre, de usted y en boca de Don
+     Ramiro: si una deja de valer, esto falla antes que una lección de verdad. */
+  inf = new Informe();
+  var deUsted = leccionBuena();
+  deUsted.steps[P.regateo].dice = 'A ver, a ver… me es igual: lo más que le encargo son diez docenas, lo demás después.';
+  deUsted.steps[P.regateo].bands[1].cita = 'Trato hecho: se lo dejo lo antes posible. ¿Me explica cómo le pago?';
+  revisarLeccion(deUsted, inf);
+  limpia('Don Ramiro de usted, con pronombres: «me es», «lo más», «lo demás», «lo antes», «me explica», «le pago»', inf, true);
 
   Object.keys(DE_HOY).forEach(function (t) {
     if (t === 'write') return;   // en una convertida no entra: es una de las rotas

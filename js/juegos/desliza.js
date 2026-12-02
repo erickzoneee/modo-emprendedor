@@ -11,6 +11,7 @@
        solo el tiempo en que el juego está a la vista (la lección lo pausa
        mientras algo lo tapa) y, si se acaba, se sigue jugando: no falla nada.
        Si se termina a tiempo y se aprueba, Chispa lo dice con `siSobra`.
+     · En pausa no se contesta: ni botones, ni flechas, ni arrastre.
      · Con «reducir movimiento» no hay reloj ni tarjetas que vuelan.
      · Cada tarjeta nueva se le dice al lector de pantalla y se lee en voz
        alta (si quien juega tiene encendida la lectura automática).
@@ -210,6 +211,12 @@
 
     function responde(k) {
       if (!L.activo() || terminado || idx >= total) return;
+      /* En pausa no se contesta nada: ni con los botones, ni con las flechas,
+         ni arrastrando. La pausa es que algo tapa el juego —una hoja, la
+         pregunta de salir— o que la app está en el fondo, y una tarjeta
+         mandada a ciegas con el tabulador y el Intro por debajo del velo
+         contaba como respuesta. */
+      if (enPausa) return;
       aterriza();
       if (!frente) return;
 
@@ -219,8 +226,8 @@
       // El reloj arranca con la primera respuesta, no al pintar el paso.
       if (!empezo) {
         empezo = true;
-        if (!enPausa) { corre(true); estadoReloj('corre'); }
-        else estadoReloj('pausa');
+        corre(true);
+        estadoReloj('corre');
       }
 
       if (ok) aciertos++;
@@ -354,7 +361,7 @@
       }
 
       nodo.addEventListener('pointerdown', function (e) {
-        if (!L.activo() || terminado || nodo !== frente) return;
+        if (!L.activo() || terminado || enPausa || nodo !== frente) return;
         if (e.pointerType === 'mouse' && e.button !== 0) return;
         x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId; deLado = false;
       });
@@ -378,7 +385,8 @@
     /* Con teclado de verdad, además de los dos botones: ← y →, mientras el
        foco esté dentro del ejercicio (al pintarse, está en la consigna). */
     function tecla(e) {
-      if (!L.activo() || terminado || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      // En pausa las flechas son del navegador: ni contestan ni se le quitan.
+      if (!L.activo() || terminado || enPausa || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
       if (e.key === 'ArrowLeft' || e.key === 'Left') { e.preventDefault(); responde(0); }
       else if (e.key === 'ArrowRight' || e.key === 'Right') { e.preventDefault(); responde(1); }
     }

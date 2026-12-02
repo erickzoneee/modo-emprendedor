@@ -218,6 +218,39 @@
   var SIN_ENERGIA = { si: '#modal-layer:not(.is-closing) .modal',
                       haz: [{ toca: '#modal-layer .btn', texto: 'Seguir aprendiendo' }, { espera: 420 }] };
 
+  /* ---------- lo que se comprueba de una hoja de la lección ---------- */
+
+  function inertes(d) {
+    return Array.prototype.slice.call(d.querySelectorAll('.lesson-top, .lesson-body, .lesson-foot'))
+      .filter(function (n) { return n.hasAttribute('inert'); }).length;
+  }
+
+  /** Con la hoja abierta: el foco dentro de ella y la lección de debajo, inerte. */
+  function hojaPuestaFn(w, d) {
+    var hoja = d.querySelector('#sheet-layer .sheet');
+    if (!hoja) return 'no hay hoja';
+    if (!hoja.contains(d.activeElement)) return 'el foco no entró en la hoja: está en ' + (d.activeElement && (d.activeElement.tagName + '.' + d.activeElement.className));
+    if (inertes(d) !== 3) return 'debajo de la hoja deberían estar inertes la barra, el cuerpo y el pie, y lo están ' + inertes(d);
+  }
+  var hojaPuesta = { corre: hojaPuestaFn };
+
+  var sinInertes = { corre: function (w, d) {
+    if (inertes(d)) return 'la hoja se cerró y siguen inertes ' + inertes(d) + ' piezas de la lección';
+  } };
+
+  /** Con la hoja cerrada: nada inerte y el foco de vuelta en quien la abrió. */
+  function hojaQuitada(sel, texto) {
+    return { corre: function (w, d) {
+      if (inertes(d)) return 'la hoja se cerró y siguen inertes ' + inertes(d) + ' piezas de la lección';
+      var lista = Array.prototype.slice.call(d.querySelectorAll(sel)).filter(function (n) {
+        return !texto || String(n.textContent).indexOf(texto) >= 0;
+      });
+      if (lista.indexOf(d.activeElement) < 0) {
+        return 'el foco no volvió a «' + sel + '»: está en ' + (d.activeElement && (d.activeElement.tagName + '.' + d.activeElement.className));
+      }
+    } };
+  }
+
   w.PRUEBA = {
 
     /* Todo bien a la primera: «¡Perfecto!», el bono y nada regresa. */
@@ -260,9 +293,10 @@
     /* Con una sola vida: el primer fallo la gasta y sale el aviso; se sigue.
        El segundo fallo ya no quita nada, y el aviso no vuelve a salir.
 
-       OJO: el último «ve» comprueba que el aviso sale UNA vez (plan, 1.2 y
-       recorrido 4). Mientras el motor no tenga su cambio 23, el aviso sale
-       en cada fallo y este guion termina con ese fallo apuntado. */
+       El último «ve» comprueba que el aviso sale UNA vez (plan, 1.2 y
+       recorrido 4). Es lo que el motor hace desde su cambio 23; si un día
+       el aviso vuelve a salir en cada fallo, este guion termina con ese
+       fallo apuntado. */
     sinvidas: {
       pide: { vidas: 1 },
       pasos: junta(
@@ -278,10 +312,10 @@
       )
     },
 
-    /* Lo que tiene que verse al terminar cuando el motor pinte el `cierre`
-       (su cambio 25): con el paso 4 acertado, Doña Lupe celebra y sale el
-       logro; sin él, solo su frase de `otra`. Hasta entonces, este guion
-       termina con sus dos «ve» del final apuntados como fallos. */
+    /* Lo que tiene que verse al terminar, ahora que el motor pinta el
+       `cierre` (su cambio 25): con el paso 4 acertado, Doña Lupe celebra y
+       sale el logro; sin él, solo su frase de `otra`. Si el final deja de
+       pintarlo, este guion termina con sus dos «ve» apuntados como fallos. */
     cierre: junta(
       [{ pie: 'Empezar' }],
       BIEN[0], BIEN[1], BIEN[2], BIEN[3], BIEN[4], BIEN[5], BIEN[6], BIEN[7],
@@ -313,23 +347,71 @@
        { ve: '.lesson-aviso--nuez', falta: true }]
     ),
 
-    /* La hoja «La idea completa», desde sus tres puertas. */
+    /* La hoja «La idea completa», desde sus tres puertas. En cada una: con la
+       hoja abierta el foco está dentro y lo de debajo queda inerte; al
+       cerrarla, lo de debajo vuelve a valer y el foco regresa al botón que
+       la abrió. Desde el libro se cierra con Escape. */
     idea: junta(
       [{ toca: '.lesson-intro__mas .btn', texto: 'Leer la idea completa' },
        { ve: '#sheet-layer .sheet', texto: 'La idea completa' },
        { ve: '#sheet-layer .case-card' },
+       hojaPuesta,
        { toca: '#sheet-layer .btn', texto: 'Volver a la lección' }, { espera: 420 },
+       hojaQuitada('.lesson-intro__mas .btn'),
        { pie: 'Empezar' },
        { toca: '.lesson-idea-btn' },
        { ve: '#sheet-layer .lesson-idea__clave', falta: true },      // antes del veredicto no se resalta nada: sería soplar
-       { toca: '#sheet-layer .btn', texto: 'Volver a la lección' }, { espera: 420 },
+       hojaPuesta,
+       { tecla: 'Escape' }, { espera: 420 },
+       { ve: '#sheet-layer .sheet', falta: true },
+       hojaQuitada('.lesson-idea-btn'),
        opcion('Verdadero'), { pie: 'Comprobar' }, 'veredicto',
+       /* El globo se queda con lo que Doña Lupe decía: su reacción va solo en
+          el pie, una vez, como en la maqueta. */
+       { ve: '.lesson-cab .pj-globo', texto: 'en mi cuadra hay tres fondas' },
+       { ve: '.lesson-cab .pj-globo', texto: 'Sin clientela', falta: true },
+       { ve: '.lesson-foot__cita', texto: 'Sin clientela ya habríamos cerrado' },
        { toca: '.lesson-foot__mas .btn', texto: 'Ver la idea' },
        { ve: '#sheet-layer .key-row.lesson-idea__clave', texto: 'Sin competencia' },
+       hojaPuesta,
        { toca: '#sheet-layer .btn', texto: 'Volver a la lección' }, { espera: 420 },
+       hojaQuitada('.lesson-foot__mas .btn'),
        { pie: 'Entendido' }],
       MAL[1],
       [{ nota: 'el repaso no hace falta aquí' }]
-    )
+    ),
+
+    /* «Explicar mi error», que es la otra hoja de la lección: lo mismo que
+       «La idea completa». Y con el aviso de energía encima de una hoja,
+       Escape cierra primero el aviso y solo después la hoja. Con una sola
+       vida: el primer fallo la gasta, y el aviso sale casi un segundo
+       después, cuando la hoja ya está abierta. */
+    hojas: {
+      pide: { vidas: 2 },
+      pasos: junta(
+        [{ pie: 'Empezar' }],
+        BIEN[0],
+        [opcion('cobrar más barato'), { pie: 'Comprobar' }, 'veredicto',
+         { toca: '.lesson-foot__mas .btn', texto: 'Explicar mi error' },
+         { ve: '#sheet-layer .sheet', texto: 'Vamos a verlo' },
+         hojaPuesta,
+         { tecla: 'Escape' }, { espera: 420 },
+         { ve: '#sheet-layer .sheet', falta: true },
+         hojaQuitada('.lesson-foot__mas .btn', 'Explicar mi error'),
+         { pie: 'Entendido' },
+         { nota: 'la última vida: el aviso de energía sale encima de la hoja' },
+         opcion('Mucha pasión'), { pie: 'Comprobar' }, 'veredicto',
+         { toca: '.lesson-foot__mas .btn', texto: 'Ver la idea' },
+         { ve: '#sheet-layer .sheet', texto: 'La idea completa' },
+         { espera: '#modal-layer:not(.is-closing) .modal', tope: 3000 },
+         { ve: '#modal-layer .modal', texto: 'Se acabó la energía' },
+         { tecla: 'Escape' }, { espera: 420 },
+         { ve: '#modal-layer .modal', falta: true },                   // se fue el aviso…
+         { ve: '#sheet-layer .sheet', texto: 'La idea completa' },     // …y la hoja sigue ahí
+         { tecla: 'Escape' }, { espera: 420 },
+         { ve: '#sheet-layer .sheet', falta: true },
+         sinInertes]
+      )
+    }
   };
 })(window);

@@ -1,9 +1,27 @@
 # Plan: las lecciones se vuelven juegos
 
 **Estado:** plan, **segunda versión**, corregida después de dos críticos (uno de código y otro de
-producto). **En la app no hay nada escrito todavía.**
+producto), **y puesto al día con lo que el código hace hoy**.
+
+- **Hechas las tandas A, B y C** (sección 8): el motor de la lección y su contrato, el elenco como
+  módulo, los tres verificadores, el banco de pruebas, los ocho juegos, las altas en `index.html` y
+  en `sw.js` (`v1.32.0`), el mapa, y la lección piloto en borrador (`lab/borradores/n1-06.js`). Dos
+  revisores intentaron romperlo y lo que encontraron está corregido.
+- **Hecha la tanda D: el nivel 1 está convertido.** Las siete lecciones viven en
+  `js/data/lessons-1.js`, idénticas campo por campo a sus borradores (que los jugó el banco con sus
+  tres guiones cada uno), con la crítica del nivel aplicada: ya no abren las siete con un verdadero o
+  falso, el chat de n1-02 ya no premia contar la idea primero, n1-07 ya no repite los mil likes de
+  n1-01, y las muletillas de cada vecino salen como mucho una vez por lección (salvo el piloto).
+  `check-lecciones.js` cuenta 7 convertidas.
+- **Publicado el 2 de diciembre de 2026**, todo junto, en la `v1.32.0` («Qué se publica y cuándo»,
+  sección 8). El dueño pidió escribir las siete sin esperar a jugar la primera; las juega ya
+  publicadas, en la app o en el banco (`lab/leccion.html?leccion=n1-0X`).
+- **`lab/borradores/` se queda.** Cada borrador lleva los tres guiones con que el banco juega su
+  lección, y son la única prueba de punta a punta del nivel 1. `tools/check-borradores.js` vigila que
+  cada borrador siga idéntico a su lección de la app. Pendiente: que el banco pueda jugar una lección
+  de la app con un archivo que traiga solo los guiones, para no guardar dos copias.
 **Maqueta aprobada:** [`lab/juegos.html`](../lab/juegos.html) — diez teléfonos, ocho juegos que se pueden jugar.
-**Elenco:** [`lab/elenco/`](../lab/elenco/LEEME.md) — cinco vecinos, su biblia y su hoja de personajes.
+**Elenco:** [`js/elenco/`](../js/elenco/LEEME.md) — cinco vecinos y su manual; la biblia y la hoja de personajes se quedan en `lab/elenco/`.
 **Base:** cuatro lectores sobre el código real (lección, datos, interfaz, infraestructura) y lectura
 propia de `lesson.js` entero, `juegos.html` entero, el elenco, `dictado.js`, `mascot.js`, `ui.js`,
 `sw.js` y los verificadores. Rama `lecciones-juego`, sobre `c9a0c43`. Conté los datos ejecutándolos:
@@ -58,12 +76,12 @@ y 7 de escribir. Para esta versión comprobé en el código cada afirmación de 
 | **La nota y el «¡Perfecto!»** | Solo cuenta el primer intento, como hoy. El repaso no sube ni baja la nota guardada | `score` y `perfect` significan lo mismo que antes (`engine.js:255-263`); las insignias y el reto semanal no notan el cambio |
 | **Cuánto paga una lección convertida** | `2 × xp` y 15 más si no hubo fallos, como hoy. Cada ejercicio vale `xp ÷ ejercicios con nota` y **solo se cobra si se acierta a la primera**. El repaso no paga, igual que hoy no paga un ejercicio fallado (`lesson.js:465-468`) | A igual proporción de aciertos, los mismos puntos que hoy: n1-07 con 3 fallos de 5 paga hoy 42; convertida, con 6 de 10, paga 42. La primera versión de este plan cobraba el repaso entero y esa lección habría pagado 60 |
 | **El pie sigue siendo el pie** | No se trae la hoja que sube y tapa de la maqueta (`lab/juegos.html:165-169`). El pie de hoy ya reserva su hueco, se desplaza, lleva altavoz y «Explicar mi error» (`lesson.js:171-242`) | En las convertidas el pie lleva a Chispa donde hoy hay un emoji (`lesson.js:196`), y la frase del vecino |
-| **Qué Chispa** | **Recomiendo el dibujo de hoy (`Mascot.svg`)** en esta entrega. Falta tu sí, viéndola (sección 12) | Es la única opción en la que «un solo Chispa» es verdad sin tocar nada más. Pero el dibujo no cumple solo cuatro de las reglas que se escribieron para las fotos: sección 6 |
+| **Qué Chispa** | **El dibujo de hoy (`Mascot.svg`)** en esta entrega. Era la recomendación; el director la aplicó, y el dueño puede cambiarla cuando juegue (sección 12) | Es la única opción en la que «un solo Chispa» es verdad sin tocar nada más. Pero el dibujo no cumple solo cuatro de las reglas que se escribieron para las fotos: sección 6 |
 | **Dónde queda el concepto y el caso** | En una hoja, **«La idea completa»**, a un toque desde tres sitios: la presentación, la barra de arriba y el pie cuando fallas | No se tira ni una línea de `concept` ni de `cas` |
 | **Cómo enseña una lección sin la tarjeta de concepto** | Cada ejercicio enseña una cosa y trae lo que hace falta para contestarlo: en el globo del vecino o en el ticket. Las tres ideas clave y el caso tienen que estar cubiertos por ejercicios. Los dos primeros se contestan solo con la frase de Chispa | Sin esto, quien no abra la hoja falla por algo que nadie le enseñó y pierde una vida (7.2) |
 | **El ejercicio que habla de tu negocio** | Un tipo propio, `elige`: una elección **sin respuesta mala**, que no cuesta vida, no cuenta en la nota y se guarda en tu emprendimiento por la misma puerta que hoy la reflexión (`lesson.js:1574-1576`) | La app no sabe nada de tu negocio como para decirte que te equivocaste. Lo que sí sabe es preguntarte y apuntarlo |
 | **El ejercicio de escribir** | No entra en las convertidas (la decisión 3 pide ejercicios cortos). No te lo pregunto: te digo qué se pierde (7.4) | En seis de las siete lecciones la misión de después pide lo mismo. En n1-06 no, y por eso su misión gana un renglón |
-| **El reloj de «desliza»** | Da ritmo, no castiga: si se acaba, se sigue jugando; si te sobra, Chispa te lo dice. Se detiene mientras algo tapa el juego. Con «reducir movimiento» no sale | Cambia algo de la maqueta, donde el reloj corta el juego (`lab/juegos.html:908`). Falta tu sí (sección 12) |
+| **El reloj de «desliza»** | Da ritmo, no castiga: si se acaba, se sigue jugando; si te sobra, Chispa te lo dice. Se detiene mientras algo tapa el juego. Con «reducir movimiento» no sale | Cambia algo de la maqueta, donde el reloj corta el juego (`lab/juegos.html:908`). Aplicado así por decisión del director: si se acaba el reloj no se pierde vida; el dueño puede cambiarlo cuando juegue (sección 12) |
 | **«Dilo en voz alta»** | Nunca falla y no entra en la nota ni en los puntos. Si el teléfono no puede escuchar, se vuelve «dilo y toca *Ya la dije*» | Quien no puede hablar no pierde nada: ni vida, ni puntos, ni el «¡Perfecto!» |
 | **«Número»** | Lleva su propio teclado de botones dentro del ejercicio. No abre el del teléfono | El teclado de números del iPhone no tiene tecla para terminar, y «Comprobar» se queda debajo (4.4) |
 | **Las voces viven en los datos** | Todo lo que dice un vecino o Chispa sobre el contenido se escribe en `lessons-N.js`, no dentro de un juego | El verificador puede leerlo: dueño de cada interjección, el «usted» de Don Ramiro, las minúsculas de Mau, las palabras que asumen género, el «nos» de Chispa al fallar |
@@ -115,7 +133,42 @@ ya medían lo que pide un dedo. No:
 | El hueco de «completar» | Un `<span class="chip">` con `onclick` (`lesson.js:1002-1012`) y 7 px de relleno (`components.css:250-252`): unos 34 px de alto | Pasa a `<button>` con `aria-label` y `min-height: 44px` |
 
 Las reglas de tamaño van en `css/juegos.css` bajo `#phone[data-screen="lesson"]`, no en
-`components.css`: así no cambia ni un píxel fuera de la lección.
+`components.css`: así no cambia ni un píxel fuera de la lección. Al probarlo salió una cuarta
+pieza: el altavoz que va junto a cada consigna (`.speak-btn`, 40 px de alto en `components.css`)
+medía 50 × 39 dentro de la lección; la misma hoja le da 44.
+
+### Lo que cambia en las 50 lecciones publicadas
+
+Arreglar esas piezas, y lo que salió al revisarlas, toca también a las lecciones sin convertir.
+Esta es la lista entera, aceptada por el director: **es lo único que puede notar quien use la app
+después de publicar las tandas A, B y C.** Cualquier otra diferencia con `main` es un fallo.
+
+| | Qué cambia |
+|---|---|
+| a | Los huecos de «ordenar» y de «completar» son botones: se pueden quitar con el teclado |
+| b | El deslizador tiene «−» y «+». Tras el veredicto se cierran ellos y la barra, y la barra apagada se ve igual que antes (no se atenúa) |
+| c | El altavoz de la cabecera mide 44 px y el nombre de la banda del deslizador se lee mejor |
+| d | El foco va a la consigna en cada paso; el anillo solo se ve si se venía usando el teclado |
+| e | El aviso de «Se acabó la energía» ya no se pierde detrás de otra ventana |
+| f | El lector de pantalla oye el veredicto (región viva) después de «Comprobar» |
+| g | La lectura en voz alta ya no canta la respuesta: «ordenar» lee los elementos revueltos, «emparejar» lee las dos columnas y «completar» lee la frase con sus huecos y sus palabras. Y las opciones de quiz, multi y sim se leen en el orden en que se ven, con su letra |
+| h | «$10.» se lee «10 pesos» (antes «10. pesos»), en toda la app |
+| i | Escape cierra una hoja (`UI.sheet`), igual que ya cerraba un aviso, en toda la app |
+| j | Con ratón cambian dos cursores: las filas de «ordenar» y los huecos ya corregidos |
+
+Todo lo demás —puntos, nota, vidas, guardado, textos, orden de las opciones en pantalla, pantalla
+final, mapa, perfil— sale idéntico a `main`. Se comprobó jugando las 50 en la rama y en una copia
+de `main`, acertando, fallando y alternando con negocio, y comparando resultado, DOM y lecturas.
+
+Tres cosas que los revisores encontraron y el director dio por buenas tal cual: que la lectura en
+voz alta cambie en los ejercicios de ordenar, emparejar y completar (es la letra g: antes cantaba
+la solución), que el lector de pantalla anuncie el veredicto (la f) y que cambien esos dos
+cursores (la j).
+
+Una cosa más toca a las 50 y **no se ve**: las dos hojas que abre la lección —de ellas, en una sin
+convertir solo existe «Explicar mi error»— dejan inerte lo de debajo, meten el foco en su título y
+lo devuelven al cerrarse (3.6). Con el dedo o con el ratón no cambia nada; el anillo de ese foco
+solo se dibuja con teclado.
 
 Y una propiedad que vale oro: **`lesson.js` ya decide todo lo que cuesta algo** —vidas, puntos, nota, racha— en dos funciones, `onPrimary()` y `finish()`. Un juego escrito contra el contrato no tiene por qué saber nada de eso, y el verificador comprueba que ni lo intente.
 
@@ -125,16 +178,24 @@ Y una propiedad que vale oro: **`lesson.js` ya decide todo lo que cuesta algo** 
 
 **Puesta al día después de la puerta.** El motor y el juego de referencia ya corrieron juntos, y esta sección dice ahora lo que el código hace de verdad. Nada de lo que prometía la versión anterior dejó de valer; lo que sigue es lo que antes solo se descubría leyendo `lesson.js`, y quien escribe un juego tiene que saberlo:
 
-- `Juegos.registrar` devuelve `true` o `false`, y la tarjeta de «no cargó» sale también si `check()` lanza o devuelve algo que no se entiende (3.1).
+- `Juegos.registrar` devuelve `true` o `false`, y la tarjeta de «no cargó» sale también si `check()` lanza o devuelve algo que no se entiende, y si un resultado —por `check()` o por `L.resolver()`— no trae `ok` verdadero o falso ni `saltado: true` (3.1).
 - `L.activo()` exige además que la lección siga en pantalla; lo que un juego pide después de dejar de ser el paso en curso no hace nada; y `L.listo`, `L.comprobar` y `L.resolver` tampoco hacen nada **dentro de `crea()`** (3.2).
 - La cabecera pinta **avisos → consigna → vecino**; el `sub` del paso manda sobre el que le pase el juego; y todo juego la pide una vez (3.2).
 - `L.personaje` devuelve también `quien` y `leer`, y lo que diga el vecino se lee en voz alta aunque el juego lo coloque sin globo (3.2).
 - `leer()` devuelve solo lo propio del juego: los avisos, la consigna, la aclaración y «Fulano dice: …» ya los lee la lección (3.3).
 - `pausa()` solo se le manda a un paso que todavía se puede contestar, y un paso puede nacer en pausa (3.3).
 - Con `sinBoton` no hay pie mientras se juega, y por tanto tampoco 💡 (3.3).
-- El título que entrega un juego registrado sí se usa cuando el paso no trae el suyo; `saltado` es solo para tipos sin nota (3.4).
+- El título que entrega un juego registrado sí se usa cuando el paso no trae el suyo; el del paso gana siempre, también con `propio`; `saltado` es solo para tipos sin nota (3.4).
+- Cuando `L.comprobar()` da el veredicto, el foco pasa al botón del pie; cuando lo da `L.resolver()`, la región de anuncios se vacía y la lectura del veredicto espera a que termine la que esté sonando, con un tope de 4 s (3.2 y 3.6).
 - Un ejercicio que no carga sale de la nota **y** del reparto de los puntos (3.5).
 - En pantallas cortas el pie del veredicto tapa parte del ejercicio corregido, así que la corrección que importe se dice también con palabras; y sobre fondo suave, en tema oscuro, se escribe con el color vivo (3.9, reglas 7, 12 y 13).
+
+Y lo que añadió la corrección final de la tanda C, después de los dos revisores:
+
+- Al dar el veredicto, el vecino cambia de momento y de gesto, pero **su globo se queda con lo que decía**: la frase de reacción va solo en el pie (3.5).
+- Con un juego sin botón, la ✕ pregunta antes de salir **en cuanto se ha tocado algo suyo**: un botón del juego, o lo primero que anuncie o mande leer (3.2, `L.anuncia` y `L.lee`).
+- Las hojas que abre la lección dejan inerte lo de debajo, reciben el foco y lo devuelven; Escape las cierra (3.6).
+- En pausa no se contesta nada: `desliza` y `chat` ya no mandan una tarjeta ni un mensaje mientras algo los tapa (3.3).
 
 ### 3.1 Cómo se registra
 
@@ -151,7 +212,9 @@ window.Juegos.registrar(tipo, crea, opciones);
 
 **La guarda de carga.** La primera línea de cada juego es `if (!w.Juegos || !w.UI) return;`. La navegación va por red primero (`sw.js:244-250`) y todo lo demás por caché primero (`sw.js:294-306`): en la primera carga después de publicar, quien ya tenía la v1.31 recibe el `index.html` nuevo con el `lesson.js` viejo de su caché, sin `window.Juegos`, y cada juego lanzaría un error al registrarse. No se rompería nada a la vista —el `lesson.js` viejo salta los tipos que no conoce (`lesson.js:426`)—, pero serían ocho errores en consola por persona y por despliegue.
 
-**Si algo falla, la lección no se traba.** Si un paso pide un tipo que nadie registró, **o si `crea()` lanza** —un dato mal formado, un fallo del juego—, la lección pinta «Este ejercicio no cargó. Seguimos con el siguiente.» con su botón «Continuar», no lo cuenta —ni en la nota ni en el reparto de los puntos: su parte no la podría ganar nadie— y deja el error en la consola. Pasa lo mismo si lo que devuelve `crea()` no trae `node`, si no trae `check` ni dice `sinBoton` (no habría forma de contestarlo), si `check()` lanza, y si `check()` devuelve algo que no es `null` ni un objeto. Un `L.resolver()` con algo que no es un objeto se ignora con un error en la consola, y el juego sigue. Una pista (`hint`) que lanza no se cobra. Hoy un tipo desconocido pinta «…» y pasa sin decir nada (`lesson.js:426`), y un constructor que lance deja el cuerpo vacío, porque `paint()` lo borra (`:405`) antes de construir el paso (`:411-427`). Se envuelve el `switch` entero, no solo el `default:`: protege también a los nueve de hoy. Que nada de esto llegue a publicarse es trabajo de los verificadores (sección 9).
+**Si algo falla, la lección no se traba.** Si un paso pide un tipo que nadie registró, **o si `crea()` lanza** —un dato mal formado, un fallo del juego—, la lección pinta «Este ejercicio no cargó. Seguimos con el siguiente.» con su botón «Continuar», no lo cuenta —ni en la nota ni en el reparto de los puntos: su parte no la podría ganar nadie— y deja el error en la consola. Pasa lo mismo si lo que devuelve `crea()` no trae `node`, si no trae `check` ni dice `sinBoton` (no habría forma de contestarlo), si `check()` lanza, y si `check()` devuelve algo que no es `null` ni un objeto. Un `L.resolver()` con algo que no es un objeto se ignora con un error en la consola, y el juego sigue.
+
+**Un resultado mal formado tampoco se juzga.** Un objeto que no trae `ok: true` u `ok: false` —un booleano, no `'false'` ni `1`— ni `saltado: true` es un juego con un error: juzgado tal cual, `{}` costaba una vida y `{ ok: 'false' }` contaba como acierto. Llegue por `check()` o por `L.resolver()`, la lección lo trata como un ejercicio que no cargó: deja el error en la consola, cambia el juego por la tarjeta de «no cargó» con su «Continuar», no quita vida y lo saca de la nota y del reparto de los puntos. Los nueve ejercicios de hoy devuelven siempre `ok` verdadero o falso, así que a las lecciones sin convertir esto no les cambia nada. Una pista (`hint`) que lanza no se cobra. Hoy un tipo desconocido pinta «…» y pasa sin decir nada (`lesson.js:426`), y un constructor que lance deja el cuerpo vacío, porque `paint()` lo borra (`:405`) antes de construir el paso (`:411-427`). Se envuelve el `switch` entero, no solo el `default:`: protege también a los nueve de hoy. Que nada de esto llegue a publicarse es trabajo de los verificadores (sección 9).
 
 **Quién decide que un tipo no cuesta vida.** Las opciones las escribe el archivo del juego, así que nada impediría que otro juego se registrara con `sinVida`, ni que `voz` lo olvidara. Lo impide una tabla escrita a mano en `tools/check-juegos.js`: solo `voz` y `elige` registran con opciones, y los dos llevan las dos.
 
@@ -165,13 +228,14 @@ window.Juegos.registrar(tipo, crea, opciones);
 |---|---|
 | `L.activo()` | `true` mientras este juego sea el paso en pantalla, se pueda contestar (todavía no hay veredicto) **y la lección siga en pantalla**. **Todo manejador y todo temporizador empieza con `if (!L.activo()) return;`**. Sustituye al `if (S.phase !== 'answer') return` de los ejercicios de hoy. Se decide **por identidad, no por contador**: al construir cada paso la lección crea una ficha nueva y `activo()` compara contra ella; `exit()` y `finish()` la borran después de llamar a `salir`. Así el temporizador de un juego de la lección anterior no puede coincidir con el primer paso de la siguiente, aunque el estado se cree de nuevo en cada `render()`. Es `false` después del veredicto, al cambiar de paso, al salir y al terminar |
 | `L.listo(si, etiqueta)` | Enciende o apaga el botón del pie y, si se da, le cambia el texto. Es `enablePrimary`. **No hace nada dentro de `crea()`** —la lección pinta el pie después de construir el paso y lo dejaría como estaba—: para que el botón nazca encendido se devuelve `startEnabled` (3.3). Tampoco hace nada si el juego ya no está activo |
-| `L.comprobar()` | Lo mismo que tocar el botón del pie, y por eso **no hace nada si el botón está apagado**: primero `L.listo(true)`. Para la tecla Intro cuando hay teclado de verdad. No hace nada dentro de `crea()` ni si el juego ya no está activo |
+| `L.comprobar()` | Lo mismo que tocar el botón del pie, y por eso **no hace nada si el botón está apagado**: primero `L.listo(true)`. Para la tecla Intro cuando hay teclado de verdad. No hace nada dentro de `crea()` ni si el juego ya no está activo. Si da veredicto y el foco estaba dentro del ejercicio (o en ningún sitio), la lección lo pasa al botón del pie, que ahora dice «Continuar»: es donde acabaría tocándolo, y el siguiente Intro sigue. Si el resultado fue un salto o el juego se cayó, el foco no se toca |
 | `L.resolver(resultado)` | Para los juegos sin botón: entrega el resultado. La lección lo juzga igual que el de `check()`. Solo vale una vez —después ya hay veredicto y el juego no está activo—, y no dentro de `crea()`: un juego que ya nace resuelto no es un juego |
 | `L.cabecera(paso, sub, opc)` | La cabecera completa, en este orden: los avisos («Va de nuez», «Ejercicio difícil»), **la consigna** con su aclaración y su altavoz, y **el vecino con su globo** si el paso trae `quien`. Es el orden de la maqueta y el que le sirve al lector de pantalla: el foco cae en la consigna y lo siguiente que se encuentra es lo que dice el vecino. Es el `qHead` de hoy. `sub` es la aclaración **por defecto**: si el paso trae su propio `sub`, manda el del paso. Con `opc.sinPersonaje` no pinta al vecino. **Todo juego la pide una vez**, aunque sea con `{ sinPersonaje: true }`: la consigna que ella crea es adonde va el foco al pintar el paso (3.6) |
-| `L.personaje(forma)` | El vecino del paso, para colocarlo a mano: `'globo'` (con su globo), `'solo'` (grande, sin globo) o `'avatar'` (un círculo de 40 px). Devuelve `{ node, quien, momento(m, gesto), di(texto), leer() }` —es la escena de `Elenco.escena` (5.3)—, o `null` si el paso no trae `quien`, si ese vecino no existe o si el elenco no cargó: **el juego tiene que saber pintarse sin vecino**. `momento(m)` sin segundo argumento pone el gesto propio de ese momento; con `''`, `false` o `null`, ninguno. **La lección reacciona —el momento y el gesto del veredicto— sobre la última escena creada con `L.cabecera()` o `L.personaje()`.** Si un juego necesita la cara del vecino más veces (un avatar por mensaje), las demás se piden con `Elenco.nodo()`, que no se apunta. **Ojo con `'solo'` y `'avatar'`:** no tienen globo, pero la lectura en voz alta dice igual «Fulano dice: …» con el `dice` del paso. Un juego que coloque al vecino sin globo pinta él `paso.dice`, o sus datos no traen `dice` |
-| `L.anuncia(texto)` | Se lo dice al lector de pantalla sin mover el foco, por la región `#lesson-anuncio`. Lo que llega junto se dice junto. No hace nada si el juego ya no es el paso en pantalla |
+| `L.personaje(forma)` | El vecino del paso, para colocarlo a mano: `'globo'` (con su globo), `'solo'` (grande, sin globo) o `'avatar'` (un círculo de 40 px). Devuelve `{ node, quien, momento(m, gesto), di(texto), leer() }` —es la escena de `Elenco.escena` (5.3)—, o `null` si el paso no trae `quien`, si ese vecino no existe o si el elenco no cargó: **el juego tiene que saber pintarse sin vecino**. `momento(m)` sin segundo argumento pone el gesto propio de ese momento; con `''`, `false` o `null`, ninguno. **La lección reacciona —el momento y el gesto del veredicto— sobre la última escena creada con `L.cabecera()` o `L.personaje()`**, y no le escribe nada en el globo: lo que el vecino dice al reaccionar va en el pie. Si un juego necesita la cara del vecino más veces (un avatar por mensaje), las demás se piden con `Elenco.nodo()`, que no se apunta. **Ojo con `'solo'` y `'avatar'`:** no tienen globo, pero la lectura en voz alta dice igual «Fulano dice: …» con el `dice` del paso. Un juego que coloque al vecino sin globo pinta él `paso.dice`, o sus datos no traen `dice` |
+| `L.anuncia(texto)` | Se lo dice al lector de pantalla sin mover el foco, por la región `#lesson-anuncio`. Lo que llega junto se dice junto. No hace nada si el juego ya no es el paso en pantalla. **En un juego sin botón, lo primero que anuncie o mande leer ya construido cuenta como «ya se empezó»**: desde ahí la ✕ pregunta antes de salir (4.7). Lo mismo un toque en cualquier botón del juego que no sea de su cabecera |
 | `L.lee(texto)` | Lo lee en voz alta **si quien juega tiene encendida la lectura automática** (`Speech.autoSpeak`, `js/core/speech.js:346-353`). Acepta una frase o una lista. Hoy esa lectura solo ocurre al pintar el paso: sin esto, quien la usa no oye el segundo mensaje del chat ni la segunda tarjeta. Una llamada corta a la anterior (`speech.js:319-326`), así que lo que llega junto se manda junto. No lee nada si el juego ya no es el paso en pantalla, **ni mientras algo lo tapa** o la app está en segundo plano |
 | `L.semilla()` | Un entero para `UI.shuffle`. Cambia cuando el ejercicio regresa, para que no se resuelva de memoria por posición |
+| `L.aLaVista(nodo)` | Ya con el veredicto, baja lo justo para que `nodo` se vea encima del pie, que acaba de crecer. Espera 140 ms a que el pie se asiente; no hace nada si el paso ya no está en pantalla ni si `nodo` ya se ve. Lo usa el `chat` con su sello. Para lo de antes del veredicto no hace falta: con el vecino en la cabecera y en una pantalla baja, la lección ya lleva el juego a la vista al pintar el paso |
 | `L.repaso` | `true` si el ejercicio regresó |
 | `L.quieto()` | `true` con «reducir movimiento» |
 | `L.util` | `{ fmtVal, bandFor, bandDetails }`, las tres ayudas del deslizador, para `regateo` |
@@ -187,7 +251,7 @@ window.Juegos.registrar(tipo, crea, opciones);
 | `label` | No | El texto del botón en vez de «Comprobar» |
 | `leer` | No, pero casi siempre | `function ()` que devuelve la lista de frases que se leen en voz alta, **sin cantar la solución**. Devuelve **solo lo propio del juego** —sus fichas, sus frases, sus tarjetas—: delante la lección ya lee los avisos, la consigna, la aclaración que se le pasó a `L.cabecera` y «Fulano dice: …». Se usa en la lectura automática al pintar el paso y en el altavoz de la cabecera. Sin ella, la lección lee por campos como hoy, y un juego con campos propios se queda mudo |
 | `salir` | Sí, si hay reloj o micrófono | `function ()` que apaga temporizadores y cierra el micrófono. La lección la llama **una vez por paso**: al cambiar de paso, al salir (por la ✕ o por cualquier otro camino) y al terminar |
-| `pausa` | Sí, si hay reloj o micrófono | `function (si)`. La lección la llama con `true` cuando algo tapa el juego —la hoja «La idea completa», la pregunta de salir, el aviso de energía— o cuando la app pasa a segundo plano, y con `false` cuando se va **la última** capa y la app está delante. Un reloj cuenta solo el tiempo en que el juego está a la vista; un micrófono se cierra y la pantalla vuelve a su estado de reposo. **Solo se le manda a un paso que todavía se puede contestar**: con el veredicto dado, nunca (un `pausa(false)` tardío volvería a arrancar un reloj que nadie va a parar). Y **un paso puede nacer en pausa** —si se pinta con la app en el fondo o con un aviso encima—: entonces recibe `pausa(true)` nada más construirse, antes de que nadie haya tocado nada |
+| `pausa` | Sí, si hay reloj o micrófono | `function (si)`. La lección la llama con `true` cuando algo tapa el juego —la hoja «La idea completa», la pregunta de salir, el aviso de energía— o cuando la app pasa a segundo plano, y con `false` cuando se va **la última** capa y la app está delante. Un reloj cuenta solo el tiempo en que el juego está a la vista; un micrófono se cierra y la pantalla vuelve a su estado de reposo. **Solo se le manda a un paso que todavía se puede contestar**: con el veredicto dado, nunca (un `pausa(false)` tardío volvería a arrancar un reloj que nadie va a parar). Y **un paso puede nacer en pausa** —si se pinta con la app en el fondo o con un aviso encima—: entonces recibe `pausa(true)` nada más construirse, antes de que nadie haya tocado nada. **En pausa no se contesta nada**: ni con botones, ni con teclas, ni arrastrando. Debajo de una hoja de la lección el juego queda inerte (3.6), pero debajo de la pregunta de salir no, y con el tabulador se llega a él. `desliza` y `chat` lo cumplen; `voz`, que ni falla ni cuesta, solo cierra el micrófono |
 | `sinBoton` | No | `true` si el juego no usa el botón del pie (deslizar, chat, voz). Mientras se juega **no hay pie** —ni botón, ni 💡—; aparece con el veredicto, cuando el juego llama a `L.resolver()` |
 
 ### 3.4 El resultado
@@ -217,6 +281,8 @@ Con el título hay una diferencia entre los de casa y los registrados. **El `tit
 
 **Salvo cuando el resultado es `propio`.** Hay cuatro tipos en los que una sola explicación no alcanza, porque se puede terminar por caminos distintos: el `chat` (cada forma de perder es otra), el `regateo` y el `slider` (cada banda dice lo suyo) y `elige` (cada opción tiene su respuesta). Ahí el juego marca `propio: true` y la precedencia se invierte: **resultado → paso → lo de siempre**. El texto sigue viviendo en los datos —en la opción, en la banda—; el juego solo sabe cuál tocó.
 
+**`propio` no toca el título** (decisión del director). Lo que se invierte es la explicación, la frase del vecino y su momento. El título que escribió la lección —`siAcierta.titulo` o `siFalla.titulo`— gana **siempre** al `title` del resultado, con `propio` o sin él; el del juego solo sale cuando el paso no trae el suyo, y si ninguno de los dos lo trae, rotan los de Chispa. Así, un `chat` cuyo `fin` traiga `titulo` lo enseña solo si el paso no escribió `siFalla.titulo`, y un `elige` con `siAcierta: { titulo: 'Anotado' }` dice «Anotado» elija lo que elija.
+
 `details` solo tiene sentido cuando el ejercicio es de opciones: el panel «Explicar mi error» está escrito para «elegiste esta, la correcta era esta». De los nuevos no lo usa ninguno.
 
 **`saltado` es solo para un tipo registrado con `sinNota`.** No hay veredicto: se pasa al siguiente paso sin pie. No cuenta como contestado, pero el paso tampoco sale del reparto de los puntos: en un tipo con nota, su parte se perdería sin que nadie la hubiera fallado.
@@ -227,8 +293,8 @@ El juego dice qué pasó. **Lo que cuesta lo decide la lección**, siempre en el
 
 | Resultado | Vida | Nota guardada | Puntos | ¿Regresa al final? | El vecino | El pie |
 |---|---|---|---|---|---|---|
-| Acierto, primer intento | — | Cuenta como acierto | `xp ÷ ejercicios con nota` | No | Momento `acierto`, brinca y dice lo suyo | Verde, Chispa celebra, «Continuar» |
-| Fallo, primer intento | **−1** | Cuenta como fallo; se pierde el «¡Perfecto!» | 0 | **Sí, una vez** | Su momento de fallo (5.3) y dice lo suyo | Rojo, Chispa triste y luego explica, «Entendido» |
+| Acierto, primer intento | — | Cuenta como acierto | `xp ÷ ejercicios con nota` | No | Momento `acierto` y brinca. Su globo no cambia | Verde, Chispa celebra, la frase del vecino como cita, «Continuar» |
+| Fallo, primer intento | **−1** | Cuenta como fallo; se pierde el «¡Perfecto!» | 0 | **Sí, una vez** | Su momento de fallo (5.3). Su globo no cambia | Rojo, Chispa triste y luego explica, la frase del vecino como cita, «Entendido» |
 | Acierto en el repaso | — | No cuenta | **0** | No | Igual | Verde |
 | Fallo en el repaso | **No** | No cuenta | 0 | No | Igual | Rojo. El título no dice «Va de nuez»: ya no hay otra vuelta |
 | `saltado` | No | No cuenta | 0 | No | — | Sin veredicto: pasa al siguiente |
@@ -236,6 +302,8 @@ El juego dice qué pasó. **Lo que cuesta lo decide la lección**, siempre en el
 | Tipo registrado con `sinNota` | | Nunca | Nunca, y no entra en el divisor | No: no hay nota que recuperar | | Si falla, el título no dice «Va de nuez» |
 | Trae `guarda` | | | | | | Se apunta con `Venture.recordDecision('leccion:' + id, …)`, con `paso.guarda` como etiqueta si el paso la trae, y el pie dice «✓ Guardado en tu emprendimiento» |
 | No cargó (3.1) | No | No cuenta | 0, **y sale del divisor** | No | — | La tarjeta «Este ejercicio no cargó» y «Continuar» |
+
+**El vecino reacciona con la cara, no con el globo.** Al dar el veredicto cambia de momento y hace su gesto, y el globo se queda con lo que decía —la pregunta, el dato que hacía falta para contestar—. Lo que dice al reaccionar (`siAcierta.dice`, `siFalla.dice`, o el `dice` del resultado) sale **una vez**, en el pie, en cursiva y con su nombre: es lo que hace la maqueta (`lab/juegos.html:817-818`). La primera versión del motor lo escribía también en el globo, y la misma frase quedaba dos veces en pantalla, una encima de la otra. Un juego que mueve el globo por su cuenta mientras se juega —el `regateo`, al cambiar de banda— lo sigue haciendo: eso es suyo.
 
 En una lección **sin convertir** las dos primeras filas son las de hoy, con sus puntos de hoy, y no hay repaso. Un juego registrado funciona igual ahí —con el pie de hoy, su emoji y el título del juego—, pero no regresa.
 
@@ -251,7 +319,10 @@ Lo que pone la lección, una vez, para todos los ejercicios (también los de hoy
 - `#foot-msg` **no** se vuelve región viva. Dentro cuelgan el botón de altavoz, «Explicar mi error» y, en las lecciones sin convertir, el desglose completo de opciones (`lesson.js:195-215`): el lector lo leería todo.
 - La región se vacía al cambiar de paso: lo dicho del ejercicio anterior no se queda escrito ahí ni se dice tarde encima del nuevo.
 - Al pintar un paso nuevo, el foco va a su consigna (`tabindex="-1"`, `focus({ preventScroll: true })`): la que crea `L.cabecera()`. Los avisos van delante de ella en pantalla y se le cuelgan como descripción (`aria-describedby`), para que se oigan igual. Si un juego no pidió la cabecera, el foco va al nodo entero del ejercicio, que es peor: el lector lo lee todo de corrido. Hoy se queda en un botón que acaba de apagarse.
-- **El veredicto se anuncia o se enfoca, nunca las dos cosas.** Con botón, el foco no se mueve —sigue en el botón del pie, que ahora dice «Continuar»— y la frase sale por la región. Sin botón (el veredicto llega por `L.resolver()`), el foco va al bloque del veredicto (`tabindex="-1"`, con la frase compuesta como nombre), que se lee al recibirlo, y por la región no sale nada: en VoiceOver un cambio de foco suele callar un anuncio `polite`. Hay que oírlo en un iPhone de verdad (recorrido 14).
+- **El anillo de ese foco solo se ve con teclado.** El foco puesto por código enciende `:focus-visible` en Safari (el del iPhone y el de la app empaquetada) aunque se venga tocando con el dedo: saldría un anillo azul en cada consigna, también en las 50 lecciones de hoy. Por eso la lección no se fía de `:focus-visible`: apunta `data-teclado` en su raíz con una tecla de moverse (Tab, flechas, Intro, Espacio; dentro de un campo de texto, solo Tab) y lo quita con el primer toque o clic. `css/juegos.css` quita el anillo a todo lo que el motor enfoca por código —la consigna, la frase de la presentación, la tarjeta de «no cargó», el bloque del veredicto y el nodo de un juego sin cabecera— y lo vuelve a pintar, por dentro, solo bajo `[data-teclado]`. El foco se mueve igual: el lector de pantalla sigue oyendo la consigna. **Depende de que `css/juegos.css` esté dado de alta en `index.html`** (tanda C): sin la hoja, el anillo es el de siempre.
+- **El veredicto se anuncia o se enfoca, nunca las dos cosas.** Con botón, el foco no se mueve —sigue en el botón del pie, que ahora dice «Continuar»— y la frase sale por la región. Si el veredicto lo dio `L.comprobar()` (Intro dentro del juego), el foco que se había quedado dentro del ejercicio pasa al botón (3.2). Sin botón (el veredicto llega por `L.resolver()`), el foco va al bloque del veredicto (`tabindex="-1"`, con la frase compuesta como nombre), que se lee al recibirlo, y por la región no sale nada: en VoiceOver un cambio de foco suele callar un anuncio `polite`. **La región se vacía** en ese momento: lo último que anunció el juego («Tarjeta 6 de 6…») no se queda escrito ahí. Hay que oírlo en un iPhone de verdad (recorrido 14).
+- **La lectura automática del veredicto que llega por `L.resolver()` espera** a que termine la que está sonando —el último mensaje de Mau que el juego mandó con `L.lee`—, con un tope de 4 s, y no se lee si para entonces ya se pasó de paso. Con botón no espera: quien tocó «Comprobar» ya no está escuchando lo de antes.
+- **Las hojas que abre la lección** —«La idea completa», desde sus tres puertas, y «Explicar mi error»— se portan como una ventana, no como un dibujo encima. Mientras una está abierta, la barra de arriba, el cuerpo y el pie quedan **inertes** (`inert`): ni se tocan, ni reciben el foco, ni los recorre el lector de pantalla; la región de anuncios no. El foco **entra** en la hoja, en su título, y al cerrarse —con su botón, tocando fuera o con Escape— **vuelve** al botón que la abrió; si ese botón ya no está, al del pie, y si tampoco, a la consigna. El anillo de ese título, como el de la consigna, solo se dibuja con teclado. Que Escape cierre es de `UI.sheet` y vale para todas las hojas de la app; con un aviso encima de una hoja, cierra solo el aviso.
 - El dibujo del vecino lleva su nombre (`lab/elenco/dibujo.js:192`); su reacción se entiende porque la frase compuesta dice quién habla.
 - La Chispa del pie va con `aria-hidden`: lo que dice ya está escrito al lado.
 
@@ -343,7 +414,7 @@ Lo que pone cada juego:
 })(window);
 ```
 
-No hay ni una frase de contenido dentro: lo que dice Vale y lo que explica Chispa llegan en `paso.siAcierta` y `paso.siFalla`, y la lección los pinta. El archivo de verdad (`js/juegos/error.js`, con su hoja `css/juegos/error.css` y su lección de prueba `lab/pruebas/error.js`) es este mismo y tres cosas más, que son el molde de las reglas 6 de 3.6 y 13 de 3.9: la «foto» de la publicación (el campo `emoji`), una marca ✓ o ✕ en la frase corregida con una frase escondida para el lector de pantalla, y un `leer` que quita los emojis para que la voz no los lea por su nombre. Y un juego sin botón, con reloj, solo cambia en esto:
+No hay ni una frase de contenido dentro: lo que dice Vale y lo que explica Chispa llegan en `paso.siAcierta` y `paso.siFalla`, y la lección los pinta. El archivo de verdad (`js/juegos/error.js`, con su dibujo en `css/juegos.css`, bajo «JUEGO «error»», y su lección de prueba `lab/pruebas/error.js`) es este mismo y tres cosas más, que son el molde de las reglas 6 de 3.6 y 13 de 3.9: la «foto» de la publicación (el campo `emoji`), una marca ✓ o ✕ en la frase corregida con una frase escondida para el lector de pantalla, y un `leer` que quita los emojis para que la voz no los lea por su nombre. Y un juego sin botón, con reloj, solo cambia en esto:
 
 ```js
     var reloj = null, gastado = 0, desde = 0, empezo = false;   // solo cuenta el tiempo a la vista
@@ -372,7 +443,7 @@ No hay ni una frase de contenido dentro: lo que dice Vale y lo que explica Chisp
 4. `paso` no se toca. Si hay que barajar, se baraja una copia: `UI.shuffle(paso.fichas.concat(paso.trampas), L.semilla())`.
 5. El texto de los datos entra con `text:` o con `UI.rich` (`ui.js:25`, `:95-100`), nunca con `innerHTML`. La maqueta lo hace con `innerHTML` (`lab/juegos.html:797`, `:1001`, `:1050`) y con un `<` en una frase se rompe.
 6. El juego no sabe de vidas, puntos, `Store`, `Engine`, `Venture` ni del pie. Solo de `L`.
-7. Clases con `jg-`. Los estados, como en la app: `is-sel`, `is-ok`, `is-ko`, `is-dim`. Sobre fondo suave (`--green-soft`, `--red-soft`, `--blue-soft`) se escribe, **en tema claro**, con `--green-dark`, `--red-dark` y `--blue-dark`; la maqueta usa `--green` y `--red` (`lab/juegos.html:170-179`) y en tema claro no se lee. **En tema oscuro es al revés**: el fondo suave es casi negro y el `-dark` se queda en 3 a 1, así que bajo `html[data-theme="dark"]` se escribe con el color vivo (`--green`, `--red`, `--blue`). El molde es `css/juegos/error.css`. Para texto chico sobre el verde suave en tema claro, donde `--green-dark` tampoco alcanza (3.3 a 1), el pie de la lección mezcla el color con la tinta (`css/juegos.css`, «El pie de una convertida»): se puede copiar.
+7. Clases con `jg-`. Los estados, como en la app: `is-sel`, `is-ok`, `is-ko`, `is-dim`. Sobre fondo suave (`--green-soft`, `--red-soft`, `--blue-soft`) se escribe, **en tema claro**, con `--green-dark`, `--red-dark` y `--blue-dark`; la maqueta usa `--green` y `--red` (`lab/juegos.html:170-179`) y en tema claro no se lee. **En tema oscuro es al revés**: el fondo suave es casi negro y el `-dark` se queda en 3 a 1, así que bajo `html[data-theme="dark"]` se escribe con el color vivo (`--green`, `--red`, `--blue`). El molde es la parte de `error` de `css/juegos.css`. Para texto chico sobre el verde suave en tema claro, donde `--green-dark` tampoco alcanza (3.3 a 1), el pie de la lección mezcla el color con la tinta (`css/juegos.css`, «El pie de una convertida»): se puede copiar, **con su `@supports`**. Una mezcla con `var()` dentro se acepta al leer la hoja aunque el navegador no sepa mezclar, y falla al calcularla: escribir delante un `color:` de respaldo en la misma regla no sirve, porque la mezcla lo pisa igual y el texto se queda sin color propio (sección 11).
 8. Si hay emojis que son parte del contenido —un chat, una publicación—, el contenedor lleva `sin-iconos`. Si no, la app los cambia por sus dibujos (`iconos.js:146`).
 9. Con `L.quieto()`: nada de esperas de adorno («escribiendo…») ni relojes.
 10. Si abres micrófono o reloj, devuelves `salir` **y** `pausa`.
@@ -429,7 +500,7 @@ El título grande del final no cambia: «¡Perfecto!» o «¡Lección completada
 | `q` | La consigna |
 | `sub` | Una aclaración bajo la consigna |
 | `quien` | **Quién habla**: `lupe`, `beto`, `vale`, `mau` o `ramiro`. Chispa no va aquí: ella está siempre, en el pie |
-| `dice` | Lo que dice al abrir, en su globo. Pide `quien`. **Aquí va lo que hace falta saber para contestar** |
+| `dice` | Lo que dice al abrir, en su globo. Pide `quien`. **Aquí va lo que hace falta saber para contestar.** Admite asteriscos, como el resto de la lección (`UI.rich`): lo marcado sale **subrayado con puntos**, como «más caro» en la maqueta (`lab/juegos.html:445`), porque el globo ya escribe todo en negrita. La lectura en voz alta no los dice. Solo en el globo de la cabecera o de `L.personaje('globo')`: un juego que pinte `paso.dice` por su cuenta los enseñaría tal cual |
 | `siAcierta` | `{ dice, explica, titulo, momento, chispa }` — lo que dice el vecino, lo que explica Chispa (de «tú»), un título propio, el momento del vecino (por defecto, `acierto`) y `chispa: 'dinero'` cuando lo que se logró fue cobrar, cerrar una venta o sacar cuánto te queda |
 | `siFalla` | `{ dice, explica, titulo, momento, chispa }` — lo mismo para el fallo; Chispa explica de «nos». El momento por defecto lo pone cada vecino (5.3). `chispa: 'sorpresa'` marca un giro (Mau se esfuma) y **nunca** va en `siAcierta` (6.2) |
 | `clave` | `0`, `1` o `2`: cuál de las tres ideas de `concept.keys` enseña este ejercicio |
@@ -644,7 +715,7 @@ La primera versión de este plan lo resolvía con cualquier tipo marcado `aplica
 ```js
 { type: 'elige', aplica: true,
   q: '¿Con qué te vas a distinguir?',
-  sub: 'Piensa en {productoCorto}. Aquí no hay respuesta mala.',
+  sub: 'Piensa en lo tuyo: {productoCorto}. Aquí no hay respuesta mala.',
   opts: [
     { t: 'Entrego más rápido',                eco: 'Rapidez. Ahora ponle número: ¿en cuántas horas o días?' },
     { t: 'Doy una garantía clara',            eco: 'Garantía. Dila con plazo, para que se pueda comprobar.' },
@@ -655,7 +726,7 @@ La primera versión de este plan lo resolvía con cualquier tipo marcado `aplica
   siAcierta: { titulo: 'Anotado' } }
 ```
 
-Es el paso de n1-06 que sustituye a «escribe tu diferencia en una frase verificable» (`lessons-1.js:466-470`). Se lee «Piensa en velas aromáticas hechas a mano.» o, si todavía no hay negocio, «Piensa en lo que vendes.»; es el mismo giro que ya usa en producción el panel «Explicar mi error» (`lesson.js:339`).
+Es el paso de n1-06 que sustituye a «escribe tu diferencia en una frase verificable» (`lessons-1.js:466-470`). Se lee «Piensa en lo tuyo: velas aromáticas hechas a mano.», «…: servicio de limpieza de oficinas.» o, si todavía no hay negocio, «…: lo que vendes.». La ficha va **detrás de dos puntos** y no detrás de «en»: «Piensa en {productoCorto}» —que es el giro del panel «Explicar mi error» (`lesson.js:339`) y el que traía la primera versión— se queda sin artículo con una oferta en singular («Piensa en servicio de limpieza de oficinas.»). Lo vio el revisor jugándola con `&negocio=singular`.
 
 | | |
 |---|---|
@@ -667,7 +738,7 @@ Es el paso de n1-06 que sustituye a «escribe tu diferencia en una frase verific
 Tres reglas para las fichas del negocio:
 
 1. **Fichas permitidas:** `{negocio}`, `{producto}`, `{productoCorto}`, `{cliente}`, `{clienteCorto}`, `{tuCliente}`, `{unidad}` y `{unidades}` (son parte de `TOKENS`, `personalize.js:36-38`). **`{tuProducto}` no**: escribe siempre «tus » delante (`venture.js:913`), y con una oferta en singular se lee «tus servicio de limpieza».
-2. **Una ficha nunca es el sujeto de un verbo ni lleva un adjetivo pegado.** El cliente puede ser «una mamá joven» o «dueños de taller» (`personalize.js:313-314`), y el producto, singular o plural. Va detrás de «en», «de», «para», «con» o de dos puntos.
+2. **Una ficha nunca es el sujeto de un verbo ni lleva un adjetivo pegado.** El cliente puede ser «una mamá joven» o «dueños de taller» (`personalize.js:313-314`), y el producto, singular o plural. Va detrás de «en», «de», «para», «con» o de dos puntos. **Para el producto, mejor los dos puntos**: detrás de una preposición, una oferta en singular se queda sin artículo. El verificador no lo atrapa: se lee con `--muestra`, que la escribe también en singular.
 3. **Solo en `elige`**, en `q`, `sub`, `t` y `eco`. Una llave suelta en cualquier otro ejercicio es un fallo del verificador. La excepción son `{valor}` y `{cuenta}`, que no son del negocio sino del `regateo`, y solo valen en el `msg` de sus bandas.
 
 ### 4.6 Las reglas de voz (las comprueba el verificador)
@@ -679,7 +750,7 @@ Tres reglas para las fichas del negocio:
 | **Beto** | «¿Qué crees?», «¡Órale!», «¡De rechupete!», «En conchas son…» | — |
 | **Vale** | «Literal», «Me muero», «¡No manches!» | — |
 | **Mau** | «info?», «ahorita te aviso», «va va» | En minúsculas, sin acentos, sin «¿» ni «¡». El único que puede cerrar con 👀 |
-| **Don Ramiro** | «je», «A ver, a ver…», «¡Épale!», «Ni usted ni yo», «¿Y por docena?» | De usted: nunca «tú», «te», «ti», «tu», «tus» ni «contigo», **ni un verbo tuteado**, que es por donde se cuela: «quieres», «tienes», «puedes», «sabes», «vas», «dices», «haces», «mira», «oye», «dime», «fíjate». Y su «je» no va en un `siFalla.dice` fuera de `regateo`: ahí se lee como burla |
+| **Don Ramiro** | «je», «A ver, a ver…», «¡Épale!», «Ni usted ni yo», «¿Y por docena?» | De usted: nunca «tú», «te», «ti», «tu», «tus» ni «contigo», **ni un verbo tuteado**, que es por donde se cuela: «quieres», «tienes», «puedes», «sabes», «vas», «dices», «haces», «mira», «oye», «dime», «fíjate». Y su «je» no va en nada que se diga cuando se pierde fuera de una banda de `regateo`: ni en un `siFalla.dice`, ni en el `fin.dice` de una salida del `chat` que pierde, ni en `cierre.otra` (lo que dice cuando el logro no se ganó). Ahí se lee como burla |
 
 Salen de las muletillas de cada quien (`lab/elenco/datos.js:18`, `:37`, `:56`, `:75`, `:94`, `:119`), de sus frases de sorpresa (`:30`, `:49`, `:106`, `:132`) y de la biblia: una interjección por personaje y el «je» solo de Don Ramiro.
 
@@ -702,7 +773,7 @@ El nivel 1 trae hoy varios `why` que esta red atrapa, y que además regañan: «
 
 Las excepciones se escriben a mano en el verificador, una por una, para que se vean en el diff. Y ojo con el «nos» de Chispa: «lo que nos hace distintos» también asume. Se escribe hablando de la cosa, no de nosotros: «lo que lo hace distinto».
 
-El nivel 1 ya trae **cinco** que el patrón atrapa. Tres en los ejercicios: «Te sientes productivo» (`lessons-1.js:61`), «Eres muy trabajador» (`:200`) y «Te vuelves conocido» (`:295`). Y dos en el concepto, que se quedan a la vista en «La idea completa»: «ser el favorito de 500 personas» (`:249`) y «ser claramente distinto» (`:411`). Se corrigen las cinco en la tanda D; para las dos últimas propongo «ser la opción favorita de 500 personas» y «marcar una diferencia clara en algo que a tu cliente le importa».
+El verificador lista hoy **doce** en las lecciones sin convertir (`node tools/check-lecciones.js`; ahí solo las lista, no falla). **Seis son del nivel 1.** Tres en los ejercicios: «Te sientes productivo» (`lessons-1.js:61`), «Eres muy trabajador» (`:200`) y «Te vuelves conocido» (`:295`). Dos en el concepto, que se quedan a la vista en «La idea completa»: «ser el favorito de 500 personas» (`:249`) y «ser claramente distinto» (`:411`). Y «Soy el único…», el ejemplo del ejercicio de escribir de n1-06, que se va con ese ejercicio al convertirla. Se corrigen en la tanda D; para las dos del concepto propongo «ser la opción favorita de 500 personas» y «marcar una diferencia clara en algo que a tu cliente le importa». **Las otras seis son de los niveles 3 a 6** —dos «tranquilo» (n3-05, n5-07), «soy emprendedor» (n4-02), «te vuelves conocido» (n4-03), «ser creador de contenido» y «una bienvenida» (n6-02)— y se miran al convertir cada nivel. Alguna no llama a quien juega («Nadie se queda por una bienvenida» habla de un saludo): esa va a la lista de excepciones del verificador, a mano, en vez de reescribirse.
 
 **Límites de palabras:**
 
@@ -741,9 +812,9 @@ Los límites de los tipos de hoy son nuevos en esta versión: sin ellos, una lec
 | Pie | El de hoy, con su emoji y sus títulos | Chispa, la explicación y la frase del vecino |
 | Los pares | Cualquier intento de más es fallo | Se perdona uno |
 | Aviso de sin energía | En cada fallo | Una vez |
-| Salir sin preguntar | En las dos primeras pantallas (`lesson.js:1384`) | Mientras no se haya contestado nada |
+| Salir sin preguntar | En las dos primeras pantallas (`lesson.js:1384`) | Mientras no se haya contestado nada **ni tocado nada de un juego sin botón** (deslizar, chat, voz): esos no tienen un «Comprobar» que diga que ya se empezó, y con uno de ellos como primer paso la ✕ salía con media partida hecha |
 | Final | El de hoy | El de hoy, con el vecino si hay `cierre` |
-| **Lo que cambia para las dos** | Los huecos de «ordenar» y «completar» son botones; el deslizador tiene «−» y «+»; el veredicto se anuncia al lector de pantalla; la lectura en voz alta ya no canta la respuesta de «ordenar» ni de los pares (sección 11) | Lo mismo |
+| **Lo que cambia para las dos** | La lista de la sección 2, «Lo que cambia en las 50 lecciones publicadas», de la a a la j: los huecos de «ordenar» y «completar» son botones; el deslizador tiene «−» y «+» y con el veredicto dado se queda quieto (la barra apagada, que se ve igual que antes, y los dos botones con `aria-disabled`); el altavoz de la consigna mide 44 px y el nombre de la banda se lee mejor; el foco va a la consigna en cada paso, con anillo solo si se usa el teclado (3.6); el aviso de energía no se pierde detrás de otro; el veredicto se anuncia al lector de pantalla; la lectura en voz alta ya no canta la respuesta de «ordenar», de los pares ni de «completar», y dice las opciones en el orden en que se ven y con su letra; «$10.» se lee «10 pesos»; Escape cierra una hoja; y con ratón cambian dos cursores | Lo mismo |
 
 Las dos corren con el mismo `lesson.js` y el mismo contrato. Convertir una lección es escribir su `intro` y sus `steps`; desconvertirla es borrar `intro`.
 
@@ -869,10 +940,11 @@ Las dos direcciones públicas de la maqueta no cambian.
 | `index.html`, datos | Detrás de `js/data/kb.js` (`index.html:189`): `datos.js`, `dibujo.js`, los cinco personajes y `escena.js`, en ese orden. Ocho líneas. `escena.js` necesita `UI`, que ya cargó (`index.html:149`) |
 | `index.html`, pantallas | Detrás de `js/screens/lesson.js` (`index.html:252`): los ocho juegos. Ocho líneas |
 | `sw.js` | Las 23 rutas en `PRECACHE` (`:81-185`) y `VERSION` a `v1.32.0` (`:30`). **Ningún comentario dentro del arreglo puede llevar comilla simple**: los dos lectores sacan las rutas con `'([^']+)'` (`tools/check-precache.js:58`, `tools/armar-www.js:42`) |
+| **Las 23, contadas** | Seis hojas del elenco (`css/elenco/base.css` y las cinco de personaje), **una** hoja para el motor y los ocho juegos (`css/juegos.css`), ocho archivos del elenco (`js/elenco/`) y ocho juegos (`js/juegos/`). No hay una hoja por juego: la carpeta `css/juegos/`, que existió durante la tanda B, se juntó en `css/juegos.css` y se borró. Cada archivo más es una línea más que se puede olvidar en una de las dos listas escritas a mano |
 | `tools/armar-www.js` | **Nada.** Copia `PRECACHE` y crea `js/elenco/`, `js/juegos/` y `css/elenco/` solo (`:54`) |
 | `.github/workflows/ios.yml` | Nada: ya vigila `js/**` y `css/**` (`:28-39`) |
 
-El paquete crece unos 85 KB por el elenco (63 KB de dibujos y 21 KB de hojas) más lo que pesen los juegos.
+El paquete crece unos 85 KB por el elenco (63 KB de dibujos y 21 KB de hojas) más lo que pesen los juegos. Medido con todo dado de alta: los 23 archivos son 251 KB (84 KB comprimidos), y `lesson.js` pasó de 64 a unos 150 KB. Se acepta para esta entrega (sección 11).
 
 ---
 
@@ -929,7 +1001,7 @@ En una lección convertida Chispa ya sale hoy en **seis sitios que no hay que to
 | **El vecino** | Su frase, en cursiva y con su nombre | Su frase. Aquí nadie es villano: «a mí me pasó igual», no «qué mal» |
 | **Sorpresa** | **Nunca** | Solo si el paso lo pide, para un giro. Hoy lo cuenta el vecino, no la cara de Chispa (6.1) |
 | **Sonido** | El de acierto y las chispas de hoy (`lesson.js:469-471`) | El de la vida perdida (`engine.js:204`). Si no se pierde vida —repaso, voz, energía sin límite, cero vidas—, `Sound.wrong()`: hoy un fallo así no suena a nada |
-| **Botón** | «Continuar», verde | «Entendido», rojo. Debajo, «Ver la idea» y, si el ejercicio es de opciones, «Explicar mi error» |
+| **Botón** | «Continuar», verde | «Entendido», rojo. Encima de él, «Ver la idea» y, si el ejercicio es de opciones, «Explicar mi error» (decisión del director: así están en el código) |
 
 Los seis títulos son los del guion aprobado (`biblia.json`, `final.guion`, `chispa.acierto1` a `chispa.fallo3`). Un paso puede traer el suyo en `siAcierta.titulo` o `siFalla.titulo`.
 
@@ -960,7 +1032,7 @@ HOY                                        CONVERTIDA
 | Qué | Qué le pasa |
 |---|---|
 | **`concept` y `cas`** | Dejan de ser dos pantallas. Se leen en la hoja **«La idea completa»**, con las mismas tarjetas de hoy (`lesson.js:518-528`, `:574-583`) y su botón de escuchar. Se abre desde la presentación, desde un botón de libro en la barra de arriba, y desde el pie cuando fallas |
-| **`apply`** | Deja de ser pantalla. Su párrafo —el que no usa IA (`personalize.js:162-172`)— va al final de esa misma hoja. **No se llama a `exampleAI`.** En el mapa, bajo «Incluye un paso aplicado a tu idea» (`home.js:589`), una convertida enseña la consigna de su `elige` y no ese párrafo (`home.js:590`), que ya no es un paso |
+| **`apply`** | Deja de ser pantalla. Su párrafo —el que no usa IA (`personalize.js:162-172`)— va al final de esa misma hoja. **No se llama a `exampleAI`.** En el mapa, bajo «Incluye un paso aplicado a tu idea» (`home.js:589`), una convertida enseña la pregunta y el `sub` de su `elige` y no ese párrafo (`home.js:590`), que ya no es un paso |
 | **`write`** | No entra (7.4) |
 | **La misión** | Mismo botón, mismo id, mismo `dossier`, misma rúbrica (`lesson.js:1486-1491`). Solo la de n1-06 gana un renglón (7.4) |
 | **La pregunta de Chispa o la reflexión** | Intacta: una u otra, nunca las dos (`lesson.js:1463-1469`) |
@@ -973,7 +1045,7 @@ HOY                                        CONVERTIDA
 | **Los puntos** | `xp ÷ ejercicios con nota` por cada uno que se acierta **a la primera**; al final, `xp` más 15 si no hubo fallos (`lesson.js:1410-1411`). Sin fallos paga lo mismo que hoy: 55, 65 o 75 en el nivel 1. Con fallos, lo mismo que hoy a igual proporción de aciertos |
 | **La nota** | Aciertos a la primera entre ejercicios contestados (`lesson.js:1404-1405`). `voz` y `elige` no entran |
 | **Racha y monedas** | Como hoy (`lesson.js:1408`, `:1413`) |
-| **Salir a media lección** | Como hoy: se pierde la sesión y las vidas gastadas se quedan (`lesson.js:1383-1390`, `engine.js:200-203`). Pregunta antes de salir en cuanto hay una respuesta dada |
+| **Salir a media lección** | Como hoy: se pierde la sesión y las vidas gastadas se quedan (`lesson.js:1383-1390`, `engine.js:200-203`). Pregunta antes de salir en cuanto hay una respuesta dada, o en cuanto se ha tocado algo de un juego sin botón (4.7) |
 | **«N ejercicios» en el mapa** | Sale solo: son los de `steps` (`home.js:572`), sin contar repasos |
 
 ### 7.2 Enseñar antes de preguntar
@@ -1077,6 +1149,8 @@ Todas terminan con su `elige`. La tabla dice qué tipos, no cuántos: cada lecci
 
 ## 8. Reparto del trabajo
 
+> **Ojo con los números de línea.** Los que se citan de `js/screens/lesson.js` en las secciones 2, 4.3 y en las tablas de esta sección (por ejemplo `exSlider, :1065-1114` o `qHead, :593-602`) son **de antes de la obra**: de `lesson.js` tal como estaba en `main` (`c9a0c43`). La tanda A lo reescribió y hoy esas funciones están en otro sitio. Para encontrarlas, se buscan por su nombre; para ver el archivo como estaba, `git show c9a0c43:js/screens/lesson.js`.
+
 Cuatro tandas y una puerta. Dentro de cada una, cada agente tiene sus archivos y **nadie más los toca**. Tres archivos tienen un solo dueño en todo el proyecto: `js/screens/lesson.js` (A1, que se queda de guardia hasta que empiece la tanda C), e `index.html` y `sw.js` (C1; después, D2 solo sube `VERSION`).
 
 ```
@@ -1113,7 +1187,7 @@ Primera pasada, por orden de línea (todas las líneas de estas dos tablas son d
 | 8 | `enablePrimary`, `:450-456` | No revienta si ya no hay botón (`finish` lo quita, `:1419`) |
 | 9 | `onPrimary`, `:458-495` | El juicio sale a una función, `juzgar(res)`, que usan el botón y `L.resolver`: la precedencia de 3.4 (con `propio`), la vida, el sonido, la nota, los puntos, la cola del repaso y `guarda` |
 | 10 | `viewConcept`, `viewCase`, `:504-587` | Sus dos tarjetas salen a funciones para usarlas también en la hoja. Las vistas de hoy pintan lo mismo. Nuevas: `viewIntro` y `hojaIdea`, que resalta una idea si el paso trae `clave` |
-| 11 | `qHead`, `:593-602` | Pasa a ser la cabecera: avisos, vecino, consigna con foco. `L.personaje` |
+| 11 | `qHead`, `:593-602` | Pasa a ser la cabecera: avisos → consigna con foco → vecino (el orden de 3.2). `L.personaje` |
 | 12 | `readableStep`, `autoRead`, `:616-656` | Si el paso trae `leer`, se usa. Se lee la presentación. `L.lee` y `L.anuncia` |
 | 13 | Las seis semillas, `:661`, `:776`, `:871`, `:917`, `:1022`, `:1149` | `hash(…)` pasa a `semilla(step)`, que solo cambia en el repaso |
 | 14 | — | **La pausa.** Al abrir la hoja de la idea, la pregunta de salir (`:1385`) o el aviso de energía (`:1327`), y cuando la app pasa a segundo plano, llama a `pausa(true)` del paso en curso; al cerrarse la última capa y volver, `pausa(false)`. `UI.sheet`, `UI.modal` y `UI.confirm` ya avisan al cerrarse (`ui.js:246`, `:188`, `:266-286`) |
@@ -1126,7 +1200,7 @@ Segunda pasada:
 |---|---|---|
 | 17 | `exOrder`, `:850-858`, y `exFill`, `:1002-1012` | Los huecos pasan a `<button type="button">` con `aria-label` «Quitar: …» y 44 px (sección 2) |
 | 18 | `exSlider`, `:1065-1114` | Gana «−» y «+» de 44 px. En convertidas devuelve el `msg` de su banda como explicación `propio` y el rango ideal como `nota` |
-| 19 | `exOrder`, `exMatch`, `exFill` | Devuelven `leer` —hoy la lectura canta la solución de dos y no lee el banco del tercero (sección 11)— y `nota` |
+| 19 | `exOrder`, `exMatch`, `exFill` | Devuelven `leer` —hoy la lectura canta la solución de dos y no lee el banco del tercero (sección 11)— y `nota`. En la corrección final de la tanda C también lo devuelven `exQuiz`, `exMulti` y `exSim`: las opciones se leen en el orden en que quedaron pintadas y con su letra, no en el de los datos y numeradas |
 | 20 | `exMatch`, `:979` | En convertidas perdona un par mal unido |
 | 21 | `exMulti`, `:824-830` | Devuelve cuántas faltaron y sobraron, para componer la frase de «nos» |
 | 22 | El pie convertido | Los títulos de 6.3 (en el repaso, sin «Va de nuez»); al segundo fallo seguido, directo a la cara de explicar; el desglose plegado; `Sound.wrong()` cuando el fallo no quita vida, comparando las vidas antes y después (3.5) |
@@ -1182,14 +1256,14 @@ A1 y A2 se entienden por las secciones 3 y 5.3, pero hasta aquí nadie los ha vi
 |---|---|
 | `lab/leccion.html` | Crea. El banco de pruebas |
 | `lab/pruebas/ejemplo.js` | Crea. Una lección de prueba con `intro`, ejercicios de hoy, un vecino, un fallo que regresa y un `cierre` |
-| `js/juegos/error.js`, `css/juegos/error.css`, `lab/pruebas/error.js` | Crea. El juego de 3.8, de punta a punta |
+| `js/juegos/error.js`, `css/juegos/error.css`, `lab/pruebas/error.js` | Crea. El juego de 3.8, de punta a punta. (La hoja pasó a `css/juegos.css` en la tanda C) |
 
 Termina cuando la lección de ejemplo se juega entera con el motor y el elenco de verdad —acertando, fallando, regresando, saliendo a medias— y `error` cumple la lista con la que termina cualquier juego (abajo). Lo que haya echado en falta en `L` o en `Elenco` lo devuelve como peticiones (3.10); cuando están atendidas y la sección 3 al día, **se sueltan los demás juegos**.
 
 **El banco de pruebas.** `lab/leccion.html` abre la app de verdad con cuatro cambios, y ninguno toca un archivo de la app:
 
 1. **Guarda en una copia.** `store.js` lee la clave del guardado una sola vez, al cargarse, de `BRAND.claves.estado` (`store.js:9`; `brand.js:66`, `:158`). El banco carga `brand.js`, cambia esa clave por una suya y copia ahí el estado de verdad; después carga lo demás. Todo lo que la lección gaste o gane en esa página —las vidas (`lesson.js:481`), los puntos, la racha, la lección marcada como hecha (`lesson.js:1407`)— va a la copia, que se rehace en cada visita. **El progreso de quien prueba no se toca.**
-2. **Cuelga lo que falte**: el elenco, los juegos y sus hojas, mientras no estén en `index.html`.
+2. **Cuelga lo que falte**: el elenco, `css/juegos.css` y el archivo de cada juego, mientras no estén en `index.html`. Un juego no trae hoja propia: su dibujo va dentro de `css/juegos.css`.
 3. **Mete la lección.** `?juego=arma` carga `lab/pruebas/arma.js`, una lección de prueba con `level: 0`: `Engine.lessonById` la encuentra (`engine.js:108-111`) y la ruta no (`engine.js:17-20`). `?leccion=n1-06` carga `lab/borradores/n1-06.js` **sustituyendo** a la lección de ese id: `addLessons` solo sabe añadir (`js/data/config.js:508`) y `lessonById` devuelve la primera que encuentra, así que añadida sin más se abriría la de siempre. El banco cambia `addLessons` por una que reemplaza por id mientras carga el borrador, y lo carga detrás de `lessons-8.js` (`index.html:174`), antes de que el motor arme la ruta.
 4. **Entra directo** en esa lección.
 
@@ -1199,15 +1273,17 @@ El banco no copia a mano la lista de archivos de `index.html`: la lee cada vez, 
 
 **Dónde se abre.** En la PC, con el servidor de siempre: `node serve.js` y `localhost:4321/lab/leccion.html?leccion=n1-06`; ahí el service worker no interviene (`sw.js:225-228`). En el teléfono, en la misma dirección pública de la maqueta cambiando `juegos.html` por `leccion.html?leccion=n1-06`: funciona en cuanto la rama esté mezclada en `main` y publicada —antes no: la página pública sale de `main`—, y el service worker deja pasar todo lo de `/lab/` (`sw.js:239-242`).
 
+**La primera visita después de publicar.** El service worker deja pasar lo de `/lab/`, pero no lo que el banco pide de la app: `../index.html` y, detrás, `js/screens/lesson.js` y los demás salen primero de su caché. Quien tenía la versión anterior instalada abriría el banco con el `lesson.js` viejo —sin registro de juegos— y la lección convertida saldría como si no lo estuviera, justo la vez que el dueño la juega. Por eso el banco, antes de leer el `index.html`, le pide al service worker que se ponga al día y espera **a que el nuevo termine de activarse**, con un tope de ocho segundos; mientras, dice «Poniendo la app al día…». Esperar solo al relevo (`controllerchange`) no basta: probado con Edge y un service worker de verdad, en ese instante el nuevo todavía no ha borrado la caché vieja y sigue entregando el archivo de antes. Sin service worker, en local, sin versión nueva o si la espera vence, el banco sigue como siempre. No se pudo probar en Safari.
+
 ### Tanda B — los juegos, uno por archivo (siete agentes a la vez)
 
-Cada agente tiene tres archivos suyos y ninguno compartido. `error` ya está hecho: es el molde.
+Cada agente tiene tres archivos suyos y ninguno compartido. `error` ya está hecho: es el molde. (Las hojas de la columna «Hoja» fueron de esta tanda nada más: en la tanda C se juntaron en `css/juegos.css`, cada una bajo su rótulo, y la carpeta `css/juegos/` se borró.)
 
 | Juego | Código | Hoja | Lección de prueba | Lo delicado |
 |---|---|---|---|---|
 | `arma` | `js/juegos/arma.js` | `css/juegos/arma.css` | `lab/pruebas/arma.js` | Las fichas son botones, en el banco y en el renglón. La lectura dice las fichas revueltas, nunca la solución |
 | `numero` | `js/juegos/numero.js` | `…/numero.css` | `…/numero.js` | **No hay `<input>`.** Un marcador y once botones de 44 px; cada toque se anuncia. Con teclado de verdad: números, Retroceso e Intro. El tope de cifras son las de la respuesta más dos |
-| `desliza` | `js/juegos/desliza.js` | `…/desliza.css` | `…/desliza.js` | Dos botones siempre; arrastrar es un extra. `touch-action: pan-y`, no `none` (`lab/juegos.html:274`), o no se puede desplazar la pantalla. El reloj arranca con la primera respuesta, **cuenta solo el tiempo a la vista** (`pausa`) y se apaga en `salir`. Si se acaba no falla nada (mientras no digas otra cosa: sección 12, pregunta 2). Si se termina antes, entrega `siSobra` como `remate`. Cada tarjeta se anuncia y se lee |
+| `desliza` | `js/juegos/desliza.js` | `…/desliza.css` | `…/desliza.js` | Dos botones siempre; arrastrar es un extra. `touch-action: pan-y`, no `none` (`lab/juegos.html:274`), o no se puede desplazar la pantalla. El reloj arranca con la primera respuesta, **cuenta solo el tiempo a la vista** (`pausa`) y se apaga en `salir`. **En pausa no se contesta**: ni botones, ni flechas, ni arrastre. Si se acaba no falla nada (decisión del director: sección 12, pregunta 2). Si se termina antes, entrega `siSobra` como `remate`. Cada tarjeta se anuncia y se lee |
 | `chat` | `js/juegos/chat.js` | `…/chat.css` | `…/chat.js` | El hilo es `role="log"`. Con `L.quieto()` no hay «escribiendo…». Todos los temporizadores miran `L.activo()`. El contenedor lleva `sin-iconos`. Si la opción que termina trae `fin`, lo entrega con `propio: true`. El sello de perder, con dos palomitas azules; el de ganar, con un globito verde. Cada mensaje de Mau se manda a `L.lee` junto con las opciones que abre |
 | `voz` | `js/juegos/voz.js` | `…/voz.css` | `…/voz.js` | Ver abajo |
 | `regateo` | `js/juegos/regateo.js` | `…/regateo.css` | `…/regateo.js` | Reutiliza `.range` y `L.util`, con «−» y «+» de 44 px y un pulgar de 44 px en su propia hoja. El vecino cambia de momento solo al cambiar de banda, y ese cambio se anuncia. Entrega la banda con `propio: true` |
@@ -1229,13 +1305,15 @@ Cada agente termina cuando su lección de prueba se puede jugar acertando, falla
 
 Al empezar la C, `lesson.js` y `css/juegos.css` quedan cerrados: la guardia de A1 terminó.
 
+**Hecha.** Lo que sigue es lo que se encargó; donde el resultado se apartó del encargo, lo dice. Y al final de la tanda, un corrector atendió lo que encontraron los dos revisores (abajo, «La corrección final»).
+
 **C1 · Altas y verificador de juegos**
 
 | Archivo | Qué |
 |---|---|
-| `css/juegos.css` | Junta detrás de lo común las ocho hojas de `css/juegos/`, cada una bajo su rótulo, y borra la carpeta. Queda **una** hoja |
-| `index.html` | Las 23 líneas de 5.6 |
-| `sw.js` | Las 23 rutas y `VERSION` |
+| `css/juegos.css` | Junta detrás de lo común las ocho hojas de `css/juegos/`, cada una bajo su rótulo, y borra la carpeta. Queda **una** hoja: lo común del motor y, detrás, `error`, `arma`, `numero`, `desliza`, `chat`, `voz`, `regateo` y `elige` |
+| `index.html` | Las 23 líneas de 5.6: seis hojas del elenco, `css/juegos.css`, ocho archivos del elenco y ocho juegos |
+| `sw.js` | Esas 23 rutas en `PRECACHE` y `VERSION` a `v1.32.0`, que es la que se publica: no se vuelve a subir en esta entrega |
 | `tools/check-juegos.js` | Crea (9.2) |
 | `tools/check-gratis.js` | Añade los ocho juegos a `PANTALLAS_DE_CONTENIDO` (`:64-69`), sin excepciones |
 | `README.md` | Los tres verificadores nuevos en la lista (`:573-582`) y en las órdenes (`:640-670`) |
@@ -1247,19 +1325,40 @@ Al empezar la C, `lesson.js` y `css/juegos.css` quedan cerrados: la guardia de A
 |---|---|
 | `js/screens/home.js` | Toca. Tres cosas, y las tres duermen mientras ninguna lección tenga `intro` |
 
-1. **La ficha de una lección convertida** (`home.js:551-631`) lleva una marca: «Se juega · con Doña Lupe», a partir de `lesson.intro.con` y `Elenco.nombre()`.
-2. **«Incluye un paso aplicado a tu idea»** (`home.js:584-591`): en una convertida enseña la consigna de su `elige`, pasada por `Personalize.text()`, y no el párrafo viejo. Sale aunque todavía no haya negocio, porque ese paso existe siempre.
-3. **Una tarjeta de Chispa, una sola vez**, arriba del mapa, para quien ya tenía hecha alguna lección que ahora se juega: «El nivel 1 ahora se juega. Las mismas lecciones, con los vecinos del barrio. ¿Va de nuez?», con «Jugar la primera» y una ✕. Al tocar cualquiera de los dos no vuelve a salir. Es una tarjeta, no una ventana que haya que cerrar. **No le sale a quien empieza:** la primera vez que el mapa se pinta habiendo ya lecciones convertidas, si esa persona no tiene hecha ninguna de ellas se apunta la marca sin enseñar nada; si tiene alguna, ve la tarjeta. Mientras ninguna lección tenga `intro`, no se apunta nada. La marca de «ya la vi» va en `settings`, sin tocar `store.js`: el guardado conserva las claves que no conoce (`store.js:311-326`).
+1. **La ficha de una lección convertida** (`home.js:551-631`) lleva una marca: «Se juega · con Doña Lupe», a partir de `lesson.intro.con` y `Elenco.nombre()`. Si el elenco no está cargado o el id no existe, dice solo «Se juega».
+2. **«Incluye un paso aplicado a tu idea»** (`home.js:584-591`): en una convertida enseña **la pregunta y el `sub`** de su `elige` («¿Con qué te vas a distinguir? Piensa en lo tuyo: velas aromáticas hechas a mano. Aquí no hay respuesta mala.»), pasados por `Personalize.text()`, y no el párrafo viejo. El `sub` va porque es donde está la ficha del negocio: sin él, el bloque «aplicado a tu idea» no lo nombraría. Sale aunque todavía no haya negocio, porque ese paso existe siempre.
+3. **Una tarjeta de Chispa, una sola vez**, arriba del mapa, para quien ya tenía hecha alguna lección que ahora se juega: «El nivel 1 ahora se juega. Las mismas lecciones, con los vecinos del barrio. ¿Va de nuez?», con «Jugar la primera» y una ✕. **«Jugar la primera» abre la ficha de la primera lección convertida en el orden de la ruta** —no entra directo a la lección, para que se vean la marca nueva y el aviso de energía, y no va fija a n1-01: con el nivel 1 entero convertido es n1-01, y con convertidas sueltas no manda a una lección que todavía se lee—. Al tocar cualquiera de los dos no vuelve a salir. Es una tarjeta, no una ventana que haya que cerrar. **No le sale a quien empieza:** la primera vez que el mapa se pinta habiendo ya lecciones convertidas, si esa persona no tiene hecha ninguna de ellas se apunta la marca sin enseñar nada; si tiene alguna, ve la tarjeta. Mientras ninguna lección tenga `intro`, no se apunta nada. La marca de «ya la vi» va en `settings`, sin tocar `store.js`: el guardado conserva las claves que no conoce (`store.js:311-326`).
 
 Sin componentes ni hojas nuevas: `UI.chip`, `UI.chispaDice` y `UI.btn` ya existen. Ningún verificador lee `home.js` (lo busqué en `tools/`).
 
-La tanda C termina cuando pasan todos los verificadores de la sección 9 y **las 50 lecciones se juegan igual que antes, salvo los tres arreglos de accesibilidad de la sección 2**: ninguna tiene `intro` todavía.
+La tanda C termina cuando pasan todos los verificadores de la sección 9 y **las 50 lecciones se juegan igual que antes, salvo la lista de la sección 2** («Lo que cambia en las 50 lecciones publicadas», de la a a la j): ninguna tiene `intro` todavía.
+
+**La corrección final.** Dos revisores intentaron romper la rama —uno las 50 lecciones publicadas, otro n1-06 y los ocho juegos—, y un corrector, único dueño de todos los archivos en esa ronda, atendió lo que encontraron:
+
+| Qué se encontró | Qué se hizo |
+|---|---|
+| La primera visita al banco después de publicar traía el `lesson.js` viejo de la caché | El banco espera a que el service worker nuevo termine de activarse («La puerta», arriba) |
+| La frase del vecino salía dos veces, en el globo y en el pie | El globo se queda con lo que decía (3.5) |
+| Con una hoja abierta el foco se quedaba detrás, se podía contestar por debajo y Escape no la cerraba; `desliza` contestaba en pausa | Las hojas de la lección (3.6), Escape en `UI.sheet`, y `desliza` y `chat` no contestan en pausa |
+| La lectura decía las opciones en otro orden que la pantalla | Se leen como se ven, con su letra (letra g de la sección 2) |
+| «$10.» se leía «10. pesos» | `js/core/speech.js`, una expresión regular (letra h) |
+| Con un juego sin botón de primer paso, la ✕ salía sin preguntar a media partida | Pregunta en cuanto se toca algo suyo (4.7) |
+| En 568 px de alto no cabían la presentación, el segundo turno del chat ni el deslizador del regateo | Tres bloques `@media (max-height: 640px)` en `css/juegos.css`. Caben a 375 × 568 y a 320 × 568 |
+| En 568 px de alto, con el vecino en la cabecera, lo que se toca quedaba debajo del pie (las fichas del `arma` de n1-01, las opciones del `ordenar` de n1-02), y con el veredicto del `chat` el pie tapaba el sello | En una convertida y en una pantalla de 640 px de alto o menos, `lesson.js` (`controlesALaVista`) baja lo justo al pintar el paso para que el juego se vea entero encima del pie sin que su comienzo pase detrás de la barra de arriba; si no cabe, gana el comienzo. El `chat` pide lo mismo para su sello al dar el veredicto (`L.aLaVista`, en cualquier alto). Las 43 de siempre no lo llaman |
+| El altavoz del pie y los de las dos hojas no medían 44 px | 44 px **en las convertidas**; en las 50 de hoy no se tocó, porque no está en la lista de la sección 2 |
+| La barra apagada del deslizador podía salir atenuada en Safari | `opacity: 1` en el `.range` apagado, dentro de la lección |
+| Cuatro textos de n1-06: la consigna del `elige` sin artículo en singular, una regla que no cubría una carta, Vale burlándose al fallar, y dos repeticiones | Los que propuso el revisor, en `lab/borradores/n1-06.js` |
+| «más caro» no iba subrayado como en la maqueta | El globo ya admitía el marcado: va con asteriscos en los datos (4.2) |
+| El respaldo sin `color-mix` de lo común no era tal | Dentro de `@supports`. Lo de cada juego queda pendiente (sección 11) |
+| Un guion esperaba el foco donde ya no va; el banco colgaba una hoja que ya no existe; dos comentarios viejos | Corregidos |
+
+Y cinco cosas que se encontraron y **se aceptan como están**: la lectura que cambia en ordenar, emparejar y completar (letra g), el veredicto anunciado al lector de pantalla (f), los dos cursores (j), que arrancar pida 23 archivos más en esta entrega (sección 11), y que la lista `GANCHOS` de `check-juegos.js` se quede (9.2).
 
 ### Tanda D — el nivel 1, empezando por una lección
 
 **D0 · La lección piloto (un autor).** `lab/borradores/n1-06.js`: la que calca la maqueta —Doña Lupe, el «arma», el cierre—. Se puede escribir mientras corre la tanda B (solo necesita la sección 4 y el verificador de A3), pero no está terminada hasta que se juega entera en el banco, y para eso hace falta B. Se entrega pasando `--archivo`, con su inventario (7.4).
 
-**Tú la juegas.** En el banco, con `?leccion=n1-06`: en tu PC o en tu teléfono (sección 12, pregunta 3). Es el momento de decir si el largo, el tono y la mezcla son los que quieres. Lo que cambie se cambia aquí, en una lección.
+**Tú la juegas.** En el banco, con `?leccion=n1-06`, en tu teléfono (sección 12, pregunta 3: contestada), en cuanto esté publicado lo de las tandas A, B y C. Es el momento de decir si el largo, el tono y la mezcla son los que quieres. Lo que cambie se cambia aquí, en una lección.
 
 **D1 · Las otras seis (seis autores a la vez).** `lab/borradores/n1-01.js` a `n1-05.js` y `n1-07.js`, uno por autor. Cada uno recibe su encargo (7.6), la sección 4 y la n1-06 ya aprobada como molde. Cada borrador es el objeto entero de la lección: lo que no cambia, copiado tal cual, más `intro`, `cierre` y los `steps` nuevos, con su inventario delante. Se entrega pasando `--archivo` y jugado en el banco.
 
@@ -1269,9 +1368,9 @@ La tanda C termina cuando pasan todos los verificadores de la sección 9 y **las
 
 | Archivo | Qué |
 |---|---|
-| `js/data/lessons-1.js` | Toca, y nadie más lo toca. Junta los siete borradores; lee las voces seguidas con `--muestra` y las unifica; corrige las cinco frases que asumen género (4.6); añade el renglón de la misión m1-06 (7.4); ajusta `min` |
+| `js/data/lessons-1.js` | Toca, y nadie más lo toca. Junta los siete borradores; lee las voces seguidas con `--muestra` y las unifica; corrige las frases del nivel 1 que asumen género (las seis de 4.6, menos la del ejercicio de escribir, que se va con él); añade el renglón de la misión m1-06 (7.4); ajusta `min` |
 | `sw.js` | Solo `VERSION` |
-| `lab/borradores/` | Se borra al terminar |
+| `lab/borradores/` | Se queda: lleva los guiones del banco (`tools/check-borradores.js` vigila que no se aparte de la app) |
 
 Termina cuando pasan `check-lecciones.js` y los demás verificadores, y ha jugado las siete en la app.
 
@@ -1311,14 +1410,19 @@ Ningún archivo aparece dos veces dentro de una misma tanda. Lo comprobé sobre 
 | C | C2 | `js/screens/home.js` |
 | D | D0 | `lab/borradores/n1-06.js` |
 | D | D1, seis | `lab/borradores/n1-0X.js`, uno cada uno |
-| D | D2 | `js/data/lessons-1.js` · `sw.js` · borra `lab/borradores/` |
+| D | D2 | `js/data/lessons-1.js` · `sw.js` · `tools/check-borradores.js` (los borradores se quedan) |
 
 ### Qué se publica y cuándo
 
 | Cuándo | Qué sale | Qué nota la gente |
 |---|---|---|
-| Después de la tanda C (**opcional**: sección 12, pregunta 3) | El motor, el elenco y los juegos, con `v1.32.0`. Ninguna lección convertida | Casi nada, y hay que decirlo así: es una publicación técnica. Las 50 lecciones se juegan igual; lo único visible son los «−» y «+» del deslizador. Sirve para que juegues el piloto en tu teléfono |
-| Después de D2 | El nivel 1 convertido | Todo: quien empieza, lo juega; quien ya lo pasó, ve la tarjeta de Chispa y la marca en cada ficha |
+**Una sola publicación, la `v1.32.0`**, con el motor y el nivel 1 juntos. La publicación técnica
+intermedia que pedía este plan (el motor solo, después de la tanda C) no salió: `v1.32.0` se quedó
+sin publicar mientras se escribía la tanda D, y ya no tiene caso sacar el motor sin lecciones.
+
+| Cuándo | Qué sale | Qué nota la gente |
+|---|---|---|
+| Después de D2, cuando el dueño haya jugado las siete y el director confirme en git | El motor, el elenco, los ocho juegos y el nivel 1 convertido (siete lecciones), con `v1.32.0` | Todo: quien empieza, juega el nivel 1 con los vecinos; quien ya lo pasó, ve la tarjeta de Chispa y la marca «Se juega · con …» en cada ficha. Las 43 lecciones de los niveles 2 a 8 se juegan igual, salvo la lista de la sección 2, de la a a la j: lo más visible son los «−» y «+» del deslizador; lo demás es de teclado, de lector de pantalla y de lectura en voz alta |
 
 ---
 
@@ -1338,7 +1442,7 @@ Ejecuta `config.js` y los ocho archivos de datos en un `window` de mentira, igua
 | 4 | **Los vecinos existen.** `quien` es uno de los cinco; `momento` es uno de los suyos; `dice` no va sin `quien`; a Don Ramiro no se le escribe `momento: 'fallo'` fuera de una banda de `regateo` | El id mal escrito (`dibujo.js:173-176`), el momento mal escrito que se pinta como reposo (`dibujo.js:176`) y Don Ramiro riéndose de un fallo |
 | 5 | **Una convertida está bien armada y enseña** (7.5 y 7.2): de 8 a 12; sin `write` ni `explain`; `intro.frase` e `intro.con`; los dos primeros de reconocer y sin «$» ni «×»; ningún tipo dos veces seguidas ni más de tres; vecino en la mitad; tres de tipo nuevo; un `elige` entre los tres últimos; las tres ideas y el caso, cubiertos; las dos explicaciones en cada ejercicio; `concept` y `cas` siguen ahí; `cierre.si` y `cierre.otra` si hay logro | Una lección convertida a medias, o el cuestionario de siempre con dos vecinos pegados |
 | 6 | **Las voces** (4.6): el dueño de cada interjección; el usted de Don Ramiro, verbos incluidos; las minúsculas de Mau; **nada de segunda persona en lo que se lee al fallar**; `chispa: 'sorpresa'` nunca al acertar y `chispa: 'dinero'` nunca al fallar | Chispa regañando de «tú» por la puerta de un `why` |
-| 7 | **Nadie asume género** (4.6). En las convertidas, en **todo** el texto, también el heredado: `concept`, `cas` y la misión. En las demás, lo cuenta y lo lista sin fallar | Hoy lista cinco, las cinco en el nivel 1 |
+| 7 | **Nadie asume género** (4.6). En las convertidas, en **todo** el texto, también el heredado: `concept`, `cas` y la misión. En las demás, lo cuenta y lo lista sin fallar | Hoy lista doce: seis en el nivel 1 y seis en los niveles 3 a 6 (4.6) |
 | 8 | **Límites de palabras** (4.6), también en los campos de los tipos de hoy | La pared de texto que vuelve por la puerta de atrás |
 | 9 | **Las fichas.** Las del negocio, solo en `elige` y solo las permitidas (nunca `{tuProducto}`). `{valor}` y `{cuenta}`, solo en el `msg` de una banda de `regateo` | Un `{producto}` suelto en pantalla, o «tus servicio de limpieza» |
 | 10 | **El inventario de lo heredado** (solo con `--archivo`, sobre un borrador): cada `explain`, cada `why` y cada `write` de la lección de hoy tiene su renglón | Un texto que desaparece sin que nadie lo haya decidido |
@@ -1356,8 +1460,12 @@ Tres modos:
 | 1 | **Cada tipo nuevo tiene su juego.** Existe `js/juegos/<tipo>.js`, llama a `Juegos.registrar('<tipo>'`, e `index.html` lo carga después de `lesson.js`. Y todo tipo que usen los datos tiene quien lo corra | El ejercicio que no carga (3.1) |
 | 2 | **Los juegos están limpios.** ES5: sobre el código sin comentarios ni cadenas, busca `=>`, `let` y `const` como declaración, la comilla invertida y `class` seguida de un nombre (`\bclass\s+[A-Za-z_$]`) —no la palabra `class` suelta, que todo juego escribe en `{ class: 'jg-…' }`—. La primera línea es la guarda de 3.1. Cargados en un `window` de mentira no dejan ni un nombre nuevo. No nombran `Engine`, `Store`, `Venture` ni «Impulso» | Un juego que quita vidas, da puntos o guarda por su cuenta |
 | 3 | **Solo `voz` y `elige` registran con opciones**, y los dos llevan `sinVida` y `sinNota`. Es una tabla escrita a mano | Un juego que se regala a sí mismo no costar vida |
-| 4 | **Todo `jg-` que se escribe está dibujado** en `css/juegos.css`; la hoja respeta `prefers-reduced-motion`; y **lo que se toca mide 44 px**: los botones de los juegos y también las piezas de hoy que se arreglaron —el hueco de «ordenar», el de «completar», los «−» y «+» del deslizador— y el pulgar del `regateo`. Es el molde de `check-captura.js:663-693` | Una clase sin dibujar, o un botón más chico que un dedo. La primera versión solo medía las clases `jg-`: habría dado verde con el deslizador de 30 px |
+| 4 | **Todo `jg-` que se escribe está dibujado** en `css/juegos.css`, **o está en la lista `GANCHOS`**; la hoja respeta `prefers-reduced-motion`; y **lo que se toca mide 44 px**: los botones de los juegos y también las piezas de hoy que se arreglaron —el hueco de «ordenar», el de «completar», los «−» y «+» del deslizador, el altavoz de la consigna— y el pulgar del `regateo`. Es el molde de `check-captura.js:663-693` | Una clase sin dibujar, o un botón más chico que un dedo. La primera versión solo medía las clases `jg-`: habría dado verde con el deslizador de 30 px |
 | 5 | **Toda imagen que nombren los juegos, el elenco o `lesson.js` existe y está en `PRECACHE`** | El hueco de `check-precache.js:42`, que solo mira `.js` y `.css`. Hoy `lesson.js` no nombra ninguna; es para el día que entren las fotos de Chispa |
+
+**La lista `GANCHOS`.** Nueve clases `jg-` que los juegos escriben y que `css/juegos.css` no viste: nombran una pieza para encontrarla o para leer el código, no para pintarla (el texto de un botón, la cifra dentro de su hueco, los «−» y «+» del `regateo`, que los viste `.lesson-paso`). Son `jg-num__valor`, `jg-lado__t`, `jg-desliza__emo`, `jg-voz`, `jg-voz__parte-t`, `jg-voz__mic-t`, `jg-voz__ya-t`, `jg-regateo__banda-t` y `jg-regateo__paso`, cada una con su porqué escrito al lado. Es una lista cerrada y escrita a mano, como la tabla de la comprobación 3: una clase que se escriba sin estar dibujada ni en la lista falla; una de la lista que ya nadie escriba, falla; y una de la lista que ya esté dibujada, también (sobra). **El director decidió que se queda como está.**
+
+**Cómo mide los 44 px, y `--detalle`.** Para cada cosa que se toca toma sus clases tal como las escribe el código —y cada forma de una que se arma con una condición: `jg-lado--der` y `jg-lado--izq`— y busca en `components.css`, `captura.css`, `screens.css` y `juegos.css` las reglas que le aplican: gana la de más fuerza y, a igual fuerza, la que va después. Mide cuatro veces —sin y con las reglas de dentro de un `@media`, y con solo los antepasados que siempre están o con todos— y vale la peor. `node tools/check-juegos.js --detalle` escribe además cuánto mide cada cosa y qué regla lo decide: es lo que hay que mirar cuando una medida no cuadra.
 
 ### 9.3 `tools/check-elenco.js` (el `revisa.js` de hoy, mudado, tanda A)
 
@@ -1391,27 +1499,27 @@ En el navegador, con `node serve.js`. Cada recorrido dice qué se tiene que ver.
 
 | # | Recorrido | Qué tiene que pasar |
 |---|---|---|
-| 1 | **Una convertida, acertando todo** (n1-06) | Una sola pantalla antes de jugar. La barra nunca retrocede. En cada acierto Doña Lupe brinca y dice su frase; Chispa celebra y habla de «tú». Al final: «¡Perfecto!», debajo «¡Doña Lupe ya te compró!», el bono de 15 y **65 puntos** (25 + 25 + 15), los mismos que hoy. La pregunta de Chispa y el botón de la misión, en su sitio |
+| 1 | **Una convertida, acertando todo** (n1-06) | Una sola pantalla antes de jugar. La barra nunca retrocede. En cada acierto Doña Lupe brinca y su frase sale **una vez**, en el pie; su globo se queda con lo que decía. Chispa celebra y habla de «tú». Al final: «¡Perfecto!», debajo «¡Doña Lupe ya te compró!», el bono de 15 y **65 puntos** (25 + 25 + 15), los mismos que hoy. La pregunta de Chispa y el botón de la misión, en su sitio |
 | 2 | **La misma, fallando todo**, también en el repaso | Cada fallo quita una vida, una sola vez. Chispa se pone triste y enseguida explica, de «nos»; **desde el segundo fallo seguido entra directo a explicar**. Los fallados vuelven al final con «Va de nuez» en la cabecera y en otro orden; fallarlos otra vez **no** quita vida, no vuelven más y su título ya no dice «Va de nuez». La lección se termina. Nota: 0%. Sin bono. Doña Lupe dice su frase de `otra`, sin logro. **13 puntos**: los 25 de la lección a la mitad, porque se acabaron las vidas (`engine.js:156`); con energía sin límite, 25 |
 | 3 | **La misma, fallando cuatro y acertándolos en el repaso** | Con nueve ejercicios con nota: cinco a la primera valen 14 (25 × 5 ÷ 9) y la lección 25: **39 puntos**. El repaso no suma. Si el «arma» de Lupe fue uno de los recuperados, el cierre sí la celebra |
 | 4 | **Quedarse sin vidas** | Con una vida, fallar dos veces. El aviso sale una vez. «Seguir aprendiendo» sigue. El segundo fallo suena, aunque ya no quite nada. Los puntos del final valen la mitad |
-| 5 | **Salir a media lección y volver** | Antes de contestar nada, la ✕ sale sin preguntar. Después, pregunta. Al volver, la lección empieza de cero y las vidas gastadas siguen gastadas. Si había un reloj o el micrófono abierto, se apagaron: nada suena ni se mueve en el mapa |
+| 5 | **Salir a media lección y volver** | Antes de contestar nada, la ✕ sale sin preguntar. Después, pregunta. Con un juego sin botón de primer paso (`?juego=desliza`, `?juego=chat`): sin tocar nada, sale; con una tarjeta mandada —con el botón, con la flecha o arrastrando— o un mensaje enviado, pregunta, y si se dice que no, la partida sigue donde iba. Al volver, la lección empieza de cero y las vidas gastadas siguen gastadas. Si había un reloj o el micrófono abierto, se apagaron: nada suena ni se mueve en el mapa |
 | 6 | **Salir y entrar rápido en otra** | Fallar con cero vidas y, antes de un segundo, salir y abrir otra lección: el aviso de energía de la anterior no aparece encima, y ningún temporizador de la anterior toca la nueva |
-| 7 | **Una sin convertir** (n2-01, y una que tenga deslizador) | Como hoy: concepto, caso, «aplicado a tu idea» si hay negocio, sus cinco ejercicios con las opciones en el mismo orden de siempre, el emoji en el pie, los mismos puntos. Lo único distinto: los huecos de «ordenar» y «completar» se pueden quitar con el teclado, y el deslizador tiene «−» y «+» |
+| 7 | **Una sin convertir** (n2-01, y una que tenga deslizador) | Como hoy: concepto, caso, «aplicado a tu idea» si hay negocio, sus cinco ejercicios con las opciones en el mismo orden de siempre, el emoji en el pie, los mismos puntos. Lo único distinto es la lista de la sección 2, «Lo que cambia en las 50 lecciones publicadas»: (a) los huecos de «ordenar» y de «completar» se pueden quitar con el teclado; (b) el deslizador tiene «−» y «+», y tras el veredicto se cierran ellos y la barra, que apagada se ve igual que antes; (c) el altavoz de la cabecera mide 44 px y el nombre de la banda se lee mejor; (d) el foco va a la consigna en cada paso, con anillo solo si se venía usando el teclado; (e) el aviso de «Se acabó la energía» no se pierde detrás de otra ventana; (f) el lector de pantalla oye el veredicto después de «Comprobar»; (g) la lectura en voz alta no canta la respuesta de ordenar, emparejar ni completar, y dice las opciones de quiz, multi y sim en el orden en que se ven, con su letra; (h) «$10.» se lee «10 pesos»; (i) Escape cierra una hoja; (j) con ratón cambian dos cursores: las filas de «ordenar» y los huecos ya corregidos |
 | 8 | **Un usuario nuevo que no abre la hoja** (el banco, con `?leccion=n1-01&nuevo=1`) | Sin negocio, con cinco vidas y sin tocar «La idea completa». Los dos primeros ejercicios se contestan con lo que hay en pantalla. Ningún ejercicio pide algo que no se haya dicho en un globo, en un ticket o en un veredicto anterior. Quien falla hasta cuatro termina con energía. El `elige` se lee bien con «lo que vendes» |
 | 9 | **Cada juego, sus bordes** | `arma`: devolver una ficha al banco; usar una pista. `numero`: **no sale el teclado del teléfono**; borrar; vacío no deja comprobar; con teclado de verdad, Intro comprueba. `desliza`: solo con botones; dejar que se acabe el reloj (no pasa nada); terminar antes (Chispa lo dice). `chat`: **todas las rutas**, y cada forma de perder termina en una explicación que es verdad. `regateo`: las tres bandas, solo con «−» y «+». `voz`: con micrófono, negando el permiso, «No puedo hablar ahora», y cambiar de app mientras escucha (al volver no sigue «escuchando»). `elige`: se guarda en el emprendimiento; «Todavía no lo sé» no guarda; nunca quita vida. Pares: un error se perdona, dos no |
-| 10 | **La pausa** | En `desliza`, a media partida: abrir «La idea completa», tocar la ✕ y decir que no, y mandar la app al fondo veinte segundos. Al volver, el reloj está donde estaba |
+| 10 | **La pausa** | En `desliza`, a media partida: abrir «La idea completa», tocar la ✕ y decir que no, y mandar la app al fondo veinte segundos. Al volver, el reloj está donde estaba. Y mientras dura la pausa **no se contesta nada**: con la hoja o con la pregunta de salir delante, ni el tabulador con Intro ni las flechas mandan una tarjeta |
 | 11 | **Un juego que truena** | Una lección de prueba con un paso de un tipo que no existe y otro con un dato roto: sale «Este ejercicio no cargó», se sigue, no cuenta en la nota y la lección termina |
 | 12 | **Tema oscuro** | Los cinco vecinos se leen (`LEEME.md:94`). El pie verde y el rojo se leen. Ningún texto queda en verde sobre verde |
 | 13 | **Movimiento reducido** | Los vecinos no brincan, pero cambian de pose y se entiende. Chispa cambia de cara. No hay reloj ni «escribiendo…». Nada se queda invisible por depender de una animación |
 | 14 | **Lector de pantalla** (VoiceOver en un iPhone de verdad, y NVDA) | Al cambiar de ejercicio se oye la consigna. Todo lo que se toca tiene nombre. Al comprobar se oye el veredicto, la explicación y la frase del vecino **una vez: ni dos, ni ninguna**, con botón y sin botón. En `desliza` y `chat` se oye cada tarjeta y cada mensaje. Toda la lección se puede hacer sin arrastrar |
-| 15 | **Solo teclado** | Tab recorre el ejercicio y llega al pie. El foco se ve siempre (`css/base.css:42-46`). Una ficha mal puesta en «ordenar» se quita sin ratón |
-| 16 | **Lectura en voz alta** | Con el altavoz: se lee quién habla y qué dice, la consigna y las opciones. En `arma`, `order` y `match`, lo que se lee no regala la respuesta. Con la lectura automática encendida, en el chat se oye cada mensaje nuevo y en `desliza` cada tarjeta |
+| 15 | **Solo teclado** | Tab recorre el ejercicio y llega al pie. El foco se ve siempre (`css/base.css:42-46`). Una ficha mal puesta en «ordenar» se quita sin ratón. Al abrir «La idea completa» o «Explicar mi error» el foco entra en la hoja y Tab no sale a lo de debajo; Escape la cierra y el foco vuelve al botón que la abrió. Con el aviso de energía encima de una hoja, Escape cierra primero el aviso |
+| 16 | **Lectura en voz alta** | Con el altavoz: se lee quién habla y qué dice, la consigna y las opciones, **en el orden en que están en pantalla y con su letra** («Opción A…»). En `arma`, `order` y `match`, lo que se lee no regala la respuesta. Un precio al final de una frase se oye «10 pesos», sin pausa en medio. Con la lectura automática encendida, en el chat se oye cada mensaje nuevo y en `desliza` cada tarjeta |
 | 17 | **Sin conexión** (publicado, no en local: en `localhost` el service worker no interviene, `sw.js:225-228`) | Instalar, cortar la red, abrir una convertida: salen los vecinos, se juegan todos los juegos, y `voz` ofrece «Ya la dije» |
 | 18 | **En el iPhone**, en Safari y en la app | Lo mismo que el 17 dentro de la app. `numero` no abre teclado y «Comprobar» está a la vista. El `regateo` se mueve con «−» y «+». Y `voz`: si pide permiso, si escucha o si cae a «Ya la dije». Solo se puede saber probándolo |
-| 19 | **Pantalla corta** (alto de 568 px) | En `chat` las opciones no quedan tapadas; en `desliza` los dos botones se ven sin desplazar; en `numero` caben el teclado y «Comprobar» |
-| 20 | **El mapa, y quien ya iba adelantado** | La ficha de una convertida dice cuántos ejercicios tiene de verdad, «Se juega · con Doña Lupe» y, bajo «Incluye un paso aplicado a tu idea», la consigna de su `elige`. **Alguien que va por el nivel 3 abre la app después de actualizar**: ve arriba del mapa la tarjeta de Chispa, una vez; «Jugar la primera» lo lleva a n1-01; cerrada, no vuelve. Un usuario nuevo no la ve, ni antes ni después de hacer su primera lección |
-| 21 | **La primera carga después de publicar** | Con la versión anterior instalada, abrir una vez: ni un error en la consola, y la lección de siempre funciona. A la segunda carga ya están los juegos |
+| 19 | **Pantalla corta** (alto de 568 px; a 375 y a 320 de ancho) | La presentación cabe entera encima de «Empezar»: la frase, quién acompaña, «Escuchar» y «Leer la idea completa». En `chat` las opciones no quedan tapadas, y el segundo turno cabe a 375 de ancho; a 320 el juego lo lleva solo a la vista, con aire debajo. En `regateo`, «−», «+» y el deslizador quedan encima del botón del pie. En `desliza` los dos botones se ven sin desplazar; en `numero` caben el teclado y «Comprobar». Lo que no cabe ni cabrá: con el veredicto del `chat` el pie tapa la plática (por eso la corrección se dice con palabras, 3.9, regla 13) |
+| 20 | **El mapa, y quien ya iba adelantado** | La ficha de una convertida dice cuántos ejercicios tiene de verdad, «Se juega · con Doña Lupe» y, bajo «Incluye un paso aplicado a tu idea», la consigna de su `elige`. **Alguien que va por el nivel 3 abre la app después de actualizar**: ve arriba del mapa la tarjeta de Chispa, una vez; «Jugar la primera» abre la ficha de la primera lección convertida de la ruta (n1-01, con el nivel 1 entero convertido); cerrada, no vuelve. Un usuario nuevo no la ve, ni antes ni después de hacer su primera lección |
+| 21 | **La primera carga después de publicar** | Con la versión anterior instalada, abrir una vez: ni un error en la consola, y la lección de siempre funciona. A la segunda carga ya están los juegos. **Y el banco, a la primera:** con la versión anterior instalada, abrir `lab/leccion.html?leccion=n1-06` por primera vez: dice «Poniendo la app al día…» un momento y la lección sale convertida, con su presentación. Probado con Edge y un service worker de verdad; falta verlo en el Safari de un iPhone |
 | 22 | **El banco no toca el progreso** | Apuntar vidas, puntos y racha en la app. Jugar una lección en el banco, fallando. Volver a la app: todo igual |
 | 23 | **El laboratorio** | `lab/juegos.html` y `lab/elenco/index.html` se ven como antes. `lab/pie.html` enseña los dos pies |
 
@@ -1446,7 +1554,13 @@ En el navegador, con `node serve.js`. Cada recorrido dice qué se tiene que ver.
 - **Nadie sabe si el iPhone empaquetado puede escuchar.** `dictado.js:32` lo averigua al arrancar y ningún archivo lo confirma. Por eso `voz` está diseñado para no necesitarlo.
 - **Nadie ha probado el deslizador en un iPhone sin arrastrar.** El control nativo suele responder solo al pulgar. Por eso los «−» y «+» no son un adorno.
 - **Cada `push` a esta rama compila la app de iPhone.** El flujo se dispara en cualquier rama que toque `js/`, `css/` o `index.html` (`.github/workflows/ios.yml:26-39`), en una máquina macOS de hasta 40 minutos (`:57-58`). Con cuatro tandas van a ser muchas. Conviene subir por tanda, no por archivo.
-- **Arrancar va a pedir 23 archivos más.** `index.html` carga todo en fila y sin `defer`. Sirve para esta entrega; el día que pese, la salida es la de partir la carga que ya está escrita en `docs/plan-impulso.md` (5.2).
+- **Arrancar pide 23 archivos más.** `index.html` carga todo en fila y sin `defer`. Medido por el revisor: 251 KB más (84 KB comprimidos) en cada arranque, aunque hoy ninguna lección los use, y `lesson.js` pasó de 64 a unos 150 KB; en las pruebas sin ventana el arranque no salió más lento. **El director lo acepta para esta entrega.** El día que pese, la salida es la de partir la carga que ya está escrita en `docs/plan-impulso.md` (5.2), o cargar los juegos solo al abrir una lección convertida.
+- **Donde no hay `color-mix`, los juegos se ven mal, y dos se rompen.** Safari anterior a 16.2 —el de un iPhone que se quedó en iOS 15— no sabe mezclar colores. Lo común (el pie, la opción corregida) ya va dentro de `@supports` y ahí se queda con el color de siempre. Pero cada juego escribe `color: var(--x-dark); color: color-mix(…var()…);` en la misma regla creyendo que lo primero es el respaldo, y no lo es: una mezcla con `var()` dentro se acepta al leer la hoja y falla al calcularla, así que el texto hereda el color de su padre. En casi todos se sigue leyendo, en tinta. En dos no: el botón del lado derecho de `desliza` (`--jg-der`) y tu mensaje en el `chat` (`.jg-msj--yo`) se quedan **sin fondo, con letra blanca**. Son unas veinticinco declaraciones en siete rótulos de `css/juegos.css`; el molde bueno es el del `regateo`, que sí pregunta con `@supports`. Solo afecta a las convertidas: **hay que hacerlo antes de publicar el nivel 1**, en la tanda D.
+- **Un service worker nuevo manda antes de haber limpiado.** Cuando la versión nueva releva a la anterior (`controllerchange`), todavía está activándose: no ha borrado la caché vieja, y lo que se le pida en ese instante sale de ella, porque `caches.match` mira en todas y la vieja va primero (`sw.js`, «Activación» y «Resto»). Dura un segundo. A la app no le afecta —ya explica que la primera carga tras publicar mezcla versiones, y por eso la guarda de 3.1—, pero quien necesite lo recién publicado a la primera, como el banco, tiene que esperar a `activated`.
+- **El altavoz del veredicto mide 44 px solo en las convertidas.** En las 50 de hoy sigue en 42 × 32, y el de «Explicar mi error» en 40 de alto: agrandarlos ahí es un cambio a la vista que no está en la lista de la sección 2. Es quitar `.lesson-conv` (y `--conv`) de dos selectores de `css/juegos.css` el día que se quiera.
+- **Con el veredicto del `chat`, en una pantalla corta el pie tapa casi toda la plática**: mide más de 220 px. Desde el remate, el juego baja hasta que el sello se ve encima del pie (`L.aLaVista`); lo de antes del sello se ve desplazando.
+- **`voz` no mira la pausa al tocar.** Con la pregunta de salir delante, el micrófono de debajo se puede abrir con el teclado. No cuesta nada —`voz` ni falla ni quita vida— y debajo de una hoja ya es inerte.
+- **Dos rarezas de la lectura de precios que ya estaban en `main` y siguen:** una coma detrás de un precio se pierde («$25, dos veces» se lee «25 pesos dos veces»), y «$4.5 mil» se lee «4.5 pesos mil». No se tocaron: el encargo era solo el punto final.
 - **`check-precache.js` no mira imágenes** (`:42`) ni `armar-www.js` las que pide el código (`:67-73`). Hoy no importa; la comprobación 5 de `check-juegos.js` cierra ese hueco para cuando lleguen las fotos.
 - **`{tuProducto}` escribe «tus» aunque la oferta esté en singular** (`venture.js:913`; el comentario de la línea de arriba promete «tu servicio de limpieza»). Aquí solo se evita; arreglarlo es de `venture.js`.
 - **Hay un ajuste de «reducir movimiento» que nadie lee.** `settings.reduceMotion` está en el estado (`js/core/store.js:134`) y no aparece en ningún otro archivo de `js/`. El movimiento reducido de hoy sale solo del sistema.
@@ -1457,13 +1571,13 @@ En el navegador, con `node serve.js`. Cada recorrido dice qué se tiene que ver.
 
 ## 12. Lo que solo tú puedes decidir
 
-Tres cosas. Con mis recomendaciones se puede empezar la tanda A hoy; ninguna la frena.
+Eran tres cosas, y las tres tienen ya respuesta. Las dos primeras se aplicaron como se recomendaba para no frenar el trabajo: **el dueño puede cambiarlas cuando juegue**, y aquí queda escrito lo que cuesta cada cambio.
 
-| # | Pregunta | Recomiendo | Si dices lo contrario |
+| # | Pregunta | Cómo quedó | Si al jugarla dices lo contrario |
 |---|---|---|---|
-| 1 | **Dentro de la lección, ¿Chispa dibujada como en el mapa, con el mandil de tu negocio, o la Chispa 3D de la maqueta?** Míralas lado a lado en `lab/pie.html`, con el pie verde y el rojo | La dibujada, en esta entrega | Se ve como la maqueta, pero Chispa pierde el mandil y cambia de cuerpo al entrar y al salir de la lección. Es una tarde más de trabajo |
-| 2 | **Si se acaba el tiempo al deslizar tarjetas, ¿pierdes una vida o solo te quedas sin el aplauso de Chispa?** | Solo sin el aplauso: si terminas antes, Chispa te lo dice; si no, sigues | El reloj puede costar una vida. Entonces hace falta un interruptor a la vista, «sin reloj», para quien necesita más tiempo: la app no puede saber si alguien usa lector de pantalla |
-| 3 | **¿Dónde quieres jugar la primera lección antes de que se escriban las otras seis: en tu teléfono o en tu PC?** | En tu teléfono: ahí se sienten los dedos, el teclado y el micrófono | Para el teléfono hay que publicar antes el motor, sin estrenar: una publicación en la que nadie nota nada. En la PC no se publica nada hasta que tú digas |
+| 1 | **Dentro de la lección, ¿Chispa dibujada como en el mapa, con el mandil de tu negocio, o la Chispa 3D de la maqueta?** Míralas lado a lado en `lab/pie.html`, con el pie verde y el rojo | **Aplicada la recomendación: la dibujada** (`js/core/mascot.js`), en esta entrega. El dueño puede cambiarla cuando juegue | Se ve como la maqueta, pero Chispa pierde el mandil y cambia de cuerpo al entrar y al salir de la lección. Es una tarde más de trabajo (6.1) |
+| 2 | **Si se acaba el tiempo al deslizar tarjetas, ¿pierdes una vida o solo te quedas sin el aplauso de Chispa?** | **Aplicada la recomendación: no se pierde vida.** Si terminas antes, Chispa te lo dice; si no, sigues. El dueño puede cambiarlo cuando juegue | El reloj puede costar una vida. Entonces hace falta un interruptor a la vista, «sin reloj», para quien necesita más tiempo: la app no puede saber si alguien usa lector de pantalla |
+| 3 | **¿Dónde quieres jugar la primera lección antes de que se escriban las otras seis: en tu teléfono o en tu PC?** | **Contestada: en su teléfono.** Por eso se publica antes el motor, sin estrenar (sección 8, «Qué se publica y cuándo»): una publicación en la que casi nadie nota nada | — |
 
 **Lo que decidí sin preguntarte, y lo que cuesta.** Nada de esto frena el trabajo; es para que no te lo encuentres después:
 

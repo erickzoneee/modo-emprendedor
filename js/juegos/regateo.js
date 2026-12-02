@@ -9,7 +9,7 @@
 
      · Se juega sin arrastrar. «−» y «+» de 44 px mueven un `step`, las
        flechas del teclado también, y el pulgar mide 44 px en su hoja
-       (css/juegos/regateo.css). Arrastrar queda como extra.
+       (css/juegos.css, bajo «JUEGO «regateo»»). Arrastrar queda como extra.
      · El vecino solo cambia de momento al cambiar de banda, no en cada
        paso, y ese cambio se anuncia: quien no ve la pantalla no ve que Don
        Ramiro se rió.
@@ -234,7 +234,8 @@
     pinta();
 
     return {
-      node: el('div', { class: 'col' }, [
+      // `jg-regateo-juego`: el asa para apretar el juego entero en una pantalla baja (su hoja).
+      node: el('div', { class: 'col jg-regateo-juego' }, [
         L.cabecera(paso, 'Muévelo con − y +, o arrástralo.', { sinPersonaje: true }),
         vecino ? vecino.node : null,
         tablero

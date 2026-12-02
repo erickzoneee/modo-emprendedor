@@ -21,7 +21,8 @@
               va    otro nodo, 'gana' o 'pierde'
               fin   { explica, dice, titulo, sello }, solo en una opción que
                     termina: lo de esa salida, que manda sobre siAcierta o
-                    siFalla (se entrega con `propio: true`)
+                    siFalla (se entrega con `propio: true`). Salvo el
+                    título: ahí gana siempre el que escribió el paso
      siAcierta.sello, siFalla.sello   el sello de cada final, si la salida
                                       no trae el suyo
    ========================================================================== */
@@ -171,7 +172,10 @@
     /* ---------------- la plática ---------------- */
 
     function contesta(o) {
-      if (!L.activo() || esperando) return;
+      /* En pausa no se manda nada: algo tapa el chat —la pregunta de salir, y
+         con el tabulador se llega a las respuestas de debajo— o la app está
+         en el fondo. La respuesta de Mau tampoco llegaría hasta volver. */
+      if (!L.activo() || esperando || enPausa) return;
       esperando = true;
       if (w.Sound && w.Sound.select) w.Sound.select();
       var traiaFoco = ops.contains(w.document.activeElement);
@@ -215,6 +219,7 @@
       var fin = o.fin || null;
       var lado = (ok ? paso.siAcierta : paso.siFalla) || {};
       var sello = (fin && fin.sello) || lado.sello || '';
+      var selloNodo = null;
 
       if (!ok) {
         estado.textContent = 'últ. vez hace 3 h';
@@ -229,11 +234,16 @@
         ]);
         hilo.appendChild(s);
         alFondo(s);
+        selloNodo = s;
       }
 
-      /* Lo que trae la salida manda sobre lo del paso: cada forma de perder
-         se explica sola. Solo se entrega lo que trae; un título, solo si la
-         salida lo pide —si no, hablan los títulos de Chispa—. */
+      /* Lo que trae la salida manda sobre lo del paso en la explicación y en
+         lo que dice el vecino: cada forma de perder se explica sola. Solo se
+         entrega lo que trae. El título es otra cosa: el que escribió la
+         lección (`siAcierta.titulo`, `siFalla.titulo`) gana siempre al de la
+         salida, también con `propio` (plan, 3.4); el de la salida solo sale
+         si el paso no trae el suyo, y si ninguno lo trae, hablan los títulos
+         de Chispa. */
       var res = { ok: ok };
       if (fin) {
         res.propio = true;
@@ -241,7 +251,13 @@
         if (fin.dice) res.dice = fin.dice;
         if (fin.titulo) res.title = fin.titulo;
       }
-      luego(SELLA, function () { L.resolver(res); });
+      /* Con el veredicto, el pie crece encima del hilo: en un teléfono bajo
+         tapaba la conversación entera, sello incluido. La lección baja lo
+         justo para que el sello se vea encima del pie. */
+      luego(SELLA, function () {
+        L.resolver(res);
+        if (selloNodo && L.aLaVista) L.aLaVista(selloNodo);
+      });
     }
 
     // Así se abre: su primer mensaje ya está ahí, como al abrir un chat, y tus respuestas debajo.

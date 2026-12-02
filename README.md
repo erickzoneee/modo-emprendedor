@@ -563,12 +563,28 @@ EMPRENDO/
 │   ├── puesto.css           lo que el usuario le pone encima a su puesto
 │   ├── impulso.css          la pantalla de cobro y sus dos apariciones
 │   ├── temas.css            el color secundario por tipo de negocio
+│   ├── juegos.css           la lección cuando se vuelve juego, y los ocho juegos
+│   ├── elenco/              los cinco vecinos: base.css y una hoja por personaje
 │   └── splash.css           la pantalla de arranque
 ├── worker/                  IA gratuita: Worker de Cloudflare (se despliega aparte)
 ├── worker-plaza/            la Plaza: cuentas, vitrinas y conversaciones (aparte también)
 ├── worker-pago/             Emprendo Impulso: Stripe y el pase firmado (aparte también)
 ├── docs/                    investigación de proveedores y de Chispa Engine
-├── lab/                     laboratorio aislado: modelos locales, captura y la Plaza
+├── lab/                     laboratorio aislado: no lo guarda el service worker ni va al iPhone
+│   ├── index.html           Chispa Engine: el equipo, el motor, la base de conocimiento y la IA local
+│   ├── leccion.html         el banco de pruebas: la app de verdad con una lección de prueba
+│   │                        o un borrador, guardando en una copia de tu progreso
+│   ├── pruebas/             las lecciones de prueba del banco, una por juego, con sus guiones
+│   ├── borradores/          las lecciones convertidas, cada una con los guiones del banco
+│   ├── juegos.html          la maqueta aprobada de las lecciones-juego
+│   ├── elenco/              la hoja de personajes (index.html) y la biblia del elenco
+│   ├── pie.html             cuál Chispa va dentro de la lección (con 3d/, sus fotos)
+│   ├── chispa-vivo.html     Chispa animado, como demostración
+│   ├── captura.html         la maqueta de cómo contarle a Chispa
+│   ├── plaza.html, plaza-mundo.html  la Plaza, en lista y como mundo
+│   ├── impulso.html         la propuesta visual de Emprendo Impulso
+│   ├── iphone.html          la propuesta visual de la app de iPhone
+│   └── rediseno.html        la propuesta de «Emprendo más claro»
 ├── tools/
 │   ├── check-precache.js    cuadra index.html con el precache del sw
 │   ├── check-captura.js     ejecuta el motor de la captura y lo verifica
@@ -580,6 +596,10 @@ EMPRENDO/
 │   ├── check-gratis.js      que sin pagar se llegue del primer nodo al último
 │   ├── check-impulso.js     firma pases de verdad y comprueba que no se falsifican
 │   ├── check-plan.js        ejecuta las 25 tareas y los 8 materiales contra 7 perfiles
+│   ├── check-lecciones.js   los datos de las 50 lecciones: tipos, vecinos, voces y armado
+│   ├── check-elenco.js      pinta a los cinco vecinos en cada momento y revisa sus hojas
+│   ├── check-juegos.js      los ocho juegos: sus altas, ES5, sus opciones y los 44 px
+│   ├── check-borradores.js  cada borrador sigue idéntico a su lección de la app
 │   └── nueva-llave-pase.js  genera el par de llaves del pase (no es un verificador)
 └── js/
     ├── core/
@@ -608,6 +628,8 @@ EMPRENDO/
     │   ├── plan.js          elige las tres tareas de la semana y las congela
     │   ├── puesto.js        cómo decoró su puesto, y la lista blanca que lo guarda
     │   └── mascot.js        Chispa (SVG animable, 7 estados de ánimo)
+    ├── elenco/              los cinco vecinos de las lecciones-juego (window.Elenco; manual en LEEME.md)
+    ├── juegos/              los ocho juegos de las lecciones, uno por archivo (se registran en window.Juegos)
     ├── data/
     │   ├── config.js        niveles, jefes, insignias, ligas, tienda
     │   ├── preguntas.js     lo que Chispa quiere saber y cómo se contesta
@@ -669,6 +691,41 @@ node tools/check-impulso.js
 ```bash
 node tools/check-plan.js
 ```
+
+Y las lecciones-juego, que son tres:
+
+```bash
+node tools/check-lecciones.js
+node tools/check-lecciones.js --prueba
+node tools/check-lecciones.js --archivo lab/pruebas/arma.js
+```
+
+El primero lee los datos de las 50 lecciones sin abrir navegador: que no cambie ningún id,
+que cada ejercicio traiga sus campos, que cada chat tenga salida, que los vecinos existan y
+hablen como hablan, y que nadie asuma el género de quien juega. `--prueba` lo revisa a él
+mismo, y `--archivo` revisa una lección de prueba o un borrador antes de jugarlo.
+
+```bash
+node tools/check-elenco.js
+```
+
+Pinta a los cinco vecinos en cada uno de sus momentos y revisa que sus hojas no toquen nada
+que no sea suyo.
+
+```bash
+node tools/check-juegos.js
+node tools/check-borradores.js
+```
+
+Mira el código de los ocho juegos y sus altas: que cada uno esté en `index.html` detrás de
+`lesson.js` y en el `PRECACHE`, que sea ES5, que solo «voz» y «elige» se registren sin
+costar vida, que toda clase `jg-` esté dibujada en `css/juegos.css` y que todo lo que se toca
+—también los huecos y el deslizador de las lecciones de siempre— mida 44 px. Con
+`--detalle` dice cuánto mide cada cosa y qué regla lo decide.
+
+Para probar una lección de prueba o un borrador en la app de verdad, sin gastar tus vidas:
+`node serve.js` y abre `http://localhost:4321/lab/leccion.html`. Sin parámetros enseña su
+ayuda.
 
 Ese carga el catálogo y el motor de verdad, y comprueba lo que no da error cuando se
 rompe: que ninguna pregunta guarde en un sitio que no existe, que contestarla la saque de

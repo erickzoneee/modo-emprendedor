@@ -74,6 +74,21 @@
      sus botones y delante de screens.css, que puede querer ajustarla. -->
 <link rel="stylesheet" href="css/captura.css">
 <link rel="stylesheet" href="css/screens.css">
+<!-- Los cinco vecinos de las lecciones-juego. base.css primero: trae el
+     globo, la escena y las animaciones que comparten los cinco; cada hoja de
+     personaje solo toca a su .pj--<id>. Detrás de screens.css porque nada de
+     la app nombra sus clases y así no hay nada que pisar. -->
+<link rel="stylesheet" href="css/elenco/base.css">
+<link rel="stylesheet" href="css/elenco/lupe.css">
+<link rel="stylesheet" href="css/elenco/beto.css">
+<link rel="stylesheet" href="css/elenco/vale.css">
+<link rel="stylesheet" href="css/elenco/mau.css">
+<link rel="stylesheet" href="css/elenco/ramiro.css">
+<!-- La lección cuando se vuelve juego, y los ocho juegos, en una sola hoja.
+     Va detrás de components.css, de screens.css y del elenco a propósito:
+     varias de sus reglas pisan a una de allí con la misma fuerza y ganan
+     solo por llegar después. -->
+<link rel="stylesheet" href="css/juegos.css">
 <!-- La pantalla de cobro y sus dos apariciones. Detras de screens.css
      porque se apoya en sus tarjetas, y delante de temas.css para que el
      color del negocio no se meta en una pantalla que es de EMPRENDO. -->
@@ -187,6 +202,20 @@
      Venture.terms() y funcionan sin conexion. -->
 <script src="js/data/materiales.js"></script>
 <script src="js/data/kb.js"></script>
+<!-- El elenco: los cinco vecinos que acompañan las lecciones-juego. Un solo
+     nombre en window, Elenco. En este orden: datos.js lo crea, dibujo.js le
+     cuelga cómo se pinta una persona, cada vecino se viste con lo suyo y
+     escena.js lo convierte en nodo con su globo, para lo que necesita UI,
+     que ya cargó en el núcleo. La lección lo busca al pintar, nunca al
+     cargarse. -->
+<script src="js/elenco/datos.js"></script>
+<script src="js/elenco/dibujo.js"></script>
+<script src="js/elenco/lupe.js"></script>
+<script src="js/elenco/beto.js"></script>
+<script src="js/elenco/vale.js"></script>
+<script src="js/elenco/mau.js"></script>
+<script src="js/elenco/ramiro.js"></script>
+<script src="js/elenco/escena.js"></script>
 
 <!-- ============ Motor ============
      iconos.js abre el bloque porque necesita a js/data/iconos.js, que acaba de
@@ -250,6 +279,18 @@
 <script src="js/screens/onboarding.js"></script>
 <script src="js/screens/home.js"></script>
 <script src="js/screens/lesson.js"></script>
+<!-- Los ocho juegos de las lecciones. Detrás de lesson.js, que es quien
+     publica window.Juegos: cada uno se registra al cargarse y, si no lo
+     encuentra (un lesson.js viejo de la caché), no hace nada. Su ropa va en
+     css/juegos.css. Los vigila tools/check-juegos.js. -->
+<script src="js/juegos/error.js"></script>
+<script src="js/juegos/arma.js"></script>
+<script src="js/juegos/numero.js"></script>
+<script src="js/juegos/desliza.js"></script>
+<script src="js/juegos/chat.js"></script>
+<script src="js/juegos/voz.js"></script>
+<script src="js/juegos/regateo.js"></script>
+<script src="js/juegos/elige.js"></script>
 <script src="js/screens/mission.js"></script>
 <script src="js/screens/simulator.js"></script>
 <script src="js/screens/mentor.js"></script>

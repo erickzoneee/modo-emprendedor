@@ -74,8 +74,8 @@
                                                  «Tu diferencia en una frase que se pueda
                                                  comprobar». Sus dos pistas («¿Qué puedes prometer
                                                  que otros no?», «¿Se puede medir en horas, meses
-                                                 o dinero?») se quitan: el `sub` del paso 4 y el
-                                                 paso 9 dicen lo mismo jugando
+                                                 o dinero?») se quitan: el `sub` y las cartas del
+                                                 paso 4 y el paso 9 dicen lo mismo jugando
 
    Y dos cambios en lo heredado que no son de ejercicios:
      concept.body[1] «ser claramente distinto en algo…» → «marcar una diferencia clara en algo…»:
@@ -145,7 +145,7 @@
             why: 'Innovar en todo es caro y riesgoso. Basta con una diferencia que importe.' }
         ],
         siAcierta: { dice: 'Literal sí hay quien compra blusas. Ya me animé.',
-                     explica: 'Leíste bien la señal: ocho vendiendo es demanda comprobada. Lo que le falta es su diferencia.' },
+                     explica: 'Viste la demanda detrás de la competencia: a Vale solo le falta su diferencia.' },
         siFalla:   { dice: 'Literal yo pensé lo mismo.',
                      explica: 'Era «hay demanda y le falta una diferencia»: ocho vendiendo es demanda comprobada. Sin diferencia, solo nos queda bajar el precio.' } },
 
@@ -165,9 +165,11 @@
         siFalla:   { dice: 'Me muero… yo también me iba con esa.',
                      explica: 'Era «Excelente calidad y buen servicio»: lo dicen todos y nadie lo puede comprobar. Busquemos lo que se nota.' } },
 
-      /* 4 — La segunda idea, a ritmo: lo que se nota se puede contar. El `sub` lo enseña. */
+      /* 4 — La segunda idea, a ritmo: lo que se nota, el cliente lo puede comprobar. El `sub`
+         lo enseña con sus tres formas —un plazo, una garantía, a quién se atiende—, que son
+         las tres cartas que «se notan»: la especialización no se cuenta, pero se comprueba. */
       { type: 'desliza', q: '¿Se nota y se comprueba, o lo dice cualquiera?', clave: 1,
-        sub: 'Si se puede contar en horas, meses o clientes, se nota.',
+        sub: 'Si el cliente puede comprobarlo —un plazo, una garantía, a quién atiende—, se nota.',
         lados: [{ id: 'cualquiera', t: 'Lo dice cualquiera' }, { id: 'nota', t: 'Se nota' }],
         cartas: [
           { emoji: '⏱️', t: 'Entrega en 24 horas, no en una semana', va: 'nota',
@@ -185,14 +187,16 @@
         ],
         segundos: 40,
         siSobra:   'Y te sobró tiempo: ya distingues lo que se nota.',
-        siAcierta: { explica: 'Separaste lo que se cuenta de lo que dice cualquiera. Rapidez, garantía y especialización se notan.' },
-        siFalla:   { explica: 'Nos sirve preguntar si se cuenta en horas, meses o clientes. Calidad, pasión y precios competitivos los dice cualquiera.' } },
+        siAcierta: { explica: 'Separaste lo que se comprueba de lo que dice cualquiera. Rapidez, garantía y especialización se notan.' },
+        siFalla:   { explica: 'Nos sirve preguntar si el cliente lo puede comprobar: un plazo, una garantía, a quién atiende. Calidad, pasión y precios competitivos los dice cualquiera.' } },
 
       /* 5 — El corazón de la lección: defender el precio con lo que lo hace distinto.
-         Las tres frases de Lupe son las del guion aprobado (biblia.json, final.guion). */
+         Las tres frases de Lupe son las del guion aprobado (biblia.json, final.guion).
+         Los asteriscos de «más caro» son el subrayado de puntos de la maqueta: el globo
+         los pinta así (css/juegos.css) y la lectura en voz alta no los dice. */
       { type: 'arma', q: 'Contesta a Doña Lupe', clave: 1,
         quien: 'lupe',
-        dice: 'Ay, corazón, ¿por qué tu pan está más caro que el de la esquina? Convénceme.',
+        dice: 'Ay, corazón, ¿por qué tu pan está **más caro** que el de la esquina? Convénceme.',
         fichas: ['Es', 'de', 'masa madre', 'y', 'dura', '3 días'],
         trampas: ['ni modo', 'barato'],
         siAcierta: { dice: '¿Dura tres días? Ándale pues, así sí. Apúntame seis.', chispa: 'dinero',
@@ -225,7 +229,7 @@
         siFalla:   { explica: 'Era el de «lista a las 6»: misma pieza, otra promesa. Por lo que se comprueba pagamos más: ese taller cobra 40% extra.' } },
 
       /* 8 — La tentación de siempre, con la esquina de Lupe: bajar el precio. */
-      { type: 'sim', q: 'En la esquina bajaron el precio 25%. ¿Qué haces?', clave: 1,
+      { type: 'sim', q: '¿Qué haces con tu precio?', clave: 1,
         quien: 'lupe',
         dice: '¡Ah, caray! En la esquina ya lo dan 25% más barato.',
         opts: [
@@ -239,7 +243,7 @@
             effects: { dinero: -1, reputacion: 0, clientes: -2 },
             why: 'El silencio hace que el cliente decida solo con el precio.' }
         ],
-        siAcierta: { dice: 'Ay, corazón, la esquina es más barata… pero yo regreso contigo.',
+        siAcierta: { dice: 'La esquina es más barata… pero yo regreso contigo.',
                      explica: 'Subiste el valor en lugar de bajar el precio: así compites sin regalar tu trabajo.' },
         siFalla:   { dice: 'Si nomás me hablas de precio, nomás me fijo en el precio.',
                      explica: 'Cuando alguien baja el precio, nos toca subir el valor que se nota: una garantía a la vista.' } },
@@ -252,13 +256,13 @@
         ok: true,
         siAcierta: { dice: 'Ya ni una vez dice “excelente calidad”. Así sí.',
                      explica: 'Lo viste: tiene plazo, y el cliente lo puede reclamar. Eso sí es una diferencia.' },
-        siFalla:   { dice: '¿A poco todavía no? Me muero.',
+        siFalla:   { dice: 'Yo también dudé. Pero tiene plazo: si no llega, no me pagan.',
                      explica: 'Era verdadero: «3 días» se cuenta, y si no llega, no se paga. Eso lo podemos comprobar.' } },
 
       /* 10 — Tu negocio. No hay respuesta mala: lo que eliges se guarda en tu emprendimiento. */
       { type: 'elige', aplica: true,
         q: '¿Con qué te vas a distinguir?',
-        sub: 'Piensa en {productoCorto}. Aquí no hay respuesta mala.',
+        sub: 'Piensa en lo tuyo: {productoCorto}. Aquí no hay respuesta mala.',
         opts: [
           { t: 'Entrego más rápido',                eco: 'Rapidez. Ahora ponle número: ¿en cuántas horas o días?' },
           { t: 'Doy una garantía clara',            eco: 'Garantía. Dila con plazo, para que se pueda comprobar.' },
@@ -392,11 +396,27 @@
 
   w.PRUEBA = {
 
-    /* Todo bien a la primera: nada regresa, «¡Perfecto!» y Doña Lupe compra. */
+    /* Todo bien a la primera: nada regresa, «¡Perfecto!» y Doña Lupe compra.
+
+       De paso mira tres cosas que solo se ven en pantalla: que al dar el
+       veredicto el globo de Doña Lupe se queda con lo que decía y su
+       reacción sale una sola vez, en el pie; que «más caro» va subrayado en
+       su globo, sin asteriscos a la vista; y que la consigna del «elige»
+       trae la ficha detrás de dos puntos, sea cual sea el negocio. */
     acierta: junta(
       [{ ve: '.lesson-intro__frase', texto: 'donde hay negocio, hay vecinos' },
        { pie: 'Empezar' }],
-      BIEN[0], BIEN[1], BIEN[2], BIEN[3], BIEN[4], BIEN[5], BIEN[6], BIEN[7], BIEN[8], BIEN[9],
+      [opcion('Falso'), { pie: 'Comprobar' }, 'veredicto',
+       { ve: '.lesson-cab .pj-globo', texto: 'en mi cuadra hay tres fondas' },
+       { ve: '.lesson-cab .pj-globo', texto: 'Ándale pues', falta: true },
+       { ve: '.lesson-foot__cita', texto: 'Ándale pues: donde hay vecinos vendiendo' },
+       { pie: 'Continuar' }],
+      BIEN[1], BIEN[2], BIEN[3],
+      [{ ve: '.lesson-cab .pj-globo b', texto: 'más caro' },
+       { ve: '.lesson-cab .pj-globo', texto: '*', falta: true }],
+      BIEN[4], BIEN[5], BIEN[6], BIEN[7], BIEN[8],
+      [{ ve: '.q-sub', texto: 'Piensa en lo tuyo: ' }],
+      BIEN[9],
       ['final',
        { ve: '.finish .h1', texto: '¡Perfecto!' },
        { ve: '.finish', texto: '¡Doña Lupe ya te compró!' },

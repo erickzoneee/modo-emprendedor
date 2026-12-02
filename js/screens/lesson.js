@@ -63,7 +63,7 @@
       repaso: false,          // ya se llegó al final y lo fallado está de vuelta
       escena: null,           // el vecino del paso: el último que pidió la cabecera o el juego
       resueltos: {},          // índice del ejercicio → se acertó (a la primera o en el repaso)
-      contestado: false,      // ya hay al menos una respuesta dada: salir pregunta antes
+      contestado: false,      // ya hay una respuesta dada, o un juego sin botón empezado: salir pregunta antes
       fallosSeguidos: 0,      // al segundo seguido, Chispa ya no se pone triste: entra explicando
       titulos: {},            // por dónde va la rotación de los títulos de Chispa en el pie
       tapado: 0,              // cuántas capas tapan el juego ahora mismo (hoja, aviso, pregunta)
@@ -79,6 +79,8 @@
     var root = el('div', { class: 'col' + (S.conv ? ' lesson-conv' : ''),
       style: { minHeight: '100%', position: 'relative', gap: '0' } });
     S.raiz = root;
+    // Quien entró a la lección con el teclado sigue con el teclado: ve el anillo desde la primera consigna.
+    apuntaTeclado();
     root.appendChild(el('h1', { class: 'sr-only', text: 'Lección: ' + lesson.title }));
     root.appendChild(topBar());
     var body = el('div', { class: 'lesson-body', id: 'lesson-body' });
@@ -240,9 +242,9 @@
     return el('button', {
       class: 'icon-btn icon-btn--plain lesson-idea-btn', type: 'button', 'aria-label': 'La idea completa',
       html: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg>',
-      onclick: function () {
+      onclick: function (e) {
         w.Sound.tap();
-        hojaIdea(S.phase === 'feedback' && S.turno ? S.turno.paso : null);
+        hojaIdea(S.phase === 'feedback' && S.turno ? S.turno.paso : null, e.currentTarget);
       }
     });
   }
@@ -448,7 +450,13 @@
         if (mas.length) msg.appendChild(el('div', { class: 'lesson-foot__mas' }, mas));
       }
 
-      if (w.Speech && w.Speech.canAuto()) w.Speech.autoSpeak(leerFeedback());
+      /* La lectura automática del veredicto. Si llegó por L.resolver(), el
+         juego acaba de mandar a leer lo último que pasó —el mensaje final de
+         Mau, la última tarjeta— y cortarlo dejaba a medias justo eso: se
+         espera a que termine, con un tope. Con botón no se espera: quien
+         tocó «Comprobar» ya no está escuchando lo de antes. */
+      if (opts.foco) leeCuandoCalle(leerFeedback, function () { return bloque.isConnected; });
+      else if (w.Speech && w.Speech.canAuto()) w.Speech.autoSpeak(leerFeedback());
 
       /* Para quien no ve la pantalla, el veredicto se anuncia O se enfoca,
          nunca las dos cosas: en VoiceOver un cambio de foco suele callar un
@@ -462,6 +470,10 @@
       if (opts.foco) {
         bloque.setAttribute('role', 'group');
         bloque.setAttribute('aria-label', frase);
+        /* La región se vacía: lo último que anunció el juego («Tarjeta 6 de
+           6…») no puede quedarse escrito ahí, debajo del veredicto, para
+           quien recorre la pantalla leyendo. */
+        callaAnuncio();
         try { bloque.focus({ preventScroll: true }); } catch (e) {}
       } else {
         anuncia(frase);
@@ -557,24 +569,26 @@
   }
 
   /* Los dos devuelven el botón suelto: la fila que los junta la pone el pie,
-     que es quien sabe si van uno, el otro o los dos. */
+     que es quien sabe si van uno, el otro o los dos. Cada uno le dice a su
+     hoja quién la abrió, para que el foco vuelva a él al cerrarla. */
   function botonExplicar(opts) {
     return UI.btn('Explicar mi error', {
       variant: 'ghost', size: 'sm', block: false, silent: true,
-      onClick: function () { explicarError(opts); }
+      onClick: function (e, b) { explicarError(opts, b); }
     });
   }
 
   function botonVerIdea(paso) {
     return UI.btn('Ver la idea', {
       variant: 'ghost', size: 'sm', block: false, silent: true,
-      onClick: function () { hojaIdea(paso); }
+      onClick: function (e, b) { hojaIdea(paso, b); }
     });
   }
 
   /** Panel hondo. No toca S.phase ni el progreso: el ejercicio sigue donde
-      estaba y «Entendido» continúa igual al cerrar. */
-  function explicarError(opts) {
+      estaba y «Entendido» continúa igual al cerrar. `abrio` es el botón
+      desde el que se pidió. */
+  function explicarError(opts, abrio) {
     var det = opts.details || [];
     /* `pick` y `ok` NO son excluyentes. En los sliders el usuario cae dentro de
        una banda que puede estar marcada como correcta a medias, y filtrar por
@@ -654,7 +668,7 @@
       onClick: function () { UI.closeSheet(); }
     }));
 
-    UI.sheet(col);
+    abreHoja(col, abrio);
   }
 
   /** Desglose "por qué esta sí y las otras no".
@@ -766,6 +780,7 @@
 
     turno.hecho = built;
     S.current = built;
+    if (built.sinBoton) vigilaToques(turno, built.node);
     built.node.classList.add('anim-in');
     body.appendChild(built.node);
     // Cada paso empieza arriba: el pie es sticky y el contenido cambia de
@@ -777,6 +792,7 @@
     else setFoot('idle', { label: built.label || 'Continuar' });
     updateHintBtn();
     enfocaConsigna(built.node, !!turno.registro);
+    if (!roto) controlesALaVista(turno, built);
 
     // Cambiar de paso corta la lectura anterior; luego, si procede, lee el nuevo.
     if (w.Speech && w.Speech.supported()) w.Speech.stop();
@@ -798,8 +814,39 @@
       registro: null,        // si el paso es de un juego registrado, lo que dijo al registrarse
       hecho: null,           // lo que devolvió su constructor
       sub: undefined,        // la aclaración que el juego le dio a su cabecera
+      cab: null,             // el nodo de esa cabecera: tocarla no es empezar a jugar
       enPausa: false
     };
+  }
+
+  /* Un juego sin botón no tiene un «Comprobar» que diga que ya se empezó. Si
+     además es el primer paso de la lección, la ✕ salía sin preguntar con media
+     partida hecha —cuatro tarjetas mandadas, dos mensajes del chat— y se
+     perdía. Así que la lección apunta la primera vez que se toca algo suyo:
+
+       · un toque o un clic en algo que se pulsa dentro del juego. La cabecera
+         no cuenta: oír la consigna con su altavoz no es empezar nada;
+       · o lo primero que el juego anuncie o mande leer por su cuenta (abajo,
+         en el contrato): es su forma de decir que algo cambió —la tarjeta
+         siguiente—, y lo único que deja una tarjeta arrastrada con el dedo o
+         mandada con una flecha, que no llegan como clic.
+
+     Desde entonces salir pregunta antes, igual que con una respuesta dada.
+     Antes de tocar nada se sigue saliendo sin preguntar. */
+  var SE_PULSA = 'button, input, select, textarea, a[href], [role="button"]';
+
+  function yaSeJuega(turno) {
+    if (!S || S.turno !== turno || S.phase !== 'answer') return;
+    if (turno.hecho && turno.hecho.sinBoton) S.contestado = true;
+  }
+
+  function vigilaToques(turno, nodo) {
+    nodo.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.closest || !t.closest(SE_PULSA)) return;
+      if (turno.cab && turno.cab.contains(t)) return;
+      yaSeJuega(turno);
+    });
   }
 
   /** Un tipo que no es de los nueve: lo construye quien se haya registrado. */
@@ -843,6 +890,140 @@
     if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
     try { t.focus({ preventScroll: true }); } catch (e) {}
   }
+
+  /* ------------------------------------------------------------------
+     QUE SE VEA LO QUE SE TOCA, EN UNA PANTALLA BAJA
+
+     En un teléfono de 568 px de alto, el vecino con su globo se come media
+     pantalla: los botones del verdadero/falso, las fichas del «arma» o las
+     opciones del «ordenar» quedaban debajo del pie, con «Comprobar» apagado
+     y nada a la vista que tocar. Y al dar el veredicto del chat, el pie
+     crecía encima de la conversación y tapaba el sello («Visto · …»).
+
+     Esto desplaza lo justo para que `hasta` quede entero encima del pie, sin
+     que lo de arriba de `desde` se esconda detrás de la barra de arriba:
+     lo que se toca a la vista, y el comienzo del juego también. Si no cabe
+     todo, gana `desde`. Si ya se ve, no se mueve nada.
+
+     Se mide con offsetTop y no con getBoundingClientRect: al pintarse, el
+     paso entra con una animación que lo corre unos píxeles (`anim-in`,
+     `stagger`), y con rectángulos el cálculo saldría corto. offsetTop no ve
+     esas transformaciones. Solo lo usan las convertidas: las lecciones de
+     siempre no lo llaman. */
+  function yEnPagina(n) {
+    var y = 0;
+    while (n) { y += n.offsetTop || 0; n = n.offsetParent; }
+    return y;
+  }
+
+  function quienDesplaza(n) {
+    for (var p = n && n.parentElement; p; p = p.parentElement) {
+      var oy = '';
+      try { oy = w.getComputedStyle(p).overflowY; } catch (e) {}
+      if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight + 1) return p;
+    }
+    return null;
+  }
+
+  function aLaVista(desde, hasta) {
+    if (!desde || !hasta || !desde.isConnected || !hasta.isConnected) return;
+    var sc = quienDesplaza(hasta);
+    if (!sc) return;
+    // La barra de arriba y el pie son sticky: lo que se ve queda entre los dos.
+    var arriba = S && S.raiz ? S.raiz.querySelector('.lesson-top') : null;
+    var pie = d.getElementById('lesson-foot');
+    var altoArriba = (arriba && sc.contains(arriba)) ? arriba.offsetHeight : 0;
+    var altoPie = (pie && !pie.hidden && sc.contains(pie)) ? pie.offsetHeight : 0;
+    // Dónde empieza cada cosa dentro de lo que se desplaza, como si estuviera arriba del todo.
+    var base = yEnPagina(sc) + (sc.clientTop || 0);
+    var techo = yEnPagina(desde) - base;
+    var fondo = yEnPagina(hasta) - base + hasta.offsetHeight;
+    var hace = fondo - (sc.clientHeight - altoPie - 12);   // lo que hay que bajar para ver `hasta`
+    var cabe = techo - altoArriba - 8;                      // lo más que se puede bajar sin perder `desde`
+    var destino = Math.min(hace, cabe, sc.scrollHeight - sc.clientHeight);
+    if (!(destino > sc.scrollTop + 2)) return;
+    try { sc.scrollTo({ top: destino, behavior: quieto() ? 'auto' : 'smooth' }); }
+    catch (e) { sc.scrollTop = destino; }
+  }
+
+  /* Al pintar un paso de una convertida con su vecino en la cabecera: en una
+     pantalla baja, lo que se toca a la vista. Se espera a que resetScroll()
+     termine de subirlo todo (insiste dos cuadros) y no se hace nada si quien
+     juega ya se desplazó o el paso ya no es este. */
+  var PANTALLA_BAJA = '(max-height: 640px)';
+
+  function controlesALaVista(turno, built) {
+    if (!S || !S.conv || !S.escena || !S.escena.node) return;
+    var baja = false;
+    try { baja = !!(w.matchMedia && w.matchMedia(PANTALLA_BAJA).matches); } catch (e) {}
+    if (!baja) return;
+    // Solo si el vecino va en la cabecera: el chat y el regateo lo llevan dentro y se acomodan solos.
+    var cab = built.node.querySelector('.lesson-cab');
+    var juego = cab && cab.contains(S.escena.node) ? cab.nextElementSibling : null;
+    if (!juego) return;
+    setTimeout(function () {
+      if (!S || S.turno !== turno || S.phase !== 'answer') return;
+      var sc = quienDesplaza(built.node);
+      if (!sc || sc.scrollTop > 2) return;
+      aLaVista(juego, built.node);
+    }, 120);
+  }
+
+  /* El anillo de la consigna, solo para quien usa el teclado.
+
+     El foco llega a la consigna por código, en cada paso. En Chrome eso no
+     pinta anillo si se venía tocando con el dedo o el ratón, pero en Safari
+     —el del iPhone y el de la app empaquetada— un foco puesto por código
+     enciende :focus-visible, y saldría un anillo azul alrededor de cada
+     pregunta, también en las lecciones de siempre. Así que la lección no se
+     fía de :focus-visible: apunta ella cómo fue lo último que se hizo.
+
+     Una tecla de moverse (Tab, flechas, Intro, Espacio) marca la raíz de la
+     lección con `data-teclado`; un toque o un clic la desmarca. La hoja de
+     estilos solo dibuja el anillo de la consigna con esa marca puesta
+     (css/juegos.css, «El foco en la consigna»). El foco se mueve igual en los
+     dos casos: el lector de pantalla sigue oyendo la consigna.
+
+     Escribir no es moverse: un Espacio o un Intro dentro de un campo de texto
+     es una letra más —y en el teclado del teléfono también dispara la
+     tecla—, así que ahí solo cuenta el Tab. Se escucha en todo el documento
+     y en la fase de captura, para enterarse aunque la tecla caiga en una
+     hoja o en un aviso, que viven fuera de la lección. */
+  var conTeclado = false;
+  var TECLAS_DE_MOVERSE = {
+    Tab: 1, Enter: 1, ' ': 1, Spacebar: 1,
+    ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1
+  };
+  var NO_SON_DE_ESCRIBIR = ['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'color', 'file', 'image'];
+
+  function esCampoDeTexto(n) {
+    if (!n || !n.tagName) return false;
+    if (n.isContentEditable || n.tagName === 'TEXTAREA') return true;
+    return n.tagName === 'INPUT' && NO_SON_DE_ESCRIBIR.indexOf(String(n.type || 'text').toLowerCase()) < 0;
+  }
+
+  /** Lleva la marca a la raíz de la lección en pantalla, si la hay, y a la
+      hoja que la lección tenga abierta: la hoja vive fuera de esa raíz, y el
+      título al que se le da el foco al abrirla tiene el mismo problema. */
+  function apuntaTeclado() {
+    if (!S || !S.raiz) return;
+    [S.raiz, hojaAbierta].forEach(function (n) {
+      if (!n) return;
+      if (conTeclado) n.setAttribute('data-teclado', '');
+      else n.removeAttribute('data-teclado');
+    });
+  }
+
+  d.addEventListener('keydown', function (e) {
+    if (!TECLAS_DE_MOVERSE[e.key]) return;
+    if (e.key !== 'Tab' && esCampoDeTexto(e.target)) return;
+    conTeclado = true;
+    apuntaTeclado();
+  }, true);
+  d.addEventListener('pointerdown', function () {
+    conTeclado = false;
+    apuntaTeclado();
+  }, true);
 
   /** El paso en curso apaga lo suyo. Se llama al cambiar de paso, al salir y
       al terminar; después de esto el paso ya no es el de nadie. */
@@ -895,12 +1076,21 @@
       return;
     }
     if (res == null) return;            // todavía no hay respuesta
-    if (typeof res !== 'object') {
+    if (typeof res !== 'object' || malFormado(res)) {
       console.error('[leccion] el ejercicio de tipo «' + S.turno.paso.type + '» devolvió un resultado que no se entiende', res);
       seCayo();
       return;
     }
     juzgar(res, false);
+  }
+
+  /* Un resultado es un acierto, un fallo o un salto, y nada más. Un `{}` o
+     un `{ ok: 'false' }` es un juego con un error tonto: juzgado tal cual, el
+     primero costaba una vida y el segundo contaba como acierto. Se trata como
+     un ejercicio que no cargó: no cuesta, no cuenta y se sigue. Los nueve de
+     siempre devuelven `ok` verdadero o falso, así que a ellos no les pasa. */
+  function malFormado(res) {
+    return res.saltado !== true && typeof res.ok !== 'boolean';
   }
 
   /* Un ejercicio que truena a media partida se cambia por la tarjeta de «no
@@ -1036,9 +1226,12 @@
        · Que se salga de la lección, o que se entre en otra: el aviso ya no
          es de nadie y no sale. Antes aparecía encima del mapa, o encima de
          la presentación de la lección siguiente.
-       · Que haya otro aviso abierto —la pregunta de salir—: se espera a que
-         se cierre. Abrirlo encima se llevaría la pregunta por delante sin
-         que nadie la hubiera contestado.
+       · Que haya otro aviso abierto —la pregunta de salir— o esperando
+         turno —una insignia, el ascenso de rango—: se espera a que no quede
+         ninguno. Abrirlo encima se llevaría la pregunta por delante sin que
+         nadie la hubiera contestado; y abrirlo en el instante en que la capa
+         se acaba de esconder, con otro en la cola a punto de entrar, hacía
+         que ese otro lo tapara y el aviso no se llegara a ver.
 
      En una convertida sale una sola vez por lección: con el doble de
      ejercicios, uno en cada fallo sería una ventana cada veinte segundos. En
@@ -1049,10 +1242,17 @@
     sesion.avisoEnergia = true;
     setTimeout(function intenta() {
       if (S !== sesion || sesion.salio || !sesion.raiz || !sesion.raiz.isConnected) return;
-      var capa = d.getElementById('modal-layer');
-      if (capa && !capa.hidden) { setTimeout(intenta, 300); return; }
+      if (avisoOcupado()) { setTimeout(intenta, 300); return; }
       noHearts();
     }, 900);
+  }
+
+  /** ¿Está ocupada la capa de avisos? UI.modalOcupado() mira también la cola;
+      si no existiera (un ui.js de antes en la caché), se mira solo la capa. */
+  function avisoOcupado() {
+    if (typeof UI.modalOcupado === 'function') return UI.modalOcupado();
+    var capa = d.getElementById('modal-layer');
+    return !!(capa && !capa.hidden);
   }
 
   /* Quién dice qué en el veredicto.
@@ -1065,7 +1265,9 @@
 
      Salvo cuando el resultado es `propio`: hay ejercicios que se pueden
      terminar por caminos distintos, y una sola explicación diría algo falso
-     en alguno. Ahí manda el resultado, que es quien sabe a cuál se llegó. */
+     en alguno. Ahí manda el resultado, que es quien sabe a cuál se llegó —en
+     la explicación, en la frase del vecino y en su momento, no en el título:
+     el título que escribió la lección gana siempre—. */
   function vozDelVeredicto(step, res, ok, vuelve) {
     var datos = (ok ? step.siAcierta : step.siFalla) || {};
     function gana(delPaso, delResultado) {
@@ -1074,10 +1276,12 @@
     /* En una convertida los títulos de los ejercicios de siempre no se usan
        nunca, tampoco cuando su resultado es `propio`: «No era esa» o «Ajusta
        tu criterio» son de otro tono. Ahí habla Chispa. El de un juego
-       registrado sí vale: es su forma de decir otra cosa cuando hace falta. */
+       registrado sí vale, pero solo si el paso no trae el suyo: es su forma
+       de decir otra cosa cuando hace falta, y `propio` no lo pone por encima
+       de lo que escribió quien hizo la lección. */
     var tituloDelJuego = (S.conv && !S.turno.registro) ? null : res.title;
     return {
-      titulo: gana(datos.titulo, tituloDelJuego) ||
+      titulo: (datos.titulo || tituloDelJuego) ||
               (S.conv ? tituloDeChispa(ok, vuelve) : (ok ? '¡Correcto!' : 'Casi')),
       explica: gana(datos.explica, res.explain),
       dice: gana(datos.dice, res.dice),
@@ -1127,10 +1331,14 @@
     return lista[n % lista.length];
   }
 
-  /* El vecino reacciona al veredicto: cambia de momento, hace su gesto y dice
-     lo suyo. Se hace sobre la última escena que pidió la cabecera o el juego.
-     Devuelve su frase para el pie —{ nombre, dice }—, que sale aunque el
-     juego haya colocado al vecino por su cuenta.
+  /* El vecino reacciona al veredicto: cambia de momento y hace su gesto. Se
+     hace sobre la última escena que pidió la cabecera o el juego.
+
+     Lo que dice al reaccionar NO se escribe en su globo: va solo en el pie,
+     como cita, que es lo que devuelve esto —{ nombre, dice }—. El globo se
+     queda con lo que decía, igual que en la maqueta: cambiarlo ponía la
+     misma frase dos veces en pantalla, una encima de la otra, y borraba la
+     pregunta que se acababa de contestar justo cuando se explica.
 
      Si el elenco no está cargado, aquí no pasa nada y la lección sigue. */
   function reaccionDelVecino(step, ok, voz) {
@@ -1148,7 +1356,6 @@
         var momento = voz.momento || suya.momento;
         var gesto = voz.momento ? (E.gesto ? E.gesto(step.quien, voz.momento) : null) : suya.gesto;
         if (momento && esc.momento) esc.momento(momento, gesto);
-        if (voz.dice && esc.di) esc.di(voz.dice);
       }
     } catch (e) {
       console.warn('[leccion] el vecino no pudo reaccionar', e);
@@ -1215,10 +1422,28 @@
       listo: function (si, etiqueta) {
         if (armado()) enablePrimary(!!si, etiqueta);
       },
-      // Lo mismo que tocar el botón del pie: si está apagado, nada.
+      /* Lo mismo que tocar el botón del pie: si está apagado, nada.
+
+         Y el foco acaba donde acabaría tocándolo: en el botón, que ahora dice
+         «Continuar». Llega aquí con Intro desde dentro del juego, y ahí el
+         foco se quedaba en una tecla que ya no contesta nada; el siguiente
+         Intro no hacía nada y había que buscar el botón con dos Tab. Solo se
+         mueve si estaba dentro del ejercicio o en ningún sitio, y solo si hay
+         veredicto: un salto pasa al paso siguiente, y un juego que se cayó
+         deja el foco en su tarjeta. */
       comprobar: function () {
         var btn = d.getElementById('foot-primary');
-        if (armado() && btn && !btn.disabled) onPrimary();
+        if (!(armado() && btn && !btn.disabled)) return;
+        onPrimary();
+        var pie = d.getElementById('lesson-foot');
+        var hayVeredicto = S && S.turno === turno && S.phase === 'feedback' &&
+          !!pie && (pie.classList.contains('is-ok') || pie.classList.contains('is-ko'));
+        if (!hayVeredicto || !btn.isConnected) return;
+        var a = d.activeElement, cuerpo = d.getElementById('lesson-body');
+        if (a === btn) return;
+        if (!a || a === d.body || a === d.documentElement || (cuerpo && cuerpo.contains(a))) {
+          try { btn.focus({ preventScroll: true }); } catch (e) {}
+        }
       },
       resolver: function (resultado) {
         if (!activo()) return;
@@ -1230,19 +1455,39 @@
           console.error('[leccion] el juego «' + paso.type + '» entregó un resultado que no se entiende', resultado);
           return;
         }
+        // Un objeto sin `ok` verdadero o falso (ni `saltado`): como si no hubiera cargado.
+        if (malFormado(resultado)) {
+          console.error('[leccion] el juego «' + paso.type + '» entregó un resultado sin «ok» verdadero o falso: no cuenta', resultado);
+          seCayo();
+          return;
+        }
         juzgar(resultado, true);
       },
 
       cabecera: function (p, sub, opc) {
-        if (mio()) turno.sub = sub;      // para que la lectura automática la lea también
-        return qHead(p || paso, sub, opc, turno);
+        var cab = qHead(p || paso, sub, opc, turno);
+        if (mio()) {
+          turno.sub = sub;               // para que la lectura automática la lea también
+          turno.cab = cab;               // y para saber qué toques caen en ella (vigilaToques)
+        }
+        return cab;
       },
       personaje: function (forma) {
         return personaje(paso, forma, turno);
       },
+      /* Que se vea `nodo` encima del pie, ya con el veredicto: el pie crece
+         y en una pantalla baja tapaba lo último del juego (el sello del
+         chat). Espera a que el pie termine de crecer y a que el cuerpo le
+         reserve su hueco (reserveFootSpace, a los 60 ms). */
+      aLaVista: function (nodo) {
+        if (!mio() || !nodo) return;
+        setTimeout(function () { if (mio()) aLaVista(nodo, nodo); }, 140);
+      },
 
-      anuncia: function (texto) { if (mio()) anuncia(texto); },
-      lee: function (texto) { if (mio()) lee(texto); },
+      /* Lo que un juego sin botón anuncia o manda leer ya construido es que
+         algo pasó en él: desde ahí la ✕ pregunta antes de salir (yaSeJuega). */
+      anuncia: function (texto) { if (mio()) { yaSeJuega(turno); anuncia(texto); } },
+      lee: function (texto) { if (mio()) { yaSeJuega(turno); lee(texto); } },
 
       semilla: function () { return semillaDe(turno, String(paso.type) + '·' + String(paso.q)); },
       quieto: quieto,
@@ -1297,6 +1542,101 @@
   d.addEventListener('visibilitychange', ajustaPausa);
 
   /* ==================================================================
+     LAS HOJAS QUE ABRE LA LECCIÓN
+
+     «La idea completa» (desde la presentación, el libro de arriba y «Ver la
+     idea» del pie) y «Explicar mi error». Las dos tapan la lección, y hasta
+     ahora solo la tapaban a la vista: el foco se quedaba detrás, en el
+     botón que la abrió; con el tabulador se llegaba al ejercicio de debajo
+     del velo —y se podía contestar—; y al cerrarla el foco se perdía.
+
+     Mientras una está abierta:
+       · lo de debajo queda inerte —la barra de arriba, el cuerpo y el pie—:
+         ni se toca, ni recibe el foco, ni lo recorre el lector de pantalla;
+       · el foco entra en la hoja, en su título;
+       · y al cerrarse, se cierre como se cierre, lo de debajo vuelve a
+         valer y el foco regresa a quien la abrió. Si ese botón ya no está,
+         al botón del pie; y si tampoco, a la consigna.
+
+     Que Escape la cierre es cosa de UI.sheet, para todas las hojas.
+
+     Lo que no se toca es la región de anuncios: vive fuera de las tres
+     piezas a propósito, para que siga hablando.
+     ================================================================== */
+
+  var hojaAbierta = null;        // la caja de la hoja de la lección que está abierta, o null
+
+  var LO_DE_DEBAJO = ['.lesson-top', '.lesson-body', '.lesson-foot'];
+
+  function debajoInerte(sesion, si) {
+    if (!sesion || !sesion.raiz) return;
+    LO_DE_DEBAJO.forEach(function (sel) {
+      var n = sesion.raiz.querySelector(sel);
+      if (!n) return;
+      if (si) n.setAttribute('inert', '');
+      else n.removeAttribute('inert');
+    });
+  }
+
+  function seVe(n) {
+    return !!n && n.isConnected && n.getClientRects().length > 0 && !n.disabled;
+  }
+
+  /** Al cerrarse la hoja: a quien la abrió, o al sitio con sentido que quede. */
+  function devuelveFoco(sesion, abrio) {
+    if (S !== sesion || sesion.salio || !sesion.raiz || !sesion.raiz.isConnected) return;
+    /* Solo si el foco se quedó sin sitio (la hoja ya no existe) o sigue
+       dentro de ella. Si para entonces está en otra cosa —un aviso que salió
+       encima—, es de esa cosa. */
+    var a = d.activeElement, capa = d.getElementById('sheet-layer');
+    if (a && a !== d.body && a !== d.documentElement && a.isConnected && !(capa && capa.contains(a))) return;
+    var destino = seVe(abrio) ? abrio : null;
+    if (!destino) {
+      var pie = d.getElementById('foot-primary');
+      if (seVe(pie)) destino = pie;
+    }
+    if (!destino) {
+      destino = sesion.raiz.querySelector('.q-title, .lesson-intro__frase, .lesson-nocargo__t');
+      if (destino && !destino.hasAttribute('tabindex')) destino.setAttribute('tabindex', '-1');
+    }
+    if (destino) { try { destino.focus({ preventScroll: true }); } catch (e) {} }
+  }
+
+  /**
+   * Abre una hoja de la lección. `abrio` es el botón que la pidió (adonde
+   * vuelve el foco) y `alCerrar`, lo que haya que deshacer cuando se vaya.
+   * Si UI.sheet lanza, lanza esto: no se ha tocado nada todavía.
+   */
+  function abreHoja(contenido, abrio, alCerrar) {
+    var sesion = S;
+    var hoja = UI.sheet(contenido, {
+      onClose: function () {
+        if (hoja && hojaAbierta === hoja.box) hojaAbierta = null;
+        debajoInerte(sesion, false);
+        if (alCerrar) {
+          try { alCerrar(); } catch (e) { console.error('[leccion] algo falló al cerrar la hoja', e); }
+        }
+        devuelveFoco(sesion, abrio);
+      }
+    });
+
+    /* La marca para la hoja de estilos: vive fuera de la lección, así que lo
+       suyo —el anillo del título solo con teclado, y en una convertida los
+       altavoces de 44 px— no puede colgar de la raíz de la lección. */
+    hoja.box.classList.add('lesson-hoja');
+    if (sesion.conv) hoja.box.classList.add('lesson-hoja--conv');
+    hojaAbierta = hoja.box;
+    apuntaTeclado();
+    debajoInerte(sesion, true);
+
+    var titulo = hoja.box.querySelector('h2') || hoja.box;
+    titulo.classList.add('lesson-hoja__foco');
+    if (!titulo.hasAttribute('tabindex')) titulo.setAttribute('tabindex', '-1');
+    try { titulo.focus({ preventScroll: true }); } catch (e) {}
+    return hoja;
+  }
+
+  /* ==================================================================
      VISTAS DE CONTENIDO
      ================================================================== */
 
@@ -1311,13 +1651,24 @@
     return el('div', { class: 'concept-card' }, [
       el('div', { class: 'concept-card__tag', text: l.concept.tag || 'Concepto' }),
       el('h2', { class: 'h3', text: l.concept.title }),
-      UI.frag(l.concept.body.map(function (p) { return el('p', { html: UI.rich(p) }); })),
-      el('div', { class: 'keys' }, l.concept.keys.map(function (k, i) {
+      UI.frag((l.concept.body || []).map(function (p) { return el('p', { html: UI.rich(p) }); })),
+      el('div', { class: 'keys' }, (l.concept.keys || []).map(function (k, i) {
         return el('div', { class: 'key-row' + (i === resalta ? ' lesson-idea__clave' : '') }, [
           el('span', { class: 'key-row__ico', text: '✅' }),
           el('span', { html: UI.rich(k) })
         ]);
       }))
+    ]);
+  }
+
+  /** Si la lección no trae `concept`, la hoja enseña en su lugar la frase con
+      la que Chispa la presenta, en la misma tarjeta. Sin frase, nada. */
+  function fraseComoConcepto(l) {
+    var frase = l.intro && l.intro.frase;
+    if (!frase) return null;
+    return el('div', { class: 'concept-card' }, [
+      el('div', { class: 'concept-card__tag', text: 'La idea' }),
+      el('p', { html: UI.rich(frase) })
     ]);
   }
 
@@ -1477,7 +1828,7 @@
         escuchar,
         UI.btn('Leer la idea completa', {
           variant: 'ghost', size: 'sm', block: false,
-          onClick: function () { hojaIdea(null); }
+          onClick: function (e, b) { hojaIdea(null, b); }
         })
       ])
     ]);
@@ -1494,38 +1845,63 @@
      el caso. Así quien falló por no haberla leído la encuentra sin buscarla.
 
      El párrafo aplicado al negocio es el que ya está escrito; aquí no se le
-     pide nada a la IA. */
-  function hojaIdea(paso) {
+     pide nada a la IA.
+
+     Todo se construye ANTES de tapar el juego. Si algo lanzara con el juego
+     ya en pausa, nadie lo destaparía: un reloj se quedaría parado para
+     siempre y la lectura, callada. Y una lección sin `concept` (una de
+     prueba, o un dato roto) no hace tronar la hoja: enseña lo que sí tenga
+     —la frase de la presentación en su lugar, el caso, lo aplicado—.
+
+     `abrio` es el botón desde el que se pidió: el foco vuelve a él. */
+  function hojaIdea(paso, abrio) {
     var l = S.lesson;
     var clave = (paso && typeof paso.clave === 'number') ? paso.clave : -1;
-    var ej = w.Personalize.example(l);
-    var aplicado = ej ? tarjetaAplicado(ej) : null;
-    var caso = l.cas ? tarjetaCaso(l.cas) : null;
+    // Cada pieza por su lado: si una no se puede dibujar, las demás salen igual.
+    function pieza(hazla) {
+      try { return hazla(); }
+      catch (e) { console.error('[leccion] una parte de «La idea completa» no se pudo dibujar', e); return null; }
+    }
+    var ej = pieza(function () { return w.Personalize.example(l); });
+    var aplicado = ej ? pieza(function () { return tarjetaAplicado(ej); }) : null;
+    var caso = l.cas ? pieza(function () { return tarjetaCaso(l.cas); }) : null;
     if (caso && paso && paso.caso) caso.classList.add('lesson-idea__clave');
+    var concepto = pieza(function () { return l.concept ? tarjetaConcepto(l, clave) : fraseComoConcepto(l); });
 
-    var escuchar = speakBtn(function () {
-      var partes = [l.concept.title].concat(l.concept.body || []).concat(l.concept.keys || []);
-      if (l.cas) partes.push(l.cas.title, l.cas.text);
-      if (aplicado) partes.push('Aplicado a tu idea.', aplicado.texto.textContent);
-      return partes;
-    }, { text: 'Escuchar' });
+    var escuchar = pieza(function () {
+      return speakBtn(function () {
+        var partes = l.concept
+          ? [l.concept.title].concat(l.concept.body || []).concat(l.concept.keys || [])
+          : [(l.intro && l.intro.frase) || ''];
+        if (l.cas) partes.push(l.cas.title, l.cas.text);
+        if (aplicado) partes.push('Aplicado a tu idea.', aplicado.texto.textContent);
+        return partes;
+      }, { text: 'Escuchar' });
+    });
 
     /* Mientras la hoja tapa el juego, su reloj no corre y su micrófono no
        escucha: se avisa al abrir y al cerrarse, se cierre como se cierre. */
     var destapa = tapa();
-    var hoja = UI.sheet([
-      el('div', { class: 'lesson-idea__cab' }, [
-        el('h2', { class: 'h3 lesson-idea__t', text: 'La idea completa' }),
-        escuchar
-      ]),
-      tarjetaConcepto(l, clave),
-      caso,
-      aplicado ? aplicado.node : null,
-      UI.btn('Volver a la lección', {
-        variant: 'brand', size: 'lg',
-        onClick: function () { UI.closeSheet(); }
-      })
-    ], { onClose: destapa });
+    var hoja;
+    try {
+      hoja = abreHoja([
+        el('div', { class: 'lesson-idea__cab' }, [
+          el('h2', { class: 'h3 lesson-idea__t', text: 'La idea completa' }),
+          escuchar
+        ]),
+        concepto,
+        caso,
+        aplicado ? aplicado.node : null,
+        UI.btn('Volver a la lección', {
+          variant: 'brand', size: 'lg',
+          onClick: function () { UI.closeSheet(); }
+        })
+      ], abrio, destapa);
+    } catch (e2) {
+      console.error('[leccion] «La idea completa» no se pudo abrir', e2);
+      destapa();
+      return;
+    }
 
     /* Lo resaltado, al centro de la hoja. A mano y sobre la propia hoja: un
        scrollIntoView movería también lo que hay debajo. */
@@ -1564,7 +1940,7 @@
       titulo,
       (step.sub || sub) ? el('div', { class: 'q-sub', text: step.sub || sub }) : null
     ]);
-    // Botón de escucha: lee la pregunta y todas sus opciones, numeradas.
+    // Botón de escucha: lee la pregunta y todas sus opciones, en el orden en que se ven.
     var boton = speakBtn(function () { return loQueSeLee(turno, step, sub); });
     var fila = boton ? el('div', { class: 'q-head-row' }, [texto, boton]) : texto;
 
@@ -1627,9 +2003,10 @@
     return w.Speech.button(getText, opts || {});
   }
 
-  /* Qué se lee de un ejercicio: el enunciado y, numeradas, las respuestas.
-     Sin numerar no hay forma de seguirlas escuchando. Va en dos mitades —la
-     consigna y los campos— porque entre una y otra habla el vecino. */
+  /* Qué se lee de un ejercicio: el enunciado y las respuestas, cada una con
+     su letra o su número: sin eso no hay forma de seguirlas escuchando. Va en
+     dos mitades —la consigna y los campos— porque entre una y otra habla el
+     vecino. */
   function consignaLeida(step, sub) {
     var partes = [step.q];
     if (step.sub || sub) partes.push(step.sub || sub);
@@ -1661,6 +2038,18 @@
     }
     if (step.ph && step.type === 'write') partes.push('Por ejemplo: ' + step.ph);
     return partes;
+  }
+
+  /* Las opciones de un ejercicio, para el oído: en el orden en que están
+     pintadas y con la letra que llevan delante. Leídas de los datos salían
+     en otro orden —en pantalla van revueltas— y numeradas: quien oía
+     «opción 2» y luego miraba encontraba otra cosa en la B. Se le pasan los
+     textos tal como quedaron en pantalla; así no hay que repetir aquí la
+     semilla con la que cada ejercicio barajó las suyas. */
+  function opcionesLeidas(textos) {
+    return [textos.length + ' opciones.'].concat(textos.map(function (t, i) {
+      return 'Opción ' + String.fromCharCode(65 + i) + '. ' + t;
+    }));
   }
 
   /* Lo que se lee en voz alta del paso en pantalla, en el orden en que se
@@ -1722,6 +2111,39 @@
     if (w.Speech && w.Speech.canAuto()) w.Speech.autoSpeak(texto);
   }
 
+  /* Lee `dameTexto()` cuando termine lo que esté sonando, o a los 4 s si no
+     termina antes: un veredicto que espera más ya no se entiende como
+     respuesta a lo que se hizo. Si para entonces el pie cambió (`sigue()`
+     es falso), no se lee nada. Sin nada sonando, se lee ya.
+
+     Speech avisa de cada cambio, también en medio de empezar una lectura
+     nueva —para la anterior y arranca la suya—, así que se mira un instante
+     después de cada aviso, no en el aviso mismo. */
+  var TOPE_DE_ESPERA_AL_LEER = 4000;
+
+  function leeCuandoCalle(dameTexto, sigue) {
+    var Sp = w.Speech;
+    if (!Sp || !Sp.canAuto()) return;
+    if (typeof Sp.isSpeaking !== 'function' || typeof Sp.onChange !== 'function' || !Sp.isSpeaking()) {
+      Sp.autoSpeak(dameTexto());
+      return;
+    }
+    var hecho = false, quita = null, tope = null;
+    function ahora() {
+      if (hecho) return;
+      hecho = true;
+      if (quita) quita();
+      clearTimeout(tope);
+      if (sigue() && Sp.canAuto()) Sp.autoSpeak(dameTexto());
+    }
+    quita = Sp.onChange(function () {
+      setTimeout(function () {
+        if (!hecho && (!Sp.isSpeaking() || !sigue())) ahora();
+      }, 0);
+    });
+    tope = setTimeout(ahora, TOPE_DE_ESPERA_AL_LEER);
+  }
+
   /** «Reducir movimiento», tal como lo pide el sistema. */
   function quieto() {
     try { return !!(w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches); }
@@ -1754,6 +2176,10 @@
 
     return {
       node: node,
+      // Las opciones como están en pantalla: revueltas y con su letra.
+      leer: function () {
+        return opcionesLeidas(opts.map(function (item) { return item.o.t; }));
+      },
       hint: function () {
         return descartarIncorrecta(list,
           function (i) { return !!opts[i].o.ok; },
@@ -1869,6 +2295,13 @@
 
     return {
       node: node,
+      /* En el orden en que están en pantalla. Aquí no llevan letra a la vista
+         —llevan un círculo, porque se puede marcar más de una—, pero se dicen
+         con ella igual que en los otros dos ejercicios de opciones: es lo que
+         deja saber cuál es cuál al oírlas. */
+      leer: function () {
+        return opcionesLeidas(opts.map(function (o) { return o.t; }));
+      },
       hint: function () {
         return descartarIncorrecta(list,
           function (i) { return !!opts[i].ok; },
@@ -2232,24 +2665,40 @@
        paso, igual que una flecha del teclado. Arrastrar sigue valiendo. */
     var menos = botonDePaso('−', 'Bajar un paso', -1);
     var mas = botonDePaso('+', 'Subir un paso', 1);
+    var cerrado = false;           // ya hay veredicto: el deslizador se queda como se juzgó
+    var turno = S.turno;           // el paso al que pertenece este deslizador
+    var avisoDelValor = null;
 
     function botonDePaso(signo, nombre, hacia) {
       return el('button', {
         class: 'icon-btn lesson-paso', type: 'button', 'aria-label': nombre, text: signo,
         onclick: function () {
-          if (S.phase !== 'answer') return;
+          if (cerrado || S.phase !== 'answer') return;
           var antes = input.value;
           if (hacia > 0) input.stepUp(); else input.stepDown();
           if (input.value === antes) return;        // ya estaba en el tope
-          var b = pinta();
+          pinta();
           w.Sound.tap();
           input.__last = val;
-          // El número cambia lejos del botón: a quien no lo ve hay que decírselo.
-          // Con su punto: dos toques seguidos se dicen juntos, y sin él se leerían de corrido.
-          var dicho = fmtVal(val, step.unit) + (b ? '. ' + b.label : '');
-          anuncia(/[.!?…]$/.test(dicho) ? dicho : dicho + '.');
+          anunciaValor();
         }
       });
+    }
+
+    /* El número cambia lejos del botón: a quien no lo ve hay que decírselo.
+       Pero solo el último. Cinco toques seguidos a «−» decían los cinco
+       valores de corrido, y el que importa es donde se quedó: se espera a
+       que dejen de llegar toques y se dice ese. Si para entonces ya hay
+       veredicto, o es otro paso, no se dice nada: el veredicto manda. */
+    function anunciaValor() {
+      if (avisoDelValor) clearTimeout(avisoDelValor);
+      avisoDelValor = setTimeout(function () {
+        avisoDelValor = null;
+        if (cerrado || !S || S.turno !== turno || S.phase !== 'answer') return;
+        var b = bandFor(step, val);
+        var dicho = fmtVal(val, step.unit) + (b ? '. ' + b.label : '');
+        anuncia(/[.!?…]$/.test(dicho) ? dicho : dicho + '.');
+      }, 400);
     }
 
     /** Lleva a la pantalla el valor que tenga el control. Devuelve su banda. */
@@ -2265,14 +2714,16 @@
     }
 
     /* En el tope el botón se apaga a la vista, pero sigue siendo botón: con
-       `disabled` perdería el foco quien llegó ahí con el teclado. */
+       `disabled` perdería el foco quien llegó ahí con el teclado. Con el
+       veredicto dado se apagan los dos, que ya no mueven nada. */
     function topes() {
-      menos.setAttribute('aria-disabled', String(val <= step.min));
-      mas.setAttribute('aria-disabled', String(val >= step.max));
+      menos.setAttribute('aria-disabled', String(cerrado || val <= step.min));
+      mas.setAttribute('aria-disabled', String(cerrado || val >= step.max));
     }
     topes();
 
     input.addEventListener('input', function () {
+      if (cerrado) return;
       pinta();
       if (Math.abs(val - (input.__last == null ? val : input.__last)) >= step.step) w.Sound.tap();
       input.__last = val;
@@ -2298,6 +2749,23 @@
         var b = bandFor(step, val);
         var ok = val >= step.best[0] && val <= step.best[1];
         var ideal = fmtVal(step.best[0], step.unit) + ' a ' + fmtVal(step.best[1], step.unit);
+
+        /* Juzgado, se queda como se juzgó. Antes la barra se podía seguir
+           arrastrando y repintaba la cifra encima de la corrección (ya pasaba
+           antes de los «−» y «+»), y los dos botones seguían pareciendo vivos.
+           Si el foco estaba en la barra —en Safari un toque al botón del pie
+           no se lo lleva—, se va al botón del pie, que es donde se sigue: con
+           la barra apagada se habría ido al vacío. */
+        cerrado = true;
+        if (avisoDelValor) { clearTimeout(avisoDelValor); avisoDelValor = null; }
+        var teniaFoco = d.activeElement === input;
+        input.disabled = true;
+        topes();
+        if (teniaFoco) {
+          var pie = d.getElementById('foot-primary');
+          if (pie) { try { pie.focus({ preventScroll: true }); } catch (e) {} }
+        }
+
         valueEl.style.color = ok ? 'var(--green-dark)' : 'var(--red)';
         bandEl.textContent = (b ? b.label : '') + (ok ? '' : ' · Rango ideal: ' + ideal);
 
@@ -2345,8 +2813,26 @@
       return { ok: ideal, t: b.label + ' (' + rango + ')', why: b.msg, pick: b === actual };
     });
   }
+  /* El color del nombre de la banda. Es letra chica sobre la tarjeta blanca,
+     y con los colores tal cual no se leía: --gold-dark daba 2,3 a 1 y --red,
+     3,3 a 1. Se mezclan con la tinta, como el pie de css/juegos.css: la
+     tinta es oscura en tema claro y clara en tema oscuro, así que el mismo
+     color pasa de 4,5 a 1 en los dos. El dorado es el más claro de los tres y
+     lleva más tinta (55 %) que el verde y el rojo (65 %, los del pie): 5,3 a
+     1 en claro y 10 en oscuro; los otros dos, 6 en claro y 7 en oscuro.
+
+     Donde el navegador no sepa mezclar se queda el color de siempre. Hay que
+     preguntarlo antes: una mezcla con var() dentro se acepta al escribirla y
+     falla después, y el texto se quedaría sin su color, no con el de antes. */
+  var SABE_MEZCLAR = (function () {
+    try { return !!(w.CSS && w.CSS.supports && w.CSS.supports('color', 'color-mix(in srgb, red 50%, blue)')); }
+    catch (e) { return false; }
+  })();
+
   function toneColor(t) {
-    return t === 'ok' ? 'var(--green-dark)' : (t === 'bad' ? 'var(--red)' : 'var(--gold-dark)');
+    var base = t === 'ok' ? '--green-dark' : (t === 'bad' ? '--red' : '--gold-dark');
+    if (!SABE_MEZCLAR) return 'var(' + base + ')';
+    return 'color-mix(in srgb, var(' + base + ') ' + (t === 'ok' || t === 'bad' ? '65%' : '55%') + ', var(--ink))';
   }
 
   /* ---------- simulación de consecuencias ---------- */
@@ -2388,6 +2874,10 @@
 
     return {
       node: node,
+      // Las opciones como están en pantalla: revueltas y con su letra.
+      leer: function () {
+        return opcionesLeidas(opts.map(function (o) { return o.t; }));
+      },
       check: function () {
         if (chosen < 0) return null;
         var picked = opts[chosen];
@@ -2614,7 +3104,9 @@
      siempre eso son las dos primeras pantallas, que solo se leen. En una
      convertida no hay pantallas de leer: se pregunta en cuanto hay una
      respuesta dada —también con el veredicto del primer ejercicio todavía
-     en pantalla, que ya pudo costar una vida—, y antes no. */
+     en pantalla, que ya pudo costar una vida— o en cuanto se ha tocado algo
+     de un juego sin botón, que no tiene otra forma de decir que ya empezó
+     (vigilaToques); y antes no. */
   function confirmExit() {
     if (S.conv ? !S.contestado : S.i <= 1) return exit();
     // La pregunta tapa el juego: mientras se decide, su reloj no corre.

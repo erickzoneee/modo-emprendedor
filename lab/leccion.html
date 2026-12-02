@@ -20,8 +20,9 @@
        como hecha van a la copia, que se tira al cerrar la página. Tu
        progreso no se toca, y dos pestañas del banco no se pisan.
     2. CUELGA LO QUE FALTE. El elenco, css/juegos.css y, de cada juego que la
-       lección use, js/juegos/<tipo>.js y css/juegos/<tipo>.css, mientras no
-       estén dados de alta en index.html. Lo que ya esté, no se repite.
+       lección use, js/juegos/<tipo>.js, mientras no estén dados de alta en
+       index.html. Lo que ya esté, no se repite. Un juego no trae hoja
+       propia: lo suyo se dibuja en css/juegos.css, bajo su rótulo.
     3. METE LA LECCIÓN.
          ?juego=<nombre>   carga lab/pruebas/<nombre>.js (una lección de
                            prueba, con `level: 0`: la ruta no la ve)
@@ -1008,16 +1009,18 @@
     function tiene(ruta) { return html.indexOf('"' + ruta + '"') >= 0; }
 
     /* Las hojas, en el orden de la sección 5.6 del plan: detrás de
-       screens.css el elenco, después css/juegos.css y después la de cada juego. */
+       screens.css el elenco y después css/juegos.css, que es una sola para
+       el motor y para todos los juegos. */
     var hojas = [], scriptsElenco = [], scriptsJuegos = [];
     ELENCO_CSS.forEach(function (n) { if (!tiene('css/elenco/' + n + '.css')) hojas.push(hoja('css/elenco/' + n + '.css')); });
     if (!tiene('css/juegos.css')) hojas.push(hoja('css/juegos.css'));
     ELENCO_JS.forEach(function (n) { if (!tiene('js/elenco/' + n + '.js')) scriptsElenco.push(guion('js/elenco/' + n + '.js')); });
-    /* Un juego dado de alta en index.html ya trae su hoja dentro de
-       css/juegos.css: de ese no se cuelga nada. */
+    /* De un juego que todavía no está dado de alta en index.html solo hay
+       que colgar su archivo: su dibujo ya va dentro de css/juegos.css. (La
+       carpeta css/juegos/, con una hoja por juego, dejó de existir; colgar
+       de ahí daba un 404 y un error apuntado en cada visita.) */
     tipos.forEach(function (t) {
       if (tiene('js/juegos/' + t + '.js')) return;
-      hojas.push(hoja('css/juegos/' + t + '.css'));
       scriptsJuegos.push(guion('js/juegos/' + t + '.js'));
     });
 
@@ -1108,16 +1111,101 @@
       foto: P.foto === '1'
     };
 
-    pide('../index.html', function (index, est) {
-      if (index == null) return seRompe('No se pudo leer el index.html de la app.', '(el servidor contestó ' + est + ')');
-      var pagina;
-      try { pagina = arma(index, cfg, tipos); }
-      catch (e) { return seRompe((e && e.message) || 'No se pudo armar la página.'); }
-      d.open();
-      d.write(pagina);
-      d.close();
+    alDia(function () {
+      pide('../index.html', function (index, est) {
+        if (index == null) return seRompe('No se pudo leer el index.html de la app.', '(el servidor contestó ' + est + ')');
+        var pagina;
+        try { pagina = arma(index, cfg, tipos); }
+        catch (e) { return seRompe((e && e.message) || 'No se pudo armar la página.'); }
+        d.open();
+        d.write(pagina);
+        d.close();
+      });
     });
   });
+
+  /* ------------------------------------------------------------------
+     Que el service worker esté al día antes de leer la app
+
+     Publicada, esta página vive dentro del alcance del service worker de
+     la app. Él no toca nada de /lab/, pero ../index.html y todo lo que el
+     index pide —js/screens/lesson.js y los demás— sí son suyos, y los
+     sirve primero de su caché. La primera vez que alguien abre el banco
+     después de una publicación, quien manda todavía es el service worker
+     de la versión anterior: el banco armaría la lección con el index.html
+     y el lesson.js viejos, sin registro de juegos, y una lección convertida
+     saldría como si no lo estuviera («…» en cada juego nuevo). A la segunda
+     carga saldría bien, pero el borrador se juega a la primera.
+
+     Así que, si hay un service worker mandando en esta página, se le pide
+     que se ponga al día y se espera a que mande el nuevo. El de la app trae
+     skipWaiting: el relevo llega solo, y avisa con `controllerchange`.
+
+     Y con el relevo no basta: hay que esperar a que el nuevo termine de
+     activarse. El aviso llega cuando empieza a mandar, y en ese momento
+     todavía está borrando la caché vieja (sw.js, «Activación»). Lo que se
+     pida en ese hueco lo contesta él, pero mirando en todas las cachés, y
+     la vieja sale primero: probado con Edge, justo en el relevo seguía
+     entregando el lesson.js de antes, y un segundo después, ya activado,
+     el nuevo. Activado quiere decir que solo queda su caché, recién
+     llenada: lo que el banco pida después es lo recién publicado.
+
+     Nunca se queda esperando ni deja la página en blanco:
+       · sin service worker —un navegador que no lo tiene, o nadie manda en
+         esta página— se sigue en el acto, como siempre;
+       · en local también: ahí el service worker se registra, pero no
+         intercepta nada (sw.js, «En local»), y no hay nada viejo que evitar;
+       · si no viene ninguna versión nueva, se sigue en cuanto se sabe;
+       · y si viene pero tarda más de ocho segundos, o algo falla por el
+         camino (sin red, una instalación que truena), se sigue igual, con
+         lo que haya. Peor que hoy no queda.
+     ------------------------------------------------------------------ */
+  function alDia(sigue) {
+    var TOPE = 8000;
+    var sw = null, hecho = false, reloj = null;
+    try { sw = w.navigator.serviceWorker || null; } catch (e) { sw = null; }
+    var enLocal = w.location.hostname === 'localhost' || w.location.hostname === '127.0.0.1';
+    if (!sw || enLocal || !sw.controller || typeof sw.getRegistration !== 'function') return sigue();
+
+    function ya() {
+      if (hecho) return;
+      hecho = true;
+      if (reloj) clearTimeout(reloj);
+      try { sw.removeEventListener('controllerchange', cuandoActive); } catch (e) {}
+      sigue();
+    }
+
+    /** Sigue en cuanto quien manda ahora haya terminado de activarse. */
+    function cuandoActive() {
+      var c = sw.controller;
+      if (!c || c.state === 'activated' || c.state === 'redundant') return ya();
+      c.addEventListener('statechange', function () {
+        if (c.state === 'activated' || c.state === 'redundant') ya();
+      });
+    }
+
+    var mandaba = sw.controller;
+    reloj = setTimeout(ya, TOPE);
+    // Pueden ser unos segundos: que se sepa qué se está esperando.
+    var estado = d.getElementById('banco-estado');
+    if (estado) estado.textContent = 'Poniendo la app al día…';
+    try {
+      sw.addEventListener('controllerchange', cuandoActive);
+      sw.getRegistration().then(function (reg) {
+        if (!reg || typeof reg.update !== 'function') return cuandoActive();
+        return reg.update().then(function () {
+          if (sw.controller !== mandaba) return cuandoActive();   // el relevo ya pasó mientras se preguntaba
+          /* ¿Viene alguien? Uno instalándose, uno esperando, o uno ya activo
+             que todavía no manda aquí. Si viene, sigue `controllerchange` o,
+             en su defecto, el tope. Si no viene nadie, no hay más que
+             esperar: quien manda es el bueno (y si se cargó la página justo
+             en mitad de un relevo, a que termine de activarse). */
+          var nuevo = reg.installing || reg.waiting || (reg.active && reg.active !== sw.controller ? reg.active : null);
+          if (!nuevo) cuandoActive();
+        });
+      }).then(null, ya);
+    } catch (e) { ya(); }
+  }
 })(window, document);
 </script>
 </body>

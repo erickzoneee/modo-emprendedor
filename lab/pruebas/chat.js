@@ -302,13 +302,24 @@
     ),
 
     /* Salir mientras Mau escribe: lo que tenía pendiente no llega a ningún
-       sitio, y al volver la plática empieza de cero. Nada se contestó, así
-       que la ✕ sale sin preguntar. */
+       sitio, y al volver la plática empieza de cero.
+
+       Antes de tocar nada la ✕ sale sin preguntar. Con un mensaje mandado
+       ya no: el chat no tiene botón que diga que se empezó, así que la
+       lección pregunta en cuanto se toca una respuesta. */
     sale: junta(
       [{ pie: 'Empezar' },
+       { ve: '.jg-chat__op', cuantos: 2 },
+       'salir', { espera: 300 },
+       { ve: '#modal-layer .modal', falta: true },                       // sin tocar nada: sale directo
+       { ve: '#lesson-body', falta: true },
+       'entra',
+       { pie: 'Empezar' },
        dile(QUE),
        { espera: '.jg-chat__escribe' },
        'salir',
+       { ve: '#modal-layer .modal', texto: '¿Salir de la lección?' },    // con un mensaje mandado, pregunta
+       { toca: '#modal-layer .btn', texto: 'Sí, salir' },
        { espera: 2500 },                                                 // más de lo que tardaba en contestar
        { ve: '#lesson-body', falta: true },
        { ve: '.jg-msj', falta: true },

@@ -337,13 +337,23 @@
     /* El reloj solo cuenta el tiempo a la vista. Con la hoja «La idea
        completa» abierta no baja; al cerrarla sigue donde iba. Y lo mismo con
        la pregunta de salir, en el último (ahí ya hay algo contestado y la ✕
-       pregunta). */
+       pregunta).
+
+       Y en pausa no se contesta nada: con la hoja abierta, ni el botón de un
+       lado ni una flecha mandan la tarjeta (el botón queda debajo del velo,
+       pero con el tabulador y el Intro se llegaba a él). */
     pausa: junta(
       [{ pie: 'Empezar' }, contesta(true),
        { espera: 1500 },
        { corre: function (w, d, R) { R._queda = relojQueda(d); if (!(R._queda < 1)) return 'el reloj no bajó: ' + R._queda; } },
        { toca: '.lesson-idea-btn' },
        { espera: '#sheet-layer .sheet' },
+       { ve: '.jg-reloj[data-estado="pausa"]' },
+       { ve: '.jg-desliza__cuenta', texto: 'Tarjeta 2 de 6' },
+       contesta(true),                                                  // el botón, por código: no cuenta
+       flecha(true),                                                    // ni la flecha
+       { espera: 400 },
+       { ve: '.jg-desliza__cuenta', texto: 'Tarjeta 2 de 6' },
        { ve: '.jg-reloj[data-estado="pausa"]' },
        { espera: 6000 },
        { corre: function (w, d, R) {
@@ -380,6 +390,40 @@
        { ve: '.jg-reloj[data-estado="corre"]' }],
       veces(contesta(true), 3),
       ['veredicto', { ve: '.lesson-foot__remate', texto: 'diferencias' }]
+    ),
+
+    /* Salir con la ✕ cuando el primer paso es este juego, que no tiene
+       botón. Antes de tocar nada sale sin preguntar; con una tarjeta mandada
+       —con el botón, con la flecha o arrastrando— pregunta, y si se dice
+       que no, la partida sigue donde iba. */
+    sale: junta(
+      [{ pie: 'Empezar' },
+       { ve: '.jg-carta--frente' },
+       { si: '.q-head-row .speak-btn',                                  // oír la consigna no es empezar
+         haz: [{ toca: '.q-head-row .speak-btn' }, { espera: 200 }] },
+       'salir', { espera: 300 },
+       { ve: '#modal-layer .modal', falta: true },
+       { ve: '#lesson-body', falta: true },
+       'entra', { pie: 'Empezar' },
+       contesta(true),                                                  // con el botón
+       'salir',
+       { ve: '#modal-layer .modal', texto: '¿Salir de la lección?' },
+       { toca: '#modal-layer .btn', texto: 'Seguir aprendiendo' }, { espera: 500 },
+       { ve: '.jg-desliza__cuenta', texto: 'Tarjeta 2 de 6 · 1 acierto' },   // sigue donde iba
+       'salir',
+       { toca: '#modal-layer .btn', texto: 'Sí, salir' }, { espera: 500 },
+       { ve: '#lesson-body', falta: true },
+       'entra', { pie: 'Empezar' },
+       flecha(true),                                                    // con la flecha
+       'salir',
+       { ve: '#modal-layer .modal', texto: '¿Salir de la lección?' },
+       { toca: '#modal-layer .btn', texto: 'Sí, salir' }, { espera: 500 },
+       'entra', { pie: 'Empezar' }],
+      arrastra(true),                                                   // arrastrando
+      ['salir',
+       { ve: '#modal-layer .modal', texto: '¿Salir de la lección?' },
+       { toca: '#modal-layer .btn', texto: 'Sí, salir' }, { espera: 500 },
+       { ve: '#lesson-body', falta: true }]
     ),
 
     /* Arrastrando la tarjeta en vez de tocar los botones, con eventos de

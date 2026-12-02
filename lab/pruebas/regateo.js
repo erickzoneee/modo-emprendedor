@@ -271,7 +271,8 @@
        'final']
     ),
 
-    /* Sin ratón: Intro con el foco en el deslizador es «Proponer». */
+    /* Sin ratón: Intro con el foco en el deslizador es «Proponer», y deja el
+       foco en «Continuar». */
     teclado: junta(
       [{ pie: 'Empezar' }],
       veces(4, SUBE_1),
@@ -279,9 +280,13 @@
        { tecla: 'Enter', en: '.jg-regateo__rango' },
        'veredicto',
        { ve: '#lesson-foot.is-ok' },
-       // Juzgado, el foco no se pierde: sigue en el deslizador, de donde salió el Intro.
+       /* Juzgado, el foco pasa al botón del pie, que ahora dice «Continuar»:
+          es donde acabaría tocándolo, y el siguiente Intro sigue (plan, 3.2,
+          L.comprobar). En el deslizador, ya cerrado, un Intro no haría nada. */
        { corre: function (w, d) {
-         if (d.activeElement !== d.querySelector('.jg-regateo__rango')) return 'el foco se fue a ' + (d.activeElement && d.activeElement.tagName);
+         if (d.activeElement !== d.getElementById('foot-primary')) {
+           return 'el foco no pasó al botón del pie: está en ' + (d.activeElement && (d.activeElement.tagName + '.' + d.activeElement.className));
+         }
        } },
        { ve: '.lesson-foot__p', texto: 'Pediste 40%' },
        { pie: 'Continuar' }]
