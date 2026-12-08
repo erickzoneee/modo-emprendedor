@@ -544,14 +544,14 @@ html[data-theme="dark"] .home .unit-head { box-shadow: 0 4px 0 rgba(0,0,0,.3), 0
   transition: background .28s var(--ease-out), border-color .28s;
   /* La retroalimentación ahora explica cada opción: si se alarga, el pie
      se desplaza por dentro en vez de comerse la pantalla. */
-  max-height: 62vh;
+  /* el alto de verdad de la lección (--vj-vh, lesson.js); vh si nadie lo midió */
+  max-height: calc(var(--vj-vh, 1vh) * 62);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 .lesson-foot.is-ok  { background: var(--green-soft); border-color: var(--green); }
 .lesson-foot.is-ko  { background: var(--red-soft); border-color: var(--red); }
 .lesson-foot__msg { display: flex; align-items: flex-start; gap: 10px; margin-bottom: var(--s3); }
-.lesson-foot__ico { font-size: 26px; flex: none; }
 .lesson-foot__t { font-size: var(--fs-lg); font-weight: 900; line-height: 1.2; }
 .lesson-foot__p { font-size: var(--fs-sm); font-weight: 700; line-height: 1.45; margin-top: 3px; }
 .lesson-foot.is-ok .lesson-foot__t, .lesson-foot.is-ok .lesson-foot__p { color: var(--green-dark); }
@@ -1205,8 +1205,9 @@ html[data-theme="dark"] .why__item { background: rgba(255,255,255,.07); }
 }
 .lesson-foot.is-ko .lesson-foot__mas .btn {
   color: var(--red-dark);
-  border-color: color-mix(in srgb, var(--red) 40%, transparent);
+  border-color: rgba(255, 75, 75, .4);
 }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .lesson-foot.is-ko .lesson-foot__mas .btn { border-color: color-mix(in srgb, var(--red) 40%, transparent); } }
 
 /* Bloques del panel hondo. Cada uno responde una pregunta y se lee solo. */
 .exp {

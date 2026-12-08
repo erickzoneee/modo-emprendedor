@@ -1,0 +1,296 @@
+/* ==========================================================================
+   LA ESCENA DEL BARRIO (vj-esc)
+
+   El rincón por capas que pinta js/core/barrio.js: cielo con su astro (luna
+   de noche, sol de día) y estrellas, el fondo de lejos, el lugar, el suelo,
+   la guirnalda de papel picado con sus focos, el velo y el nubarrón del
+   fallo y, al frente, la figura: el vecino, la utilería y Chispa. Sale del
+   bloque ESCENA de lab/videojuego-d.html (líneas 424-581).
+
+   Reacciones del lugar (las pone barrio.js): .is-festeja, .is-nublado,
+   .is-fiesta en .vj-esc; .is-fallo en .vj-fig. Chispa sale grande cuando no
+   hay vecino en la figura (.vj-esc.is-sola), sea en la plaza o donde sea.
+
+   Cambios contra la maqueta (docs/plan-lecciones-juego.md, 13.2 y 13.5):
+   · La escena se mide sola. .vj-esc es un contenedor de tamaño, así que la
+     figura se acomoda a la caja donde la cuelguen aunque la lección no le
+     diga nada. Si la lección pone --vj-s y --vj-fig-x (su sección vj- de
+     juegos.css), mandan las suyas; si no, las de aquí. --vj-hud-h, --vj-tope
+     y --vj-alza llegan de la lección, y sin ella valen 0.
+   · iOS 15 (la app de iPhone se instala desde ahí) no conoce container ni
+     cqw/cqh: fuera de @supports va un tamaño aproximado en vw/vh. La figura
+     sale menos ajustada, pero sale.
+   · Donde D decía data-pantalla (la fase) aquí dice data-fase.
+   · Chispa grande con .is-sola y no con [data-rincon="plaza"]: en la plaza
+     de reserva (un rincón que todavía no existe) el anfitrión sigue a la
+     vista y Chispa se queda chica, parada en el piso a su lado.
+
+   Con «reducir movimiento» tokens.css deja cada animación en su último
+   cuadro, y barrio.js no pone gestos ni onda. Todo se anima desde un estado
+   visible: nada depende de que una animación corra para verse.
+
+   Va en index.html detrás de css/vj-kit.css y delante de css/juegos.css.
+   ========================================================================== */
+
+html[data-theme="dark"] {
+  --vj-e-cielo-1: #0a1230; --vj-e-cielo-2: #1b1f4d; --vj-e-cielo-3: #43305c;
+  --vj-e-astro: #f3eccd; --vj-e-astro-halo: rgba(243, 236, 205, .12); --vj-e-estrellas: 1;
+  --vj-e-lejos: #1a2149; --vj-e-lejos-luz: .9;
+  --vj-e-k1: #8e3b5d; --vj-e-k2: #8e6b26; --vj-e-k3: #1e6e66; --vj-e-k4: #8c4831; --vj-e-k5: #57478c; --vj-e-k6: #3d6d44;
+  --vj-e-pretil: rgba(0, 0, 0, .28); --vj-e-vent: #1a2038; --vj-e-vent-luz: #ffcf66; --vj-e-herr: #0e111a;
+  --vj-e-puerta: #2a1c18; --vj-e-tinaco: #0d0f16; --vj-e-poste: #2b3142; --vj-e-farol: .55;
+  --vj-e-tienda: #2c6c54; --vj-e-fonda: #9c3d63; --vj-e-letrero: #f4e4c0; --vj-e-letrero-t: #9a2a1c;
+  --vj-e-hueco: #f4b85c; --vj-e-cortina: #4c5366;
+  --vj-e-banqueta: #3a3f52; --vj-e-banqueta-2: #2f3446; --vj-e-guarnicion: #a88b2a; --vj-e-calle: #1b1f2e; --vj-e-raya: #8f8a6a;
+  --vj-e-foco: rgba(255, 190, 120, .26); --vj-e-disco: #2c2a5a;
+  --vj-e-kiosco: #4a5578; --vj-e-techo: #1f6b40; --vj-e-arbol: #1f5a3c; --vj-e-arbol-2: #26704a; --vj-e-tronco: #3a2a22;
+  --vj-e-velo: rgba(20, 24, 44, .55); --vj-e-nube: #2e3350;
+}
+html[data-theme="light"] {
+  --vj-e-cielo-1: #5db6ee; --vj-e-cielo-2: #a3dbf8; --vj-e-cielo-3: #ffe6bf;
+  --vj-e-astro: #ffd34d; --vj-e-astro-halo: rgba(255, 211, 77, .28); --vj-e-estrellas: 0;
+  --vj-e-lejos: #a4cfe4; --vj-e-lejos-luz: 0;
+  --vj-e-k1: #f07aa0; --vj-e-k2: #ffc447; --vj-e-k3: #3fc2b0; --vj-e-k4: #f28a5b; --vj-e-k5: #a88bea; --vj-e-k6: #86cf7e;
+  --vj-e-pretil: rgba(0, 0, 0, .14); --vj-e-vent: #c4e6f7; --vj-e-vent-luz: #c4e6f7; --vj-e-herr: #2b2f3a;
+  --vj-e-puerta: #6b4430; --vj-e-tinaco: #23252e; --vj-e-poste: #59606f; --vj-e-farol: 0;
+  --vj-e-tienda: #5cc08f; --vj-e-fonda: #e5609a; --vj-e-letrero: #fff3d9; --vj-e-letrero-t: #a02a1c;
+  --vj-e-hueco: #4a3427; --vj-e-cortina: #9aa2b1;
+  --vj-e-banqueta: #cdd1da; --vj-e-banqueta-2: #b8bdc8; --vj-e-guarnicion: #f2c230; --vj-e-calle: #5a6072; --vj-e-raya: #f4f1e6;
+  --vj-e-foco: rgba(255, 255, 255, .55); --vj-e-disco: #dfe7f4;
+  --vj-e-kiosco: #f4efe4; --vj-e-techo: #2e9b44; --vj-e-arbol: #3e9a5c; --vj-e-arbol-2: #5cb877; --vj-e-tronco: #7a4a2a;
+  --vj-e-velo: rgba(60, 70, 96, .35); --vj-e-nube: #8c94a8;
+}
+
+.vj-esc { position: absolute; inset: 0; overflow: hidden; }
+.vj-esc > * { position: absolute; }
+/* El tamaño de la figura cuando la lección no da el suyo. Primero el de iOS 15 (aproximado: el alto de
+   la ventana, no el de la caja); luego, donde se puede, el de D medido contra la caja de la escena: su
+   cabeza llega justo bajo lo de arriba (--vj-tope) y puede pasar del ancho (116 %) cortando el hombro
+   izquierdo del vecino, nunca la caja de Chispa. Son nombres propios (-auto) para no taparle a la
+   lección su --vj-s, que llega heredado de .vj-escena. */
+.vj-esc {
+  --vj-s-auto: min(100vw, calc(var(--vj-vh, 1vh) * 42));
+  --vj-piso: clamp(1.8rem, calc(var(--vj-vh, 1vh) * 5), 4.5rem);
+}
+@supports (container-type: size) {
+  .vj-esc {
+    container-type: size;
+    --vj-s-auto: min(116cqw, calc((100cqh - var(--vj-tope, 0px) - var(--vj-alza, 0px)) / .83));
+  }
+}
+/* el cielo, con su astro (luna de noche, sol de día) y estrellas */
+.vj-esc__cielo { inset: 0; background: linear-gradient(180deg, var(--vj-e-cielo-1) 0%, var(--vj-e-cielo-2) 50%, var(--vj-e-cielo-3) 88%); }
+.vj-esc__cielo svg { position: absolute; left: 0; top: 0; width: 100%; height: 60%; opacity: var(--vj-e-estrellas); }
+.vj-esc__cielo circle { fill: #fff6da; }
+.vj-esc__astro {
+  position: absolute; top: 16%; right: 9%; width: 4.2rem; height: 4.2rem; border-radius: 50%; background: var(--vj-e-astro);
+  box-shadow: 0 0 0 .8rem var(--vj-e-astro-halo), 0 0 0 1.7rem var(--vj-e-astro-halo);
+}
+.vj-titila { animation: vj-titila 3.4s ease-in-out infinite; }
+@keyframes vj-titila { 50% { opacity: .25; } }
+/* fondo y lugar: dibujos anchos que se recortan por los lados; su pie va sobre la banqueta */
+.vj-esc__fondo, .vj-esc__lugar { left: 0; right: var(--vj-esc-der, 0px); bottom: var(--vj-piso); }
+.vj-esc__fondo { height: 52%; }
+.vj-esc__lugar { height: 62%; }
+.vj-esc__fondo svg, .vj-esc__lugar svg { width: 100%; height: 100%; display: block; }
+.vj-l { fill: var(--vj-e-lejos); }
+.vj-l-luz { fill: #ffcf66; opacity: var(--vj-e-lejos-luz); }
+.vj-k1 { fill: var(--vj-e-k1); } .vj-k2 { fill: var(--vj-e-k2); } .vj-k3 { fill: var(--vj-e-k3); }
+.vj-k4 { fill: var(--vj-e-k4); } .vj-k5 { fill: var(--vj-e-k5); } .vj-k6 { fill: var(--vj-e-k6); }
+.vj-pretil { fill: var(--vj-e-pretil); }
+.vj-vent { fill: var(--vj-e-vent); } .vj-vent--luz { fill: var(--vj-e-vent-luz); }
+.vj-herr { stroke: var(--vj-e-herr); stroke-width: 3; fill: none; }
+.vj-puerta { fill: var(--vj-e-puerta); } .vj-tinaco { fill: var(--vj-e-tinaco); } .vj-poste { fill: var(--vj-e-poste); }
+.vj-cable { stroke: var(--vj-e-poste); stroke-width: 2.5; fill: none; }
+.vj-farol-luz { fill: #ffd66b; opacity: var(--vj-e-farol); }
+.vj-tienda { fill: var(--vj-e-tienda); } .vj-fonda { fill: var(--vj-e-fonda); }
+.vj-letrero-l { fill: var(--vj-e-letrero); } .vj-letrero-t { fill: var(--vj-e-letrero-t); font-family: var(--font); font-weight: 900; }
+.vj-hueco { fill: var(--vj-e-hueco); } .vj-cortina { fill: var(--vj-e-cortina); }
+.vj-kiosco { fill: var(--vj-e-kiosco); } .vj-techo { fill: var(--vj-e-techo); }
+.vj-arbol { fill: var(--vj-e-arbol); } .vj-arbol-2 { fill: var(--vj-e-arbol-2); } .vj-tronco { fill: var(--vj-e-tronco); }
+/* el suelo: banqueta, guarnición amarilla y calle */
+/* --vj-piso: alto del suelo; su respaldo de iOS 15 (5vh) va arriba, junto a --vj-s-auto */
+@supports (container-type: size) {
+  .vj-esc { --vj-piso: clamp(1.8rem, 9cqh, 4.5rem); }
+}
+.vj-esc__suelo { left: 0; right: 0; bottom: 0; height: var(--vj-piso); background: var(--vj-e-calle); }
+.vj-esc__suelo::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 58%;
+  background: repeating-linear-gradient(90deg, var(--vj-e-banqueta) 0 6rem, var(--vj-e-banqueta-2) 6rem calc(6rem + 3px));
+  border-bottom: .35rem solid var(--vj-e-guarnicion);
+}
+/* la guirnalda de papel picado, con su serie de focos (uno por paso del encargo) */
+.vj-esc__guirnalda { left: 0; right: 0; top: calc(var(--vj-hud-h, 0px) + .1rem); height: 4.4rem; pointer-events: none; }
+/* en la entrada el título ocupa lo alto: la guirnalda cuelga bajo él, detrás del vecino */
+.vj[data-fase="entrada"] .vj-esc__guirnalda { top: calc(var(--vj-tope, 0px) + 2.2rem); }
+.vj-guirnalda__hilo { position: absolute; left: 0; top: 0; overflow: visible; }
+.vj-guirnalda__hilo path { stroke: rgba(40, 30, 30, .55); stroke-width: 2; fill: none; }
+html[data-theme="dark"] .vj-guirnalda__hilo path { stroke: rgba(230, 220, 200, .35); }
+.vj-bandera { position: absolute; width: 2.1rem; margin-left: -1.05rem; transform-origin: 50% 0; animation: vj-ondea 3.2s ease-in-out infinite; }
+.vj-bandera svg { width: 100%; height: auto; display: block; }
+.vj-bandera:nth-child(3n) { animation-duration: 3.7s; animation-delay: -.8s; }
+.vj-bandera:nth-child(3n+1) { animation-delay: -1.7s; }
+@keyframes vj-ondea { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+.vj-foco { position: absolute; width: .8rem; height: 1.2rem; margin-left: -.4rem; }
+.vj-foco::before { content: ''; position: absolute; left: .22rem; top: 0; width: .36rem; height: .32rem; background: #3a3a44; border-radius: 1px; }
+.vj-foco i { position: absolute; left: 0; top: .28rem; width: .8rem; height: .8rem; border-radius: 50%; background: #7b6a48; }
+.vj-foco b {
+  position: absolute; left: -.6rem; top: -.32rem; width: 2rem; height: 2rem; border-radius: 50%; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(circle, rgba(255, 220, 110, .8) 0, rgba(255, 220, 110, 0) 70%);
+}
+.vj-foco.is-prendido i { background: #ffe27a; }
+.vj-foco.is-prendido b { opacity: 1; }
+.vj-esc.is-fiesta .vj-foco b { animation: vj-corre 1.6s ease-in-out infinite; animation-delay: calc(var(--i) * 110ms); }
+@keyframes vj-corre { 50% { opacity: .35; } }
+.vj-esc.is-festeja .vj-bandera { animation: vj-sacude .9s ease-out; }
+@keyframes vj-sacude { 25% { transform: rotate(-14deg); } 50% { transform: rotate(10deg); } 75% { transform: rotate(-5deg); } }
+/* se nubla al fallar: un velo y un nubarrón que entra (quedan a medias, no a oscuras) */
+.vj-esc__velo { inset: 0; background: var(--vj-e-velo); opacity: 0; transition: opacity .45s; pointer-events: none; }
+.vj-esc__nubarron { top: calc(var(--vj-hud-h, 0px) + .4rem); left: 0; width: 70%; max-width: 40rem; opacity: 0; transform: translateX(-60%); transition: transform .7s var(--ease-out), opacity .5s; }
+.vj-esc__nubarron path { fill: var(--vj-e-nube); }
+.vj-esc.is-nublado .vj-esc__velo { opacity: 1; }
+.vj-esc.is-nublado .vj-esc__nubarron { opacity: .9; transform: none; }
+
+/* ---------- la figura: el vecino, la utilería y Chispa, en una caja cuadrada (--vj-s) ---------- */
+/* Sin --vj-fig-x de la lección, la figura se centra y nunca deja que la caja de Chispa (la orilla
+   derecha) se salga: el % de left se mide contra .vj-esc, así que esto vale también en iOS 15. */
+.vj-fig {
+  position: absolute; z-index: 3; bottom: var(--vj-fig-y, 0px);
+  width: var(--vj-s, var(--vj-s-auto)); height: var(--vj-s, var(--vj-s-auto));
+  left: var(--vj-fig-x, min(calc((100% - var(--vj-s, var(--vj-s-auto))) / 2), calc(100% - var(--vj-s, var(--vj-s-auto)) * .99)));
+}
+.vj-fig > * { position: absolute; }
+/* el vecino sale DESDE ABAJO: su corte recto queda bajo la orilla de la escena */
+.vj-fig__vecino { left: 0; bottom: -6%; width: 72%; z-index: 3; }
+/* teléfono: el vecino crece y se asoma más; su corte sigue bajo la caja de habla (que sube 1.7rem) */
+.vj-escena { --vj-alza: 0px; }
+@media (max-width: 699px), (max-aspect-ratio: 999/1000) {
+  .vj-escena { --vj-alza: 2.2rem; }
+  /* se recorre 5 % a la derecha: lo que se corta es el hombro, no el globito «va» del acierto */
+  .vj-fig__vecino { left: 5%; width: 76%; bottom: calc(-6% + var(--vj-alza, 0px)); }
+  /* el globito de «escribiendo» (la manía de Mau) caería justo en la orilla cortada: aquí no sale */
+  .vj-fig__vecino .escribe { display: none; }
+}
+.vj-fig__vecino .pj-marco { width: 100% !important; }
+.vj-fig__vecino svg { width: 100%; height: auto; display: block; overflow: visible; }
+.vj-fig__foco { left: -14%; width: 100%; bottom: 8%; height: 86%; border-radius: 50%; z-index: 1;
+  background: radial-gradient(closest-side, var(--vj-e-foco), rgba(0, 0, 0, 0)); }
+.vj-fig__utileria { right: 0; bottom: 3%; width: 78%; z-index: 2; }
+.vj-fig__utileria svg { width: 100%; height: auto; display: block; overflow: visible; }
+.vj-fig__chispa { right: 1%; bottom: 39.5%; width: 24%; aspect-ratio: 1; z-index: 4; }
+.vj-fig__chispa .mascot { --m-size: 100%; }
+.vj-fig__rayos {
+  left: -40%; right: -40%; top: -30%; bottom: -30%; z-index: 0; border-radius: 50%; opacity: 0;
+  background: repeating-conic-gradient(rgba(255, 214, 90, .3) 0 9deg, rgba(255, 214, 90, 0) 9deg 22deg);
+}
+.vj-esc.is-fiesta .vj-fig__rayos { opacity: 1; animation: vj-gira 40s linear infinite; }
+@keyframes vj-gira { to { transform: rotate(360deg); } }
+/* la onda de luz detrás del vecino al acertar (se quita sola) */
+.vj-fig__onda {
+  left: 6%; bottom: 22%; width: 60%; aspect-ratio: 1; border-radius: 50%; z-index: 1; pointer-events: none;
+  border: 1.1rem solid var(--gold); opacity: 0; animation: vj-onda .8s var(--ease-out);
+}
+@keyframes vj-onda { 0% { opacity: .9; transform: scale(.4); } 100% { opacity: 0; transform: scale(1.6); } }
+/* «no me convences»: un disco liso detrás y su frase. El elenco pone a Mau al 44 % de opacidad en su
+   fallo; en grande eso se lee lodoso (de noche) o deslavado (de día), así que en la escena se queda
+   casi entero: el «no» lo cuentan su cara, las palomitas de «visto», el letrero y el barrio nublado. */
+.vj-fig.is-fallo .vj-fig__foco { background: radial-gradient(closest-side, var(--vj-e-disco) 74%, rgba(0, 0, 0, 0) 76%); }
+.vj-fig.is-fallo .vj-fig__vecino .pose { opacity: .86; }
+.vj-fig__senal {
+  left: 40%; top: 6%; z-index: 5; padding: .3rem .65rem; border-radius: .7rem; white-space: nowrap;
+  background: var(--card); color: var(--ink-2); border: .15rem solid var(--vj-borde); box-shadow: 0 .2rem 0 var(--vj-borde);
+  font-size: .9rem; font-weight: 900; transform: rotate(4deg);
+}
+.vj-fig__senal::before { content: '✕ '; color: var(--red); }
+/* sin vecino en la figura (la plaza, o pon(null) en cualquier rincón): Chispa grande, de pie en el piso */
+.vj-esc.is-sola .vj-fig__chispa { right: auto; left: 14%; bottom: 0; width: 72%; }
+.vj-esc.is-sola .vj-fig__foco { left: 4%; width: 92%; bottom: 0; }
+.vj-esc.is-sola .vj-fig__onda { left: 24%; bottom: 14%; width: 52%; }
+/* ---------- los rincones por dentro: la fonda, la panadería, el cuarto de Vale y la bodega ----------
+   Son cuartos (.vj-esc--dentro): el dibujo llena la escena de arriba hasta el piso y el cielo se ve por
+   la ventana. Cada uno trae su pared (--vj-pared, --vj-pared-2) y su piso. De noche el cuarto queda en
+   penumbra y las lámparas echan su charco de luz (la misma --vj-e-farol de los postes de afuera); de día
+   la ventana se pone azul con su sol. */
+html[data-theme="dark"] {
+  --vj-e-marco: #4a3428; --vj-e-zoclo: rgba(0, 0, 0, .35); --vj-e-madera: #6b4224; --vj-e-madera-2: #4e301b;
+  --vj-e-pizarra: #1f3a2e; --vj-e-tiza: #eef0e4; --vj-e-penumbra: .26; --vj-e-pantalla: #e0a63a; --vj-e-foquito: #fff1b8;
+  --vj-e-lamina: #59606f; --vj-e-viga: #262a36;
+  --vj-e-lupe-pared: #8a5a2c; --vj-e-lupe-pared-2: #6d3c22; --vj-e-azulejo: #d9cdb2; --vj-e-azulejo-flor: #2a5a9a;
+  --vj-e-lupe-piso-1: #7a2e24; --vj-e-lupe-piso-2: #b9a582;
+  --vj-e-beto-pared: #9a6038; --vj-e-beto-pared-2: #6b3524; --vj-e-ladrillo: #8a4630; --vj-e-hueco-pan: #3d2618;
+  --vj-e-beto-piso-1: #8a4a2c; --vj-e-beto-piso-2: #6e3a22;
+  --vj-e-vale-pared: #4a3570; --vj-e-tapiz: rgba(255, 190, 230, .2);
+  --vj-e-vale-piso-1: #6b4a32; --vj-e-vale-piso-2: #573a26;
+  --vj-e-ramiro-pared: #4f4a44; --vj-e-ramiro-pared-2: #33433a;
+  --vj-e-ramiro-piso-1: #3d4049; --vj-e-ramiro-piso-2: #343741;
+}
+html[data-theme="light"] {
+  --vj-e-marco: #f4efe4; --vj-e-zoclo: rgba(0, 0, 0, .18); --vj-e-madera: #a8683a; --vj-e-madera-2: #8a5230;
+  --vj-e-pizarra: #2f5240; --vj-e-tiza: #f4f1e6; --vj-e-penumbra: 0; --vj-e-pantalla: #2e9b8a; --vj-e-foquito: #fff6d6;
+  --vj-e-lamina: #9aa2b1; --vj-e-viga: #7a8394;
+  --vj-e-lupe-pared: #f6c66a; --vj-e-lupe-pared-2: #e08a4a; --vj-e-azulejo: #fbf5e6; --vj-e-azulejo-flor: #2f6db5;
+  --vj-e-lupe-piso-1: #c94a3a; --vj-e-lupe-piso-2: #f4e6c8;
+  --vj-e-beto-pared: #ffd9a8; --vj-e-beto-pared-2: #d9734a; --vj-e-ladrillo: #e8916a; --vj-e-hueco-pan: #f7e4c4;
+  --vj-e-beto-piso-1: #d98a5a; --vj-e-beto-piso-2: #c97a4a;
+  --vj-e-vale-pared: #f6cfe2; --vj-e-tapiz: rgba(160, 48, 106, .18);
+  --vj-e-vale-piso-1: #d9a874; --vj-e-vale-piso-2: #c99764;
+  --vj-e-ramiro-pared: #ece2cc; --vj-e-ramiro-pared-2: #9fbca6;
+  --vj-e-ramiro-piso-1: #b8bcc6; --vj-e-ramiro-piso-2: #a9aeb9;
+}
+.vj-esc[data-rincon="lupe"] { --vj-pared: var(--vj-e-lupe-pared); --vj-pared-2: var(--vj-e-lupe-pared-2); --vj-piso-1: var(--vj-e-lupe-piso-1); --vj-piso-2: var(--vj-e-lupe-piso-2); }
+.vj-esc[data-rincon="beto"] { --vj-pared: var(--vj-e-beto-pared); --vj-pared-2: var(--vj-e-beto-pared-2); --vj-piso-1: var(--vj-e-beto-piso-1); --vj-piso-2: var(--vj-e-beto-piso-2); }
+.vj-esc[data-rincon="vale"] { --vj-pared: var(--vj-e-vale-pared); --vj-pared-2: var(--vj-e-vale-pared); --vj-piso-1: var(--vj-e-vale-piso-1); --vj-piso-2: var(--vj-e-vale-piso-2); }
+.vj-esc[data-rincon="ramiro"] { --vj-pared: var(--vj-e-ramiro-pared); --vj-pared-2: var(--vj-e-ramiro-pared-2); --vj-piso-1: var(--vj-e-ramiro-piso-1); --vj-piso-2: var(--vj-e-ramiro-piso-2); }
+/* el cuarto llena la escena: sin cerros de lejos (no se verían). El cielo de atrás se pinta del color de
+   la pared: en ancho, el dibujo termina donde empieza el panel, y lo que asoma alrededor del panel (arriba
+   y abajo) es pared, no cielo con estrellas. */
+.vj-esc--dentro .vj-esc__lugar { top: 0; height: auto; }
+.vj-esc--dentro .vj-esc__fondo, .vj-esc--dentro .vj-esc__cielo > * { display: none; }
+.vj-esc--dentro .vj-esc__cielo { background: var(--vj-pared); }
+.vj-esc--dentro .vj-esc__cielo::after { content: ''; position: absolute; inset: 0; background: #0a0c28; opacity: var(--vj-e-penumbra); }
+.vj-pared { fill: var(--vj-pared); } .vj-pared-2 { fill: var(--vj-pared-2); }
+.vj-zoclo { fill: var(--vj-e-zoclo); }
+.vj-marco { fill: var(--vj-e-marco); }
+.vj-madera { fill: var(--vj-e-madera); } .vj-madera-2 { fill: var(--vj-e-madera-2); }
+.vj-pizarra { fill: var(--vj-e-pizarra); }
+.vj-tiza { fill: var(--vj-e-tiza); font-family: var(--font); font-weight: 800; }
+.vj-penumbra { fill: #0a0c28; opacity: var(--vj-e-penumbra); }
+.vj-pantalla { fill: var(--vj-e-pantalla); } .vj-foquito { fill: var(--vj-e-foquito); }
+.vj-luz-cono { fill: #ffd66b; opacity: calc(var(--vj-e-farol) * .3); }
+/* la ventana: el mismo cielo que afuera, con su astro y (de noche) estrellas */
+.vj-afuera { fill: var(--vj-e-cielo-2); } .vj-afuera-1 { fill: var(--vj-e-cielo-1); }
+.vj-afuera-astro { fill: var(--vj-e-astro); }
+.vj-afuera-estrellas { fill: #fff6da; opacity: var(--vj-e-estrellas); }
+.vj-azulejo { fill: var(--vj-e-azulejo); } .vj-azulejo-flor { fill: var(--vj-e-azulejo-flor); }
+.vj-ladrillo { fill: var(--vj-e-ladrillo); } .vj-hueco-pan { fill: var(--vj-e-hueco-pan); }
+.vj-tapiz { fill: var(--vj-e-tapiz); }
+.vj-lamina { fill: var(--vj-e-lamina); } .vj-viga { stroke: var(--vj-e-viga); stroke-width: 10; fill: none; } .vj-viga-r { fill: var(--vj-e-viga); }
+.vj-banqueta { fill: var(--vj-e-banqueta); }
+/* el vapor de las ollas de Lupe: se ve quieto; con movimiento, sube y se desvanece tantito */
+.vj-vapor path { stroke: rgba(255, 255, 255, .55); stroke-width: 7; fill: none; stroke-linecap: round; }
+.vj-vapor { animation: vj-vapor 3.6s ease-in-out infinite; }
+@keyframes vj-vapor { 50% { opacity: .45; transform: translateY(-12px); } }
+/* el piso de cada cuarto, en lugar de banqueta y calle */
+.vj-esc--dentro .vj-esc__suelo { background: var(--vj-piso-2); box-shadow: inset 0 .3rem 0 rgba(0, 0, 0, .22); }
+.vj-esc--dentro .vj-esc__suelo::before { display: none; }
+/* Lupe: mosaico de dos colores, como de fonda de toda la vida */
+.vj-esc[data-rincon="lupe"] .vj-esc__suelo { background: repeating-conic-gradient(var(--vj-piso-1) 0 25%, var(--vj-piso-2) 0 50%) 0 0 / 2.2rem 2.2rem; }
+/* Beto: losetas de barro */
+.vj-esc[data-rincon="beto"] .vj-esc__suelo {
+  background: linear-gradient(90deg, rgba(0, 0, 0, .2) 2px, transparent 2px) 0 0 / 3rem 100%,
+    linear-gradient(var(--vj-piso-1), var(--vj-piso-2));
+}
+/* Vale: duela de madera */
+.vj-esc[data-rincon="vale"] .vj-esc__suelo {
+  background: repeating-linear-gradient(90deg, var(--vj-piso-1) 0 5rem, var(--vj-piso-2) 5rem calc(5rem + 3px));
+}
+/* Don Ramiro: cemento con la franja amarilla del pasillo */
+.vj-esc[data-rincon="ramiro"] .vj-esc__suelo {
+  background: linear-gradient(transparent 46%, #e0b52a 46%, #e0b52a 56%, transparent 56%),
+    linear-gradient(var(--vj-piso-1), var(--vj-piso-2));
+}
+
+/* la plaza de reserva (un rincón que todavía no se dibuja) con su vecino: no hay caja de reparto donde
+   subirse, así que Chispa se queda chica y parada en el piso, a la derecha del vecino. Sube lo mismo
+   que él (--vj-alza): en el teléfono la caja de habla monta sobre la orilla y le taparía los pies */
+.vj-esc[data-rincon="plaza"]:not(.is-sola) .vj-fig__chispa { right: 2%; bottom: calc(var(--vj-alza, 0px) + 2%); width: 28%; }

@@ -130,7 +130,7 @@
 
     /* Todo bien: quitar y volver a poner, el otro orden que vale, y «¡Perfecto!». */
     acierta: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { ve: BANCO, cuantos: 8 },
        { ve: RENGLON, falta: true },
        { ve: '#foot-primary[disabled]' },                         // sin fichas no se puede comprobar
@@ -164,14 +164,14 @@
       [{ toca: '.opt', texto: 'Falso' }, { pie: 'Comprobar' }, 'veredicto', { pie: 'Continuar' }],
       [{ ve: '.lesson-aviso--dificil' }, { ve: BANCO, cuantos: 5 }],
       arma(VALE_OTRO, 'Continuar'),                               // el orden de `tambien` también vale
-      [{ ve: BANCO, cuantos: 4 }, { ve: '.lesson-cab .pj-globo', falta: true }],
+      [{ ve: BANCO, cuantos: 4 }, { ve: '.lesson-cab .vj-dice', falta: true }],
       arma(TALLER, 'Continuar'),
       ['final', { ve: '.finish .h1', texto: '¡Perfecto!' }]
     ),
 
     /* Todo mal, también cuando regresa: cuatro vidas menos y ni una más. */
     falla: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        apunta('primera'),
        pon('Es'), pon('de'), pon('barato'),
        { pie: 'Comprobar' }, 'veredicto',
@@ -199,12 +199,12 @@
       arma(['excelente calidad', 'bordada a mano'], 'Entendido'),
       arma(TALLER.slice().reverse(), 'Entendido'),
       [{ corre: function (w) { if (w.Store.state.hearts !== 1) return 'el repaso cobró vidas: quedan ' + w.Store.state.hearts; } },
-       'final', { ve: '.finish .h1', texto: '¡Lección completada!' }]
+       'final', { ve: '.finish .h1', texto: '¡Encargo cumplido!' }]
     ),
 
     /* Falla los tres del juego y los saca cuando regresan: el cierre de Lupe no aplica aquí, pero el final sí. */
     recupera: junta(
-      [{ pie: 'Empezar' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       arma(['barato'], 'Entendido'),
       [{ toca: '.opt', texto: 'Falso' }, { pie: 'Comprobar' }, 'veredicto', { pie: 'Continuar' }],
       arma(['la mejor'], 'Entendido'),
@@ -215,7 +215,7 @@
       arma(VALE, 'Continuar'),
       [{ ve: '.lesson-aviso--nuez' }],
       arma(TALLER, 'Continuar'),
-      ['final', { ve: '.finish .h1', texto: '¡Lección completada!' }]
+      ['final', { ve: '.finish .h1', texto: '¡Encargo cumplido!' }]
     ),
 
     /* La pista descarta una trampa: primero la que sigue en el banco; luego
@@ -224,7 +224,7 @@
     pista: {
       pide: { pistas: 3 },
       pasos: junta(
-        [{ pie: 'Empezar' },
+        [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
          { ve: '#hint-count', texto: '3' },
          pon('ni modo'),
          { toca: '#hint-btn' },
@@ -251,7 +251,7 @@
     /* Con el teclado: el foco nunca se queda en una ficha que ya se fue. Se
        enfoca un botón y se «pulsa» como lo hace Intro o Espacio sobre él. */
     teclado: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { corre: function (w, d) {
          var b = d.querySelector(BANCO + '[data-t="Es"]');
          b.focus(); b.click();
@@ -292,7 +292,7 @@
            setTimeout(function () { if (u.onend) u.onend(); }, 0);
          };
        } },
-       { pie: 'Empezar' },
+       { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { corre: function (w) { w.__leido = []; } },
        { toca: '.lesson-cab .speak-btn' },
        { espera: 2500 },
@@ -320,7 +320,7 @@
        su fondo. Se juega con &foto=1, para que ninguna transición esté a
        medias cuando se miden los colores; y con &tema=oscuro, para el otro tema. */
     mide: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        pon('Es'), pon('barato'),
        { corre: function (w, d) {
          var chicos = Array.prototype.filter.call(d.querySelectorAll('.jg-arma button.jg-ficha'), function (b) {
@@ -361,7 +361,7 @@
 
     /* Contestar uno, salir a medias y volver: la lección empieza de cero. */
     sale: junta(
-      [{ pie: 'Empezar' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       arma(['barato'], 'Entendido'),
       ['salir',
        { toca: '#modal-layer .btn', texto: 'Sí, salir' },

@@ -121,7 +121,7 @@
 
     /* Todo bien, con toques: cuatro aciertos, «¡Perfecto!» y nada regresa. */
     acierta: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { ve: '.jg-num__k', cuantos: 11 },
        { ve: '.jg-num__k[aria-label="Borrar"]' },
        { ve: '#foot-primary[disabled]' },                              // vacío no se puede comprobar
@@ -149,14 +149,15 @@
       tf('Falso', 'Continuar'),
       [{ ve: '.pj', cuantos: 1 }, { ve: '.jg-num__ticket', texto: 'Docenas' }],
       numero('120', 'Continuar'),
-      [{ ve: '.lesson-aviso--dificil' }, { ve: '.pj', falta: true }],
+      // en el molde el anfitrión siempre está en la escena: lo que no hay es vecino que hable en el paso
+      [{ ve: '.lesson-aviso--dificil' }, { ve: '.vj-dice', falta: true }, { ve: '.pj', cuantos: 1 }],
       numero('29', 'Continuar'),                                       // 28.6 con tolera 1: el 29 vale
       ['final', { ve: '.finish .h1', texto: '¡Perfecto!' }]
     ),
 
     /* Todo mal, también cuando regresa: cuatro vidas menos y ni una más. */
     falla: junta(
-      [{ pie: 'Empezar' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       toca('5'),
       [{ pie: 'Comprobar' }, 'veredicto',
        { ve: '#lesson-foot.is-ko' },
@@ -181,12 +182,12 @@
       [{ ve: '.lesson-aviso--nuez' }, { ve: '.lesson-aviso--dificil' }],
       numero('27', 'Entendido'),
       [vidas(1),                                                       // el repaso no cobró
-       'final', { ve: '.finish .h1', texto: '¡Lección completada!' }]
+       'final', { ve: '.finish .h1', texto: '¡Encargo cumplido!' }]
     ),
 
     /* Falla el primero y lo saca cuando regresa. */
     recupera: junta(
-      [{ pie: 'Empezar' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       numero('14', 'Entendido'),
       tf('Falso', 'Continuar'),
       numero('120', 'Continuar'),
@@ -200,7 +201,7 @@
        cifras, el cero de delante, Intro sin número, y las teclas que llegan
        al cuerpo de la página o al pie. */
     teclado: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { tecla: 'Enter' },                                             // sin número, Intro no comprueba
        { ve: '#lesson-anuncio', texto: 'Todavía no hay número' },
        { ve: '#foot-primary[disabled]' },
@@ -247,7 +248,7 @@
     /* Con la hoja «La idea completa» encima, el teclado de verdad no escribe
        detrás; al cerrarla, sí. */
     tapado: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { toca: '.lesson-idea-btn' },
        { espera: '#sheet-layer .sheet' },
        { tecla: '5', en: 'body' },
@@ -264,7 +265,7 @@
        desplazar, y que todo lo que se toca mida 44 px o más. Se juega con
        una ventana de 320 × 568 (un iPhone SE de los primeros). */
     cabe: [
-      { pie: 'Empezar' },
+      { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
       { espera: '.jg-num__k' },
       { espera: 400 },
       { corre: function (w, d) {

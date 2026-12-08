@@ -367,7 +367,7 @@
 
   /* El aviso de «se acabó la energía» sale casi un segundo después del fallo
      que gasta la última vida, y puede caer encima de cualquier paso. */
-  var SIN_ENERGIA = { si: '#modal-layer:not(.is-closing) .modal',
+  var SIN_ENERGIA = { si: '#modal-layer:not(.is-closing) .modal', texto: 'Se acabó la energía',
                       haz: [{ toca: '#modal-layer .btn', texto: 'Seguir aprendiendo' }, { espera: 420 }] };
 
   w.PRUEBA = {
@@ -379,10 +379,10 @@
        puntos, sea cual sea el negocio. */
     acierta: junta(
       [{ ve: '.lesson-intro__frase', texto: 'se estima, no se adivina' },
-       { pie: 'Empezar' }],
+       { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       [opcion('Falso'), { pie: 'Comprobar' }, 'veredicto',
-       { ve: '.lesson-cab .pj-globo', texto: 'cinco cuadras' },
-       { ve: '.lesson-cab .pj-globo', texto: 'Eso: cuento', falta: true },
+       { ve: '.lesson-cab .vj-dice', texto: 'cinco cuadras' },
+       { ve: '.lesson-cab .vj-dice', texto: 'Eso: cuento', falta: true },
        { ve: '.lesson-foot__cita', texto: 'Eso: cuento a los que sí llegan' },
        { pie: 'Continuar' }],
       BIEN[1],
@@ -406,13 +406,13 @@
     falla: {
       siempre: [SIN_ENERGIA],
       pasos: junta(
-        [{ pie: 'Empezar' }],
+        [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
         MAL[0], MAL[1], MAL[2], MAL[3], MAL[4], MAL[5], MAL[6], MAL[7], MAL[8], MAL[9],
         [{ nota: 'el repaso: los nueve con nota regresan, en el orden en que se fallaron' },
          { ve: '.lesson-aviso--nuez' }],
         MAL[0], MAL[1], MAL[2], MAL[3], MAL[4], MAL[5], MAL[6], MAL[7], MAL[8],
         ['final',
-         { ve: '.finish .h1', texto: '¡Lección completada!' },
+         { ve: '.finish .h1', texto: '¡Encargo cumplido!' },
          { ve: '.finish', texto: 'La cuenta no sale a la primera' },
          { ve: '.finish', texto: 'Sacaste una cuenta servilleta', falta: true }]
       )
@@ -424,13 +424,13 @@
     recupera: {
       siempre: [SIN_ENERGIA],
       pasos: junta(
-        [{ pie: 'Empezar' }],
+        [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
         BIEN[0], MAL[1], MAL[2], BIEN[3], BIEN[4], MAL[5], BIEN[6], BIEN[7], BIEN[8], BIEN[9],
         [{ nota: 'el repaso: regresan el 2, el 3 y el 6' },
          { ve: '.lesson-aviso--nuez' }],
         BIEN[1], BIEN[2], BIEN[5],
         ['final',
-         { ve: '.finish .h1', texto: '¡Lección completada!' },
+         { ve: '.finish .h1', texto: '¡Encargo cumplido!' },
          { ve: '.finish', texto: '¡Beto ya tiene su cuenta!' }]
       )
     }

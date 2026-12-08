@@ -97,7 +97,7 @@
 
     /* Todo bien: tres aciertos, «¡Perfecto!» y nada regresa. */
     acierta: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { ve: '.jg-frase', cuantos: 4 },
        { ve: '#foot-primary[disabled]' },                              // sin tocar nada no se puede comprobar
        { toca: '.jg-frase', texto: MALA_1 },
@@ -120,7 +120,7 @@
 
     /* Todo mal, también cuando regresa: tres vidas menos y ni una más. */
     falla: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { toca: '.jg-frase', texto: 'antes del 30 de abril' }, { pie: 'Comprobar' }, 'veredicto',
        { ve: '#lesson-foot.is-ko' },
        { ve: '.jg-frase.is-ko', texto: 'antes del 30 de abril' },      // la que tocó, en rojo
@@ -136,12 +136,12 @@
       [{ toca: '.opt', texto: 'Verdadero' }, { pie: 'Comprobar' }, 'veredicto', { pie: 'Entendido' }],
       [{ ve: '.lesson-aviso--nuez' }, { ve: '.lesson-aviso--dificil' }],
       frase('Envíos a todo México', 'Entendido'),
-      ['final', { ve: '.finish .h1', texto: '¡Lección completada!' }]
+      ['final', { ve: '.finish .h1', texto: '¡Encargo cumplido!' }]
     ),
 
     /* Falla los dos del juego y los saca cuando regresan. */
     recupera: junta(
-      [{ pie: 'Empezar' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       frase('pagarán $450', 'Entendido'),
       [{ toca: '.opt', texto: 'Falso' }, { pie: 'Comprobar' }, 'veredicto', { pie: 'Continuar' }],
       frase('Hechas a mano', 'Entendido'),
@@ -157,7 +157,7 @@
     pista: {
       pide: { pistas: 3 },
       pasos: junta(
-        [{ pie: 'Empezar' },
+        [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
          { ve: '#hint-count', texto: '3' },
          { toca: '#hint-btn' }, { ve: '.jg-frase.is-dim[disabled]', cuantos: 1 },
          { toca: '#hint-btn' }, { ve: '.jg-frase.is-dim[disabled]', cuantos: 2 },
@@ -171,7 +171,7 @@
     /* Contestar uno, salir a medias (la primera vez decir que no) y volver:
        la lección empieza de cero. */
     sale: junta(
-      [{ pie: 'Empezar' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       frase('pagarán $450', 'Entendido'),
       ['salir',
        { toca: '#modal-layer .btn', texto: 'Seguir aprendiendo' },

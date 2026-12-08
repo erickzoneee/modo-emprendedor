@@ -85,7 +85,7 @@ y 7 de escribir. Para esta versión comprobé en el código cada afirmación de 
 | **«Dilo en voz alta»** | Nunca falla y no entra en la nota ni en los puntos. Si el teléfono no puede escuchar, se vuelve «dilo y toca *Ya la dije*» | Quien no puede hablar no pierde nada: ni vida, ni puntos, ni el «¡Perfecto!» |
 | **«Número»** | Lleva su propio teclado de botones dentro del ejercicio. No abre el del teléfono | El teclado de números del iPhone no tiene tecla para terminar, y «Comprobar» se queda debajo (4.4) |
 | **Las voces viven en los datos** | Todo lo que dice un vecino o Chispa sobre el contenido se escribe en `lessons-N.js`, no dentro de un juego | El verificador puede leerlo: dueño de cada interjección, el «usted» de Don Ramiro, las minúsculas de Mau, las palabras que asumen género, el «nos» de Chispa al fallar |
-| **CSS** | Prefijo `jg-` para los juegos (libre hoy: lo busqué en `css/` y en `js/`) y `lesson-`, que ya es el de la lección (`css/screens.css:522-558`), para lo que añade el motor. Un solo `css/juegos.css`. El elenco conserva `pj` | La regla `.btn` de la maqueta (`lab/juegos.html:153-161`) **no se copia**: pisaría el botón de toda la app (`css/components.css:7-58`). Y no se toca `components.css`: lo que haya que corregir de una pieza de hoy se corrige solo dentro de la lección |
+| **CSS** | Prefijo `jg-` para los juegos (libre hoy: lo busqué en `css/` y en `js/`) y `lesson-`, que ya es el de la lección (`css/screens.css:522-558`), para lo que añade el motor. Un solo `css/juegos.css`. El elenco conserva `pj`. *(Desde la sección 13: el molde videojuego añade el prefijo `vj-` y dos hojas propias, `css/vj-kit.css` y `css/vj-escena.css`.)* | La regla `.btn` de la maqueta (`lab/juegos.html:153-161`) **no se copia**: pisaría el botón de toda la app (`css/components.css:7-58`). Y no se toca `components.css`: lo que haya que corregir de una pieza de hoy se corrige solo dentro de la lección |
 | **Lo que se ve arriba** | El corazón y la barra verde de hoy (`lesson.js:76-90`). No entran el ⚡ ni la barra naranja de la maqueta | Es lo que dice la decisión 8, también en cómo se ve |
 | **El aviso de «se acabó la energía»** | En una lección convertida sale **una vez**, no en cada fallo | Hoy sale en cada fallo con cero vidas (`lesson.js:490`); con el doble de ejercicios sería un modal cada veinte segundos |
 | **Cómo se prueba antes del alta** | Un banco de pruebas, `lab/leccion.html`, que abre la app real, le cuelga un juego o el borrador de una lección, y **guarda en una copia**, no en tu progreso | Los juegos se pueden hacer a la vez sin que nadie toque `index.html` hasta la tanda C, y tú puedes jugar un borrador sin gastar vidas de verdad |
@@ -268,7 +268,11 @@ Lo devuelve `check()` o se entrega con `L.resolver()`:
   dice: '…',                // opcional: lo que dice el vecino, cuando el juego lo calcula
   momento: 'seva',          // opcional: con qué momento reacciona el vecino
   propio: true,             // opcional: «esto es de la salida exacta a la que llegó quien juega»
-  guarda: 'Entrego más rápido' }   // opcional, solo `elige`: lo que se apunta en el emprendimiento
+  guarda: 'Entrego más rápido',    // opcional, solo `elige`: lo que se apunta en el emprendimiento
+  sello: 'Venta cerrada · …' }     // opcional (molde videojuego, 13.4): el texto del sello que el juego ya
+                                   // pintó (el chat), solo con `ok: true`. La lección lo usa para el sello de
+                                   // la escena en lugar de «¡Bien!» o «Idea ganada · …». No es explicación ni
+                                   // título. Al fallar no se manda: en la escena habla el «no me convence»
 
 { saltado: true }           // en vez de todo lo anterior: se saltó. Ni acierto ni fallo
 ```
@@ -1593,3 +1597,397 @@ Eran tres cosas, y las tres tienen ya respuesta. Las dos primeras se aplicaron c
 | Con la Chispa dibujada, la cara de sorpresa no se usa dentro de la lección y la de dinero son ojos con signo de pesos | En eso no se ve como la maqueta (6.1) |
 
 Y una que no es pregunta: **«dilo en voz alta» hay que probarlo en tu iPhone**. Nadie más puede.
+
+## 13. El molde videojuego
+
+El dueño jugó las cuatro maquetas y pidió esto: «Combina los tres. ¡Me encantaron! Sigue en esa línea para todas las misiones, no solo ahí». La referencia es **`lab/videojuego-d.html` («La combinada»)**. Este apartado dice cómo pasarla a la app sin volver a decidir nada. **Esta ronda cubre solo la lección**, las 50: las otras pantallas son la ronda siguiente (13.9). **Solo cambia lo que se ve.** El motor no se toca: calificar, vidas, el repaso de «va de nuez», XP, monedas, insignias, guardar y el paso a la misión real. Tampoco hay datos nuevos por lección: los objetivos son las tres `concept.keys` y la estampa es el `clave` de cada paso (un índice dentro de esas keys, lesson.js:1859). El contrato L de la sección 3 sigue igual, salvo un campo que pide el teléfono del chat (13.4).
+
+Reglas para los cuatro paquetes:
+- ES5 puro, comentarios en español y toda clase nueva con prefijo `vj-`.
+- Solo se animan `transform` y `opacity`. Nada puede depender de que una animación termine.
+- Con movimiento reducido todo sale completo y quieto. Esto lo da casi todo tokens.css:127-133: los efectos duran .01 ms y quedan en el cuadro final, así que **no se copia** el bloque `reduce`/`quieto` de D:887-894. Ojo: tokens.css acorta la duración pero **no anula `animation-delay`**; lo que entra escalonado (las estrellas del final, lo de la lista de juegos.css) se apaga a mano en su bloque `reduce`.
+- Palabras: «misión» pasa a ser «encargo» («ENCARGO DE MAU», «Acepto el encargo», «¡Encargo cumplido!»). «Ir a la misión real» y «Reto real» no cambian de nombre.
+- Dentro de la lección, Chispa es la dibujada (`js/core/mascot.js`). Ya se viste sola con `Persona.capasSVG()` (mascot.js:86-88), así que **no se copia `CAPAS`** de D.
+- **Nada cambia de nodo.** Todo lo que el banco, el foco o un juego buscan (`.q-title`, `.lesson-intro__frase`, `.lesson-nocargo__t`, `.lesson-cab`, `.finish`, `.finish .h1`) sigue **dentro de `#lesson-body`**, en el nodo que construyó el paso. Si algo tiene que verse colgado sobre la escena, lo cuelga la hoja de estilos (13.1), no el código. Así lo hace D: su `.vj-arriba` también vive dentro de `.vj-zona` (D:1611, D:626).
+- **El diálogo es un eco.** `#vj-dialogo` va con `aria-hidden` y sin nada que se pueda tocar ni enfocar dentro (D trae un botón «Ver todo el texto», D:927: no se copia). Ningún texto vive solo ahí: lo que dice siempre está también en el árbol de la lección.
+
+### 13.1 El árbol de la pantalla y lo que no se puede romper
+
+Hoy `render` (lesson.js:34-96) construye `div.col.lesson-conv` (:79) con este orden: `h1.sr-only`, `topBar`, `#lesson-body` (:86), `footer` y `#lesson-anuncio` (:93). El molde es el mismo árbol, vestido distinto. **Ningún id existente cambia de nombre.**
+
+```
+div.vj.lesson-conv?  data-fase=entrada|nota|juego|veredicto|final  data-juego=<tipo>
+├ h1.sr-only
+├ header.lesson-top.vj-hud              (D:601-609; padding-top con env(safe-area-inset-top)). Conserva .lesson-top
+│  │                                     (ver «Quién depende»); la piel va en #phone[data-screen="lesson"] .vj-hud
+│  ├ ✕  UI.closeBtn → confirmExit (:3110), con la piel .vj-ficha--boton. Se ve SIEMPRE, también en la entrada
+│  ├ #lesson-bar  .vj-camino, role=progressbar, aria-valuetext «N de M ejercicios»; casitas al 20/40/60/80 %
+│  │              decorativas y la ficha de Chispa en S.barra %. Sigue teniendo .setFill(pct): updateBar (:703) no cambia
+│  ├ #lesson-hearts.stat--heart.vj-ficha--vidas role=img › #lesson-hearts-n   (∞ con Impulso; heart-break → vj-rompe)
+│  ├ #lesson-xp   ficha nueva con round(S.xp). Se pinta en updateBar
+│  └ (solo convertidas) .vj-ficha.lesson-idea-btn  libreta con casillas → hojaIdea (:1857)
+├ section.vj-escena aria-hidden=true    S.barrio.node (Barrio.escena) + .vj-sobre (sello, racha). pointer-events:none
+├ div.vj-lado                           (en el teléfono es lo que hace scroll: overflow-y:auto; min-height:0)
+│  ├ #vj-dialogo.vj-dialogo aria-hidden  caja de habla; hidden cuando nadie habla (13.3). Sin botones dentro
+│  └ div.vj-caja
+│     ├ #lesson-body.lesson-body.vj-zona el nodo del paso, con su letrero (qHead) dentro, como hoy
+│     └ #lesson-foot.lesson-foot.vj-pie  (#foot-msg, #hint-btn/#hint-count, #foot-primary vestido de .vj-btn; sticky)
+└ #lesson-anuncio                        aria-live, igual que hoy
+```
+
+**Lo que cuelga sobre la escena** (el letrero del paso, el título y la nota de la entrada, el título del final): en el teléfono lo pone ahí la hoja con `position:absolute` contra `.vj`, como D:626. Para que eso funcione:
+- Entre `.vj` y lo que cuelga **nada** lleva `position`, `transform` ni una animación que deje transform. **Ojo con `anim-in`**: `screenIn` termina en `translateY(0) scale(1)` con `both` (animations.css:56-73), y eso convierte para siempre al nodo en el contenedor del letrero. Dentro del molde `paint` (:784) y `finish` (:3185) **no ponen `anim-in`**.
+- `.vj-lado` puede desplazarse: lo que cuelga tiene como contenedor a `.vj`, que está fuera, así que ni se recorta ni se va con el scroll.
+- En ancho (13.2) lo que cuelga vuelve a `position:static` dentro del panel (D:805).
+
+**Lo que no se puede romper** (todo vive en el árbol de arriba):
+- **ids**: `#lesson-body`, `#lesson-foot`, `#foot-primary`, `#foot-msg`, `#hint-btn`, `#hint-count`, `#lesson-bar`, `#lesson-hearts`, `#lesson-hearts-n`, `#lesson-anuncio`.
+- **clases**: `.lesson-conv`, `.lesson-foot.is-ok/.is-ko`, `.lesson-foot__t/__nota/__p/__remate/__cita/__guardado/__msg`, `.lesson-foot__mas .btn`, `.lesson-cab`, `.lesson-aviso--nuez/--dificil`, `.q-title`, `.q-sub`, `.opt` y sus estados, `.lesson-idea-btn`, `.lesson-intro__frase`, `.jg-*`, `.finish`, `.finish .h1`, `.finish__stats`.
+- **Quién depende de ellas**:
+  - `tools/ios-capturas.js:96-97` abre n2-01 y pulsa `#foot-primary` tres veces. Por eso las lecciones sin convertir conservan su orden de botones (13.3).
+  - El banco `lab/leccion.html`: mira :570-590 busca `.finish` y `.q-title, .lesson-intro__frase, .lesson-nocargo__t` **dentro de `#lesson-body`**; nuevoPaso :498-514 lee `.lesson-cab svg[aria-label]` y `.lesson-cab .pj-globo`; leeVeredicto :516-541 y completaVeredicto :549-552 leen `.lesson-foot__chispa`; leeFinal :554-568 lee `.finish .h1` y busca el texto «Bono sin errores»; `salir` :663 toca `.lesson-top .icon-btn[aria-label="Cerrar"]`.
+  - lesson.js mismo: `aLaVista` :933 mide `.lesson-top`; `LO_DE_DEBAJO` :1569 vuelve inertes `.lesson-top`, `.lesson-body` y `.lesson-foot`; `enfocaConsigna` :887 busca la consigna dentro del nodo del paso; `controlesALaVista` :961-962 busca `.lesson-cab` dentro del nodo y al vecino dentro de ella.
+  - Los guiones «SOLO PARA EL BANCO» de `lab/borradores/n1-0X.js` y `lab/pruebas/*.js`. La prueba de inert está en **`lab/pruebas/ejemplo.js:224`** (`.lesson-top, .lesson-body, .lesson-foot`), no en el banco. Selectores que el molde cambia y que hay que reescribir en los guiones (13.8, P2): `.lesson-cab .pj-globo` (n1-01…07, pruebas arma, desliza, ejemplo, voz), `.pj-globo` suelto (pruebas/regateo.js, 6 veces), `.pj-escena--globo svg` (pruebas/regateo.js:114), `.lesson-foot__chispa.is-money` (pruebas/chat.js:225), `{ pie: 'Empezar' }` (88 veces) y «¡Lección completada!» (25).
+  - descartarIncorrecta (:306) y `lab/pie.html`.
+- **Por eso**: el hud conserva `.lesson-top` (la piel nueva gana con `#phone[data-screen="lesson"] .vj-hud`; mission.js:44 usa la misma clase y no se toca su estilo global), el letrero se queda en el nodo del paso y el diálogo no tiene nada enfocable. Con eso `LO_DE_DEBAJO`, `aLaVista`, ejemplo.js:224 y el `salir` del banco **no cambian**. La escena es `aria-hidden` y no se toca, así que no hace falta volverla inerte.
+
+### 13.2 Los archivos y el orden de carga
+
+| Archivo | Qué es | De dónde sale |
+|---|---|---|
+| `css/vj-kit.css` (nuevo) | Las piezas: ficha, btn, panel, carta, sello, estrellas, letrero, rótulo, nota, obj, diálogo, camino, casillas, estampa, chip, hoja | D:124-157 (tamaño de letra de la raíz y variables oscuro/claro) + D:170 + D:172-422, **tal cual**. **No se copia** el reset D:159-169: `body{background:var(--vj-fondo)}` cambiaría toda la app y base.css ya tiene lo equivalente |
+| `css/vj-escena.css` (nuevo) | Capas del rincón, guirnalda y focos, velo y nubarrón, `.vj-fig`, señales, plaza | D:424-581 |
+| `js/core/barrio.js` (nuevo) | `window.Barrio = { escena(id, opciones), rincones }` | D:1136-1383 (escena 1304-1383, ayudantes 1139-1198, lugarEsquina 1202-1238, lugarPlaza 1241-1268, utileriaMoto 1271-1288, RINCONES 1293-1296, NO_CONVENCE 1298, BANDERA/PAPELES 1300-1302). Sin WebAudio. Lo de quieto con `matchMedia('(prefers-reduced-motion: reduce)')`. Chispa con `Mascot.node` |
+| `css/juegos.css`, sección «vj-» | La lección: raíz, hud, escena, lado, teléfono, mazo, veredicto, final, tira, fx; teléfono, ancha, baja y teléfono acostado | D:591-885, reescrito con los selectores de 13.1. Todo bajo `#phone[data-screen="lesson"] .vj`. Donde D dice `data-pantalla` (es la fase) aquí dice `data-fase`. **No se copian** los papeles (D:757-758). El mapa chico (D:740-753) sí entró en P3 (ver «Cómo quedó en P3», en 13.3b). Los `@keyframes` de esta sección se llaman `jg-…` (vj-msj → jg-msj, vj-punto → jg-punto, vj-reparte → jg-reparte, vj-sube → jg-sube, vj-estampa → jg-estampa): check-juegos.js exige que toda animación de juegos.css se llame jg- o lesson- y esté definida en esa misma hoja. Las del kit y la escena se quedan en sus hojas con su nombre vj-, y juegos.css no las nombra |
+| `css/base.css` | El marco deja de ser una columna de 460 px durante la lección | Nuevo, después de :113 |
+
+Lo que se añade a `css/base.css`:
+
+```
+#phone[data-screen="lesson"]{width:100vw;height:100vh;height:100dvh;border-radius:0;box-shadow:none}
+#phone[data-screen="lesson"] #view{overflow:hidden}
+```
+
+- La raíz `.vj` mide `height:100%` y **no** una altura fija ni `position:fixed` (D:594 la fija; aquí va `position:relative`, que es el contenedor de lo que cuelga, 13.1). El Router le pone `anim-in` a la raíz (ui.js:443-445); eso la deja con transform, y está bien: ella misma es el contenedor.
+- Con `#view` sin scroll, `UI.resetScroll()` ya no sube el paso nuevo: `paint` llama `UI.resetScroll(lado)` y `UI.resetScroll(body)` (ui.js:398 acepta un nodo). En ancho el que se desplaza es `#lesson-body` (D:799); en el teléfono, `.vj-lado`.
+- `aplicarReserva` (:542) solo le reserva hueco al cuerpo si el pie vive dentro de lo que se desplaza (`quienDesplaza(body)` contiene al pie). En ancho el pie está fuera (D:802) y el hueco sobraría.
+- `data-screen` lo pone App al cambiar de ruta (js/app.js:171-172), después de `render`. La guirnalda se mide dentro de `paint` (que ya corre con `setTimeout` 30 ms, :94) y en cada `resize`. **Un solo** `resize` para todo el archivo, puesto una vez como el `visibilitychange` de :1542, que hace `if (S && S.barrio && S.barrio.node.isConnected) S.barrio.guirnalda()`. No se pone uno por lección: de la lección se sale también por «Ir a la misión real» y entrando a otra, que no pasan por `exit`.
+- **Pantalla ancha** (≥700 px y más ancha que alta): la lección llena la ventana y se acuesta (D:778-830). Se decide con las mismas `@media` de D (D:764, :772, :778, :821, :833, :882), **sin** atributo ni medición en JS.
+- **Tableta de pie**: se usa el arreglo del teléfono, centrado (D:764-770: `max-width: 36rem` en `.vj-lado`).
+- **iOS 15**: la app de iPhone se instala desde iOS 15.0 (ios/App/App.xcodeproj, `IPHONEOS_DEPLOYMENT_TARGET`), y Safari 15 no conoce `container`, `cqw` ni `cqh` (D:494, :612, :617-618, :785, :874). Un `--vj-s` con `cqw` ahí deja al vecino sin tamaño. Cada uso va dentro de `@supports (container-type: size)`; antes, fuera, un respaldo aproximado en `vw`/`vh` (por ejemplo `--vj-s: min(100vw, 42vh)`, `--vj-piso: clamp(1.8rem, 5vh, 4.5rem)`). En iOS 15 la figura sale menos ajustada, pero sale. Sin JS para esto. `color-mix` (D:242) lleva antes su color sólido.
+
+**`rem`**: D lo mide todo en `rem` y pone el tamaño de letra de la raíz en `clamp(16px, min(calc(.9vw + 1.2vh), 2.3vw), 28px)` (D:126). Hoy ni el CSS ni el JS de la app usan `rem` (se buscó con grep), así que poner esa regla en `:root` no mueve nada. El riesgo queda anotado en 13.9.
+
+**Orden en `index.html`**:
+- `vj-kit.css` y `vj-escena.css` van **después** de `css/elenco/ramiro.css` (:86) y **antes** de `css/juegos.css` (:91). Así check-juegos.js:219 sigue viendo juegos.css detrás de components, screens y el elenco, y juegos.css puede ganar.
+- `js/core/barrio.js` va después de `js/elenco/escena.js` (:218) y antes de `js/screens/lesson.js` (:281).
+- **`lab/leccion.html` no se edita para cargar nada**: arma su página copiando index.html (:1008-1036), así que hereda las hojas y los scripts. Sí se editan sus lectores del DOM (13.8, P2).
+- **`sw.js`**: los tres archivos nuevos entran en `PRECACHE` (:81) y `VERSION` (:30) pasa a `v1.33.0` en P1, una sola vez. tools/armar-www.js copia **solo** lo que dice PRECACHE: un archivo que falte ahí no llega a la app de iPhone. tools/check-precache.js lo vigila.
+
+### 13.3 Compuerta por compuerta en lesson.js
+
+| Función (línea) | Hoy | Con el molde | Se copia de D |
+|---|---|---|---|
+| `render` 34-96 | col + topBar + body + foot | El árbol de 13.1; `Barrio.escena(rincónDe(l))` en un campo **nuevo, `S.barrio`**. **No en `S.escena`**: ese ya existe (:64) y es el vecino del paso; `paint` lo pone a `null` en cada paso (:745, :775) y lo leen `controlesALaVista`, `loQueSeLee` y `reaccionDelVecino`. Sin `data-pantalla` ni `resize` propio (13.2) | DOM 899-958 |
+| `topBar` 220-235 | pbar, corazones y botón de la idea | hud (`header.lesson-top.vj-hud`) con ✕, camino, vidas, XP y libreta. `textoVidas`/`nombreVidas` (204-212) siguen dando ∞ con Impulso. El camino es un elemento propio con `setFill(pct)` puesto a mano (`finish` :3169 también lo llama). **El ✕ no se esconde nunca**: D esconde el hud entero en la entrada (D:605) y la app empaquetada no tiene botón de atrás; en la entrada se esconden camino, vidas y XP, no el ✕ | 1388-1423 (pintaMarcador, pintaLibreta) |
+| `updateBar` 703-724 | Barra que nunca baja; heart-break | Igual, y además mueve la ficha de Chispa y pinta `#lesson-xp`. heart-break → `vj-rompe` en la ficha | 1448 (pierdeVida, solo la clase) |
+| `viewIntro` 1804-1836 | Frase, «Leer la idea completa», botón «Empezar» | **Entrada**, `data-fase=entrada`: rótulo «Nivel N · Lección M», título enorme y «Hoy te toca con X» (cuelgan sobre la escena por CSS). En el diálogo, Chispa dice `intro.frase`. El `h2.lesson-intro__frase` **sigue en el nodo** con la misma frase y la clase `sr-only`: es a donde va el foco y lo que el banco cuenta como paso. Botones Escuchar y «La idea completa». Primario «Ver el encargo». **Nota**, `data-fase=nota`, en el mismo paso y sin tocar `seq`. Cómo: lo construido trae `alPie()`, y `onPrimary` (:1061) gana una línea al principio: `if (S.phase === 'answer' && S.current && S.current.alPie && S.current.alPie()) return;`. La primera vez `alPie` muestra la nota y devuelve `true`; la segunda devuelve `false` y sigue el `next()` de siempre. La nota se **añade al mismo nodo** (el `h2.lesson-intro__frase` no se rehace, o el banco vería dos pasos) y su título no lleva `.q-title`. El foco va al título de la nota. Lleva `vj-nota` con «ENCARGO DE X», el título, los 3 objetivos (`concept.keys`) y «Premio: XP por cada acierto y 3 estampas». No lleva número de XP porque los multiplicadores lo cambiarían. Chispa: «Hoy te toca con X. Te dejó un encargo: ¿le entras?». Primario «Acepto el encargo». **Sin nombre** (`quienAcompana()` vacío: sin `intro.con` o sin elenco) no hay nota ni «Hoy te toca con»: el primario dice «¡A jugar!» y avanza. Sin `concept.keys`, la nota sale sin lista y la libreta enseña el libro en lugar de casillas (`botonIdea`) | 1601-1622 (pEntrada), 1633-1654 (pNota, sin el «+xp XP») |
+| Sin convertir, niveles 2-8 (`viewConcept` 1707, `viewCase` 1756, `viewApply` 1727) | Tarjetas en el cuerpo | Rincón **plaza** y Chispa grande. El concepto hace de entrada: sub «Hoy jugamos tú y yo», Chispa dice «Primero, la idea.» y la tarjeta va en la zona; la fila de mascota y globo de :1714-1719 se quita (Chispa ya está en la escena). En el caso, Chispa dice «Te cuento un caso real.». Apply conserva su frase. **Mismos botones y mismo `#foot-primary`.** Sin nota, sin estampas y sin la ficha de la libreta | 1241-1268 |
+| `chispaDeLeccion` 1772 / `caraDeChispa` 1777 | Chispa en el pie | Chispa vive en la escena: `S.barrio.chispa(cara)`. Lo de triste → pensando a los 0.7 s se queda, pero el reloj de :418-422 mira `S.turno === turno` y no `quien.isConnected`: la Chispa de la escena sigue conectada en el paso siguiente y se le cambiaría la cara a destiempo. El pie ya no lleva Chispa | escena().chispa |
+| `qHead` 1935-1958 | `.lesson-cab` con fila y el globo del vecino | El letrero **se queda donde está**: es lo primero del nodo del paso, dentro de `#lesson-body`, y en el teléfono cuelga sobre la escena por CSS (13.1). Siempre va en un `div.vj-tarea`; lleva además `.lesson-cab` **solo si hay avisos o vecino**, como hoy (lab/pruebas/elige.js:188 comprueba que sin ellos no hay `.lesson-cab`). Lleva el kicker («ENCARGO DE MAU · 3 de 9», o «Lección N»), con `.lesson-aviso--nuez/--dificil` como `em` dentro de un `span#lesson-avisos` (la consigna sigue con su `aria-describedby`), `h2.q-title` con `step.q` tal cual (a donde va el foco; el banco saca el tipo de ese texto, :492-496), `q-sub` visible y el botón de oír. **Ya no dibuja al vecino**: dentro va solo el `node` del apoderado | 1560-1574 (tarea, kickerDe) |
+| `personaje` 1977-1994 | Elenco.escena según la forma | `'globo'` devuelve un **apoderado** de la escena: `node` es un `span.vj-dice.sr-only` con «Mau dice: …» (lo que el lector de pantalla encontraba antes en el globo, en el mismo lugar del árbol), `momento(m, gesto)` → `S.barrio.pon(quien, m, gesto)`, `di(t)` → cambia el texto del `span` y el del diálogo con la placa de ese vecino (y lo muestra si estaba escondido), y `leer` igual que el Elenco. `'avatar'` sigue dando un avatar real (chat, numero). Así regateo, numero y chat casi no cambian, y `controlesALaVista` (:962) sigue encontrando al vecino dentro de `.lesson-cab` | escena().pon |
+| Caja de diálogo (nueva, en `paint` 730-803) | — | Habla en cuatro momentos: la entrada y la nota (Chispa), un paso con `quien` y `dice` (el vecino) y el veredicto (Chispa, con la explicación). **En un paso sin `dice` se esconde** (`hidden`): no se escriben frases nuevas por tipo y el letrero conserva su `q-sub`. Decir ahí `step.sub` y esconder el `q-sub` rompía voz.js:356-357, que cambia el texto del `q-sub` cuando no hay micrófono, y el diálogo se quedaba diciendo «toca el micrófono». Si `document.hidden` **o con movimiento reducido**, se escribe completa de una vez. Con `data-juego=chat` se esconde | 1489-1541 (teclea, di, muestra), sin el botón `#vj-toca` |
+| `setFoot` 350-488 | idle, sin, ok y ko; Chispa, título, nota, cita, guardado, ¿por qué? | Mismos estados y mismas clases dentro de `.lesson-foot__msg.vj-veredicto`: k «¡Bien!» / «Todavía no», título, cita, fichas y guardado. Las fichas: «+N XP» con el delta real `round(S.xp después) − round(S.xp antes)`, **solo si N > 0** (el repaso no suma); «−1 vida» **solo si `Store.state.hearts` bajó** (no con Impulso, ni en el repaso, ni en un tipo `sinVida`); «Va de nuez al final» **solo si `vuelve`** (:1151; nunca en una lección sin convertir); la estampa solo en una convertida, con acierto y con `clave`. «Ver la idea» y «Explicar mi error» se quedan. La explicación (`__nota/__p/__remate`) se escribe en el diálogo y en el pie **se queda, con `sr-only`**: así no sale dos veces en pantalla y el banco y el lector la siguen encontrando donde siempre. **El botón**: `setFoot` reescribe la clase entera de `#foot-primary` en :482 (`'btn btn--block btn--lg ' + …`); `vj-btn` y `vj-btn--ko` se ponen ahí, o se pierden en el primer veredicto. `#hint-btn` trae estilos en línea (:264-266) que le ganan a cualquier hoja: se quitan para vestirlo de `.vj-btn--chico`. **La regla de enfocar o anunciar no cambia** | 716-726 (veredicto) |
+| `juzgar` 1129-1221 | Sonido, buzz, FX.burst | Lo mismo, y además la escena: con acierto, `reacciona('festeja')`, `onda` y `focos(resueltos)`; el sello, la racha y el +XP que vuela (13.7). Con fallo, `reacciona('nubla')` y `noConvence(true)`. La cara del vecino la sigue poniendo `reaccionDelVecino`. **El ejercicio corregido se queda a la vista** (3.9-13) | 1874-1955 **sin** los +5 XP por jugada; 1428-1447 (sumaXP) |
+| `reaccionDelVecino` 1344-1364 | Gesto en `S.escena` del Elenco | Sin cambios cuando `S.escena` es el apoderado: su `momento` ya llega a la escena. Cuando es un avatar de verdad (chat, numero), además `S.barrio.pon(step.quien, momento, gesto)` | — |
+| `avisaSinEnergia` 1239 / `noHearts` 3038-3074 | Modal «se acabó la energía», no se cierra solo, `tapa` | Igual: es un modal (z 9300) y queda encima del molde. La ficha de vidas se pone a 0 con `vj-rompe`. Con Impulso nunca sale | — |
+| `useHint` 285 / `updateHintBtn` 276 | `#hint-btn` en el pie | Igual, vestido de `.vj-btn--chico` (sin sus estilos en línea); descartarIncorrecta (:306) sigue con `.opt` e `is-dim` | — |
+| `hojaIdea` 1857-1916 y `abreHoja` 1610 | Hoja, `tapa()`, resaltado | **Igual, sin cambios de contenido** (UI.sheet; `tapa` y `ajustaPausa` **siguen parando los relojes**). No se le añaden los objetivos como `vj-obj`: las tres ideas ya están en su tarjeta (:1655-1660), y la hoja vive fuera de `.vj`, donde `rem` crece con la ventana | — |
+| `finish` 3149-3254 / `cierreDe` 3272 | `.finish` con rayos, mascota xl, h2.h1, stats, racha, captura, Anuncios y botones | Ver 13.3b. **La cuenta (completeLesson, touchDay, addXP, monedas 12/4) no se toca** | 1971-2056 (pFinal), con el mapa y el desglose (corregido en P3) |
+
+**13.3b El final** (P3), con `data-fase=final`:
+- El título dice «¡Perfecto!» sin errores. Si hubo errores dice «¡Encargo cumplido!» en las convertidas y «¡Lección completada!» en las demás. Es el `h2.h1` de `.finish`, **dentro de `#lesson-body`** (leeFinal del banco lo lee ahí); en el teléfono cuelga sobre la escena con la piel del letrero, como el del paso (13.1). No se pinta otro en `.vj-sobre`. El guion del banco cambia «¡Lección completada!» por lo de arriba en las convertidas.
+- La escena muestra a `cierre.quien` con su momento (acierto si se lo ganó) y a Chispa de fiesta. Por eso `.finish` ya **no** dibuja la mascota xl con rayos ni `cierre.vecino` (:3180-3186): saldrían dos veces. Las líneas de `cierre.node` se quedan.
+- Estrellas 3/2/1 según `S.errors` (0 / 1 / 2 o más). **Solo se ven, no se guardan.**
+- Las frases de `cierre` y la tira de la libreta con las 3 ideas (las que faltan salen con «?»).
+- Se quedan `.finish__stats` (XP ganado, Aciertos, Tiempo), la tarjeta de racha, captura o reflexión, y Anuncios. **Corregido en P3**: el encargo de P3 pidió el desglose de XP de D:2010, y se añade con los números reales de `finish` («Aciertos +A · Encargo +L · Bono sin errores +15», y «×2 con XP doble» o «a la mitad sin energía» según `Engine.xpMultiplier()`, que solo se lee para decirlo: lo aplica `addXP`). El texto «Bono sin errores» vive ahí (el banco lo sigue encontrando) y el chip suelto se quita.
+- **Corregido en P3**: también se añade el mapa chico (D:2016-2029), sin lógica nueva: lee `Engine.pathState()` (la misma cuenta con la que la Ruta decide hecho, abierto o con candado) filtrado por el nivel de la lección, y «Sigue: …» es `Engine.activeNode()`. Una lección que no está en la Ruta no lo lleva. La Ruta se viste en la ronda siguiente; esto solo la resume.
+- «Ir a la misión real» (`vj-btn--morado`) y «Seguir» (`vj-btn--sec`). Sin misión, solo «Seguir» (`vj-btn--ok`). Los dos pegados abajo de lo que se desplaza.
+- Las insignias y los rangos salen en modal por encima (award → showBadge → UI.queueModal, engine.js:442-460): no se meten en el final.
+- Sound.complete y FX.celebrate ya suenan hoy (:3174-3175). No se copian los papeles `vj-papel`.
+
+**Cómo quedó en P3** (para P4 y la ronda siguiente):
+- **El título**: «¡Encargo cumplido!» sale cuando hubo errores **y** la lección tiene vecino (`quienAcompana()` no vacío, es decir `intro.con` con elenco); una convertida sin vecino dice «¡Lección completada!», como las demás. Va en `div.vj-arriba.vj-final__cab > h2.h1.vj-letrero.vj-letrero--oro`: en el teléfono cuelga sobre la escena (y `acomodaEscena` lo mide); en ancho cuelga sobre el lado libre de la escena; en el teléfono acostado va en el panel.
+- **El veredicto**: la raíz pasa a `data-fase=veredicto` en `juzgar` (y vuelve a `juego` en el paso siguiente). En el teléfono el letrero del ejercicio se desvanece mientras dura el veredicto para dejar ver el sello (sigue en el árbol para el lector); en el chat no. El desglose del acierto nace plegado **en todas las lecciones**, no solo en las convertidas: abierto no cabe en el teléfono. «Ver la idea» y «Explicar mi error» van en `.lesson-foot__fila`, junto a `#foot-primary`, como `btn vj-btn vj-btn--sec vj-btn--chico` (con `.btn` para el banco).
+- **La explicación**: si Chispa la dice en la caja de diálogo, en el pie va dentro de un `div.sr-only` (las clases `__nota/__p/__remate` intactas); donde la caja no sale (el chat) se ve en la tarjeta.
+- **El cierre**: `cierreDe` ya no dibuja al vecino; devuelve `{ quien, nombre, dice, festeja, lineaDice, node }`. La escena lo pone con su momento y su frase la dice él en la caja de diálogo (la línea del final queda `sr-only`). Sin cierre con frase, Chispa dice una frase corta y sin prometer: «¡Perfecto! Esa lección la sacaste tú.», «¡Lo logramos! Lo que se nos fue, ya lo vimos de nuez.» o «¡Lección completada! Paso a paso, así se aprende.».
+- **El marcador**: al terminar, `#lesson-xp` pasa al `gained` real (lo mismo que dice «XP ganado»).
+
+**Pantallas chicas, teclado y accesibilidad.**
+- **Pantalla baja** (D:833-880): la escena se encoge hasta 9rem y el pie queda sticky. El teléfono acostado sigue D:882-885.
+- **Teclado del sistema**: si un campo de texto tiene el foco (write, la reflexión o la captura del final), `.vj` lleva `vj--teclea` y en el teléfono la escena se pliega. Lo pone **un solo** `focusin`/`focusout` en la raíz, puesto en `render` (P2), que usa `esCampoDeTexto` (:999). Ningún ejercicio lo toca. numero tiene su teclado propio y no lo necesita.
+- **Bordes del iPhone**: `env(safe-area-inset-*)` en el hud (arriba) y en `.vj-lado` (abajo). Ya existe `--safe-b` (tokens.css:97).
+- **Voz** (voz.js): el permiso del micrófono se pide igual que hoy, al tocar. El aviso sale en la zona, no en el diálogo.
+- **desliza**: el arrastre sigue con `pointerdown` y `touch-action: pan-y` (desliza.js:336/363/397). La escena es `pointer-events:none`, así que no le roba gestos.
+- **Lector de pantalla**: `aria-live` solo en `#lesson-anuncio` y en el hilo del chat. Escena, diálogo y fx van con `aria-hidden`. El foco va a la consigna como hoy (`enfocaConsigna` :887 la busca en el nodo del paso, donde sigue). Lo que dice el vecino lo encuentra en el `span.vj-dice` del letrero, justo después de la consigna, como antes en el globo.
+- **Hojas y avisos**: «La idea completa», «Explicar mi error», la pregunta de salir, el aviso de energía y las insignias viven fuera de `#phone` (index.html:152-155) y quedan encima del molde sin cambios.
+
+**Cómo quedó en P2** (para P3 y P4; lo que cambió respecto a lo de arriba):
+- **La fase** la pone `preparaEscena(step)` en `paint` y en `seCayo`, antes de construir: `entrada` para `intro` y `concept`, `juego` para todo lo demás (también `case` y `apply`); `alPie` la pasa a `nota` y `finish` a `final`. `data-juego` es el tipo del paso. `preparaEscena` también calla el diálogo, pone la escena en calma, al vecino del paso (o al anfitrión, o a nadie) en reposo y a Chispa con la cara de reposo.
+- **Cuánto mide lo que cuelga**: `--vj-tope` no es fijo por fase como en D. `acomodaEscena()` (al pintar, a los 320 ms y en el `resize`) mide el primer `.vj-arriba`/`.vj-tarea` que de verdad cuelga contra la raíz y lo escribe en la raíz (`--vj-tope` en px); si nada cuelga (el ancho, la nota) lo quita y vale `--vj-hud-h`. La escena del teléfono mide al menos `max(9rem, --vj-tope + 7rem)`, no 9rem: con 9rem el letrero largo caía encima del lado.
+- **El lado y el diálogo**: el que se desplaza en el teléfono es `.vj-lado`, y recorta; por eso la caja de diálogo no monta sola sobre la escena (D:643) sino que la raíz lleva `vj--habla` mientras alguien habla, y entonces todo el lado sube 2.9rem con 1.2rem de relleno (la placa se ve). Sin nadie hablando el lado no sube y `--vj-alza` vale 0 (no se ve el corte del vecino). `habla(quien, texto)` y `calla()` son las dos puertas del diálogo; en `data-juego=chat` `habla` calla.
+- **El pie**: `#foot-primary` ya no lleva `.btn`: es `vj-btn vj-btn--grande` (+ `--ok`/`--ko` en el veredicto, + `vj-late` en la entrada y la nota). `#hint-btn` es `vj-btn vj-btn--sec vj-btn--icono lesson-pista` (como el botón de icono de D, no `--chico`). El pie lleva también `vj-pie`. Chispa ya no va en el pie: `setFoot` le pone la cara en la escena, y el «triste → explica» de los 0.7 s mira `S.turno` y `S.phase === 'feedback'`. El veredicto conserva su aspecto viejo (lo hace P3), con el pie a lo ancho del lado.
+- **La entrada**: el botón de la idea dice «La idea completa» (antes «Leer la idea completa») y es un `vj-btn`, no un `.btn`; el guion `idea` de lab/pruebas/ejemplo.js ya lo busca así. El título enorme lleva una palabra por `span`, con su retraso en línea.
+- **Escena y vecino**: `reaccionDelVecino` mueve la figura del barrio también cuando `S.escena` es un avatar de verdad (o no hay), no solo con el apoderado (que trae `apoderado: true`). (Nota de P2, ya vieja: desde P3 `juzgar` sí hace `reacciona('festeja'/'nubla')`, `onda`, `focos` y `noConvence` en `veredictoEnEscena`, junto con el sello y el +XP que vuela.) `finish` sí pone la escena de fiesta y a Chispa `party`.
+- **Para P1b**: con Chispa sola en la plaza (`.vj-esc.is-sola .vj-fig__chispa`, bottom 0) los pies le quedan detrás de la caja de diálogo en el teléfono, porque no sube con `--vj-alza` como el vecino. Sale entera cuando no hay diálogo.
+
+### 13.4 Los 17 tipos dentro del marco (P4)
+
+**Cartas gordas** (quiz, tf, multi, sim y elige):
+- El botón conserva `opt` y sus estados (`is-selected/is-correct/is-wrong/is-dim/is-locked`) y suma `vj-carta`. Sus partes suman la clase del kit: `opt__key` + `vj-carta__letra`, `opt__body` + `vj-carta__t`; `opt__mark` sigue recibiendo ✓ o ✕. Más `aria-pressed`. **Corregido en P4**: `vj-carta__marca` no va sobre `opt__mark`, porque en el kit es la letra grande de marca de agua (D) y la ✓/✕ la taparía; es un `span` aparte con la letra y `aria-hidden`, así el nombre del botón sigue siendo la letra y el texto. Lo arma `cartaGorda(letra, texto, alTocar, extra)` en lesson.js, y `pulsada(b, si)` pone `is-selected` y `aria-pressed` juntos.
+- **Un solo juego de estados**: el código no pone `is-elegida/is-bien/is-mal` del kit. juegos.css viste los de la app con la piel del kit: `is-selected` = elegida, `is-correct` = bien, `is-wrong` = mal.
+- juegos.css gana con `#phone[data-screen="lesson"] .opt.vj-carta`.
+- elige no usa `.opt`: sus botones son `.jg-elige__opt` (elige.js:56). Suman `vj-carta` igual.
+- Medidas mínimas: **56 px de alto**, 2 columnas solo si caben 2 de ≥160 px y texto ≥17 px.
+- Los demás tipos **conservan su interfaz** dentro de `.vj-zona`.
+- **check-juegos.js mide en px**: su `px()` (:547-550) no entiende `rem` y cuenta 0, así que una regla en `rem` que le gane al alto de algo que se toca da rojo. P2 le enseña `rem` contando 16 px (el mínimo de la letra raíz, el peor caso) antes de escribir la sección vj- de juegos.css.
+
+| Tipo (n.º) | Archivo | Forma | Cambio mínimo |
+|---|---|---|---|
+| quiz 58, multi 41, sim 37 | lesson.js exQuiz 2154, exMulti 2273, exSim 2844 | Carta gorda | Añadir clases `vj-carta*` y aria-pressed (Sound.select ya suena al tocar, :2162) |
+| tf 18 | exTF 2227 | La frase `.vj-frase` y 2 `vj-carta--lado` (Verdadero / Falso) | Igual |
+| elige 7 | js/juegos/elige.js:79 | Carta gorda; no tiene respuesta mala | Clases en sus opciones |
+| order 30 | exOrder 2363 | Propia | Filas de ≥48 px; solo CSS |
+| write 43 | exWrite 2929 | Propia | Solo CSS (`vj--teclea` lo pone la raíz) |
+| slider 14 | exSlider 2651 | Propia | Mango de ≥44 px; solo CSS |
+| match 13 | exMatch 2457 | Propia | Botones de ≥48 px; solo CSS |
+| fill 6 | exFill 2543 | Propia | Solo CSS |
+| desliza 6 | js/juegos/desliza.js | El mazo de D vestido sobre las clases `jg-` | Solo CSS (D:689-713 llevado a `.jg-mazo…`) |
+| error 5 | js/juegos/error.js:62 | Propia | Solo CSS |
+| arma 4 | js/juegos/arma.js:146 | Propia | Solo CSS |
+| numero 3 | js/juegos/numero.js:183 y 238-247 | Propia, con su teclado | :183 lee `#lesson-foot`, que sigue existiendo; el avatar sigue (forma `'avatar'`) |
+| chat 1 | js/juegos/chat.js | **Teléfono `vj-tel`** | Ver abajo |
+| regateo 1 | js/juegos/regateo.js:83, 166-167 y 240 | Propia | Pide `'globo'`, ahora el apoderado: `momento` y `di` (:166-167) mueven la figura de la escena y el diálogo, y su `node` (:240) es el `span.vj-dice`. El juego no cambia; su guion sí (13.1) |
+| voz 1 | js/juegos/voz.js:357 y 387 | Propia | :357 busca `.q-sub` dentro de la cabecera: sigue en el letrero |
+
+**El teléfono del chat**:
+- Por CSS, `.jg-chat` se viste de `vj-tel` (D:658-686) y el diálogo se esconde con `[data-juego=chat]`.
+- chat.js solo hace dos cambios. Pone `data-quien` en `.jg-chat`; la batería al 4 % sale **solo con mau**, por CSS. Y en `cierra()` (217-261) añade `res.sello` = el texto del sello. **Es la única ampliación del contrato L**: lesson.js usa `res.sello` para el sello de la escena y, si viene, no lo repite. P4 la anota también en 3.4 (el resultado), que es donde la busca quien escribe un juego. Sin `res.sello`, el sello dice «¡Bien!» o «Idea ganada · <corto>» (13.6), como D:1898.
+- El sello `.jg-chat__sello--gana/--visto` se queda dentro del teléfono porque el banco lo lee.
+
+**Cómo quedó en P4** (para la ronda siguiente):
+- **Cartas**: `cartaGorda`/`pulsada` en lesson.js (quiz, tf, multi, sim); elige con `vj-carta` en elige.js. multi lleva `vj-carta--varias` (el cuadrito es un círculo que se palomea) y tf, `vj-frase` + dos `vj-carta--lado`.
+- **El chat**: la plática se desplaza **dentro** del celular (`max-height` en el hilo) y chat.js baja el hilo a lo último (`alFondo`); así el teléfono no crece con cada mensaje. `res.sello` sale **solo al ganar**.
+- **La compu**: con 1180 px o más de ancho, las cartas van en dos columnas (la non a lo ancho); en 1024 siguen en una, porque el panel mide 40vw y el texto quedaba partido. Con 860 px de alto o menos, lo de interfaz propia y las cartas se aprietan con `max(44px, …rem)` / `max(56px, …rem)`: la letra raíz ahí mide 21 px y nada cabía. check-juegos aprendió a leer `max()` y `min()`.
+- **order**: el hueco vacío (un `div`, no se toca) es más bajito; el lleno y el corregido no cambian. **fill**: la frase lleva `vj-relleno` y toma la letra de la zona.
+- **Lo que se acepta**: en 360×640 y en 1366×768, ordenar de 5-6, multi de 6, error y emparejar piden desplazar la zona para ver el final de las opciones (13.9). En 360×640, cuando `controlesALaVista` baja la zona, la caja de diálogo puede quedar cortada arriba (se lee subiendo; el texto también está en el letrero para el lector).
+
+### 13.5 Con vecino, sin vecino y de visita
+
+- **El rincón es del anfitrión**, `intro.con`. En el nivel 1, de n1-01 a n1-07: beto, mau, vale, mau, beto, lupe, vale. Ramiro nunca es anfitrión en el nivel 1; sale en el cierre de n1-07 sobre el rincón de vale. (La lección de prueba `lab/pruebas/regateo.js` sí lo trae de anfitrión.)
+- **Sin vecino**: las lecciones sin `intro.con`, que son todas las de los niveles 2-8, van a la plaza. Ahí sale Chispa sola y grande.
+- **De visita**: si un paso trae un `quien` distinto del anfitrión, `S.barrio.pon(invitado, momento)` lo pone en el rincón del anfitrión, en su lugar (la figura es una sola, D:1325-1333), con su placa en el diálogo; «pasa por ahí». Visitas del nivel 1: vale en n1-01 y n1-06, lupe en n1-02, beto en n1-04, ramiro en n1-05 y n1-07.
+- Los pasos sin `quien` muestran al anfitrión en reposo (`paint` llama `S.barrio.pon(anfitrión, 'reposo')`). El final muestra a `cierre.quien`.
+- Si un rincón todavía no existe (P1b sin terminar), `Barrio.escena` cae a la plaza: **nunca falla**. Dos cuidados en `barrio.js` (P1): `data-rincon` dice el rincón que **de verdad** se pintó (D:1307 escribe el pedido); y Chispa sale grande solo cuando **no hay vecino** en la figura, con una clase `is-sola` que pone `pon(null)`, no con `[data-rincon="plaza"]` (D:579). Si no, en la plaza de reserva Chispa grande tapa al anfitrión.
+- La API es la de D: `escena(id)` devuelve `{ node, pon(quien, momento, gesto), chispa(cara), reacciona(tipo), onda(), grupos(n), focos(n), noConvence(si), guirnalda() }`. **No hay `Barrio.pon` suelto.** `grupos(lesson.steps.length)` al empezar y `focos(cuántos S.resueltos)` en cada acierto.
+- **Cómo quedó en P1** (js/core/barrio.js, para P2): `Barrio.escena(id, { quien, cara, quieto })` ya pone al anfitrión en reposo al crearse (`quien` lo cambia; `null`, nadie) y arma la guirnalda contra la ventana; al colgar el nodo hay que llamar `guirnalda()` para medirla contra su caja. El control trae además `rincon` (el que se pintó), `vecino` (el anfitrión) y `quien` (el que está en la figura). `pon` sin `gesto` usa `Elenco.gesto` (como el Elenco) y marca `is-fallo` también con el momento de fallo propio del vecino (el `seva` de Ramiro). También hay `Barrio.existe(id)`, `Barrio.rincones` y `Barrio.NO_CONVENCE`. La escena (`.vj-esc`) es un contenedor de tamaño y trae su propio tamaño de figura (`--vj-s-auto`, el de D para el teléfono, con respaldo de iOS 15): juegos.css solo pone `--vj-s` y `--vj-fig-x` en `.vj-escena` donde quiera otro (el ancho, D:785-786) y `--vj-hud-h`/`--vj-tope` en `.vj`; sin ellos valen 0. lab/barrio.html muestra cómo, con un marco de muestra.
+
+Colores de placa con contraste ≥4.5 sobre blanco:
+- Ya existen chispa `#c4420a`, mau `#1376b0` y lupe `#2f7d4f` (D:642-655).
+- P2 añade beto, vale y ramiro, y los comprueba.
+
+Lo que dice cada vecino cuando una respuesta no lo convence (`NO_CONVENCE`, en barrio.js) va en su voz: Mau en minúsculas y sin acentos, nadie es villano. D trae mau y lupe (D:1298) y entran en P1; beto, vale y ramiro los añade P1b, que es el dueño de barrio.js.
+
+### 13.6 Estampas y libreta
+
+La opción más simple y honesta:
+- Una estampa es **una idea de `concept.keys` ganada en esta sesión**: un paso con `clave: k` contestado bien, a la primera o en el repaso.
+- La libreta del hud y la tira del final las cuentan de 0 a 3.
+- **El texto corto de cada idea** sale como en D:1060-1062: lo que va antes de « = » en la key. Solo 6 de las 21 keys del nivel 1 traen « = » (las tres de n1-02, una de n1-03, dos de n1-06); las otras 15 miden de 27 a 83 letras. Sin « = »: en la nota va la key entera, cortada a 2 renglones con `line-clamp` (entera está en «La idea completa»); en el sello y en la tira del final va solo «Idea 1/2/3». Así no hacen falta datos nuevos y nada se desborda en 360×640.
+- **No se guarda nada en Store**, ni estampas ni estrellas.
+- No da XP, monedas ni insignias, así que no hay premio repetido. Es la misma idea que ya resalta `hojaIdea`, puesta a la vista.
+- Si en el futuro se quiere guardar, el campo se llamará `ideas` en el progreso de la lección; **no es de esta ronda**.
+
+### 13.7 Sonido y vibración
+
+Se usan **solo** `Sound.*` (js/core/audio.js) y `FX.*` (js/core/fx.js), sin WebAudio nuevo.
+
+| Momento | Hoy | Con el molde |
+|---|---|---|
+| Tocar una carta | `Sound.select` (exQuiz :2162) | Igual |
+| Acierto y fallo | `Sound.correct`, `buzz(20)`, `FX.burst(pie)` / `Sound.wrong` (lesson.js:1185-1187, :1215) | Igual |
+| Vida perdida | `Sound.heartLost` y buzz desde loseHeart (engine.js:194-207) | Igual |
+| Cae el sello | — | `Sound.whoosh` |
+| El +XP llega a la ficha | — | `Sound.xp` |
+| La estampa llega a la libreta | — | `Sound.select` |
+| Racha ×3 o más | — | `Sound.streak` y el letrero (`S.racha` es solo un contador para lo que se ve) |
+| Final | `Sound.complete` y `FX.celebrate()` (:3174-3175) | Igual |
+| Diálogo escribiéndose | — | **Sin** `Sound.type`: sonaría en cada letra |
+
+### 13.8 Los paquetes
+
+Cada archivo tiene un solo dueño a la vez. El orden es **P1 → P1b ∥ (P2 → P3 → P4)**: P1b puede correr mientras corren P2, P3 y P4, porque sus tres archivos no los toca ningún otro. Si P2, P3 o P4 necesitan algo de `barrio.js` (una función, un arreglo de la API), no lo escriben: lo anotan en su avance y lo hace P1b, o P1 si todavía no terminó.
+
+| Paquete | Archivos (solo estos) | Qué entrega | Hecho cuando |
+|---|---|---|---|
+| **P1 · Kit y barrio** | `css/vj-kit.css`, `css/vj-escena.css`, `js/core/barrio.js` (rincón de **mau** y **plaza**, `NO_CONVENCE` de mau y lupe), `index.html`, `sw.js` (PRECACHE y VERSION v1.33.0), `lab/barrio.html` (página de muestra nueva) | Las piezas y `Barrio.escena('mau'\|'plaza')` con la API de 13.5, con `data-rincon` verdadero, `is-sola` y el respaldo de iOS 15 (13.2) | La página de muestra se ve en 390×844, 360×640 y 1366×768 oscuro, más una en claro; con movimiento reducido sale quieta; `Barrio.escena('beto')` cae a la plaza con el vecino visible y Chispa chica; la app sin cambios a la vista; `check-precache`, `check-juegos` y `check-lecciones` en verde |
+| **P1b · Rincones** (junto a P2, P3 y P4) | Solo `js/core/barrio.js` (añade a `RINCONES` y a `NO_CONVENCE`), `css/vj-escena.css` y `lab/barrio.html` | Lupe: la fonda por dentro, con mostrador. Beto: la panadería, con vitrina y el frasco de la concha 200 (sin precio). Vale: el cuarto-estudio (el aro de luz no se pinta en el rincón: lo trae ella en su tripié). Ramiro: la bodega con costales (la calculadora de 1994 la trae él en la mano, no está en la pared). Cada uno con su repisa para Chispa, y el «no me convence» de beto, vale y ramiro en su voz | Los 4 en la página de muestra, con cada vecino en su rincón y Chispa sin tapar a nadie en 360×640 |
+| **P2 · Marco 1** | `js/screens/lesson.js`, la sección vj- de `css/juegos.css`, `css/base.css`, `lab/leccion.html`, los guiones del banco (`lab/borradores/n1-0X.js` y `lab/pruebas/*.js`, solo su parte «SOLO PARA EL BANCO») y `tools/check-juegos.js` (que `px()` entienda `rem`, 13.4) | La raíz y la escena, el marcador (hud), entrada y nota, Chispa en la escena, letrero y diálogo, el apoderado de `personaje`, `vj--teclea`, el ancho completo y las placas de beto, vale y ramiro | **Antes de tocar nada**: corre los 7 borradores con los tres guiones y guarda en su carpeta el `final.datos`, `despues` y `pasos.length` de cada uno (es la línea base de P3). **Al terminar**: las 7 llegan a «fin» en los tres guiones (acierta, falla, recupera); los guiones cambian `{ pie:'Empezar' }` por «Ver el encargo» y «Acepto el encargo»; los selectores de la lista de 13.1 apuntan a lo nuevo (`.lesson-cab .vj-dice` en lugar de `.lesson-cab .pj-globo`; `.vj-dice` en regateo; la figura `.vj-fig__vecino` en lugar de `.pj-escena--globo svg`), y el banco lee la Chispa de la escena (`.vj-fig__chispa .mascot`) donde leía `.lesson-foot__chispa`. n2-01 se abre y avanza con tres toques a `#foot-primary` hasta el ejercicio de ordenar, como ios-capturas:96-97, **comprobado con UI/foto.js o Edge sin ventana**. `tools/ios-capturas.js` **no se corre**: reescribe ios/capturas/ |
+| **P3 · Marco 2** | Los mismos que P2 (cuando P2 ya terminó) | Veredicto, fallo, racha y +XP que vuela, sello, estampas, el final con estrellas y la tira de la libreta (13.3b) | leeVeredicto y leeFinal del banco siguen leyendo `.lesson-foot__t/__nota/__p/__remate/__cita`, `.finish .h1` y `.finish__stats`; con los 7 × 3 guiones, `final.datos` y `despues` (vidas, xp, monedas) **dan lo mismo que la línea base de P2**, y `pasos.length` también (el repaso sigue igual); el modal de insignia sale encima del final (con `&nuevo=1`, la primera lección da insignia) |
+| **P4 · Los 17 tipos** | `js/juegos/*.js`, `css/juegos.css`, `lesson.js` (solo `ex*`), los guiones de `lab/pruebas/*.js` y `tools/check-juegos.js` (añadir `css/vj-kit.css` a su lista, :429) | La tabla de 13.4, el teléfono del chat y `res.sello` | Las 9 pruebas de `lab/pruebas` en verde con todos sus guiones; los 7 borradores siguen en verde; **las 43 de los niveles 2-8** no están en el banco (solo carga borradores y pruebas), así que se recorren por CDP con UI/foto.js como base: abrir cada una con `UI.Router.go('lesson', { id })`, tocar opciones y `#foot-primary` (y «Seguir aprendiendo» si sale el aviso de energía) hasta ver `.finish`, sin errores en la consola. El guion va en la carpeta del agente o en `lab/_tmp-P4-*.html`, y se borra; capturas vistas |
+
+Todos los paquetes:
+- Capturas **vistas** en 390×844, 360×640 y 1366×768 oscuro, más una en claro.
+- Los verificadores en verde.
+- Cada quien va anotando lo suyo en el avance.
+
+### 13.9 Riesgos y lo que no entra en esta ronda
+
+**Riesgos**:
+- El `rem` de la raíz: una pantalla futura dentro de la columna de 460 px saldría con letra de escritorio. Regla: fuera de `.vj` no se usa `rem`.
+- `color-mix` y container queries en iOS 15: respaldo antes de cada uso (13.2). En iOS 15 la figura sale con un tamaño aproximado.
+- 360×640 queda apretado: la escena baja a 9rem y el letrero se acorta a una línea. Las lecciones de la app traen más que D (order de 6, match, sim con texto largo, el final con estadísticas, captura y anuncio): ahí `.vj-lado` se desplaza, y eso se acepta.
+- Lo que cuelga sobre la escena depende de que ningún antepasado tenga transform (13.1). Un `anim-in` o un `stagger` puesto de más lo baja al panel sin dar error: se ve en las capturas, no en los verificadores.
+- Diferencias con D que se aceptan: en un paso sin `dice` el diálogo no sale (D hacía decir la consigna a Chispa); el ✕ se ve también en la entrada. (El mapa chico y el desglose de XP del final sí entraron, en P3.) El sello de fallo es el «no me convence» de la escena (`noConvence`), con su propio texto.
+- `lab/pie.html` puede verse raro, y se acepta.
+- Las capturas del App Store se ven distintas: hay que rehacerlas después, con ios-capturas (lo decide el dueño; ninguno de estos paquetes lo corre).
+
+**No entra**:
+- La misión real y las otras 16 pantallas. El mapa conserva sus 10 ideas y se viste en la ronda siguiente con este mismo kit.
+- Chispa 3D o en Rive.
+- Guardar estampas o estrellas.
+- Sonidos nuevos.
+- Lecciones nuevas o datos nuevos por lección.
+- Cambiar vidas, XP o el repaso.
+
+**Corrección a este plan**: la sección 1.2 decía «prefijo jg-/lesson-» y «un solo css/juegos.css». Ahí mismo quedó anotado que el molde añade `vj-` y dos hojas. `components.css` sigue sin tocarse.
+
+### 13.10 Cómo quedó tras la comprobación
+
+Cuatro revisores (teléfono, ancho, casos raros y código) jugaron el molde y dejaron 28 hallazgos. Esto es lo que cambió al arreglarlos; todo es presentación (CSS y lesson.js), el motor no se tocó.
+
+**La figura en el teléfono (y en la tableta de pie)**
+- Tamaño fijo, sacado de la ventana: `--vj-s: min(116vw, 54vh)`. Ya no depende del alto que le deja el lado, así que no brinca entre pasos (antes 458 px en la nota y 94 en el veredicto; ahora 344×459 en todos los pasos a 390×844, y 420×560 en 768×1024).
+- Va anclada arriba, con la cabeza justo bajo lo que cuelga (`--vj-tope`); la escena la recorta y el lado la tapa de abajo, de busto.
+- Si la cara no cabe entera, `vigilaFigura()` (lesson.js: al pintar, al cambiar el pie y con un ResizeObserver de la escena) pone `vj--sin-figura` y la figura se esconde completa; Chispa, junto al vecino, se esconde sola con `vj--sin-chispa`. Nunca una cara cortada ni una figurita. Pasa en el número, el ordenar y el quiz largo a 390, y en casi todo a 360×640.
+- En el veredicto la figura sube hasta el marcador (`--vj-sube`, con transform) y la escena le guarda sitio a su cara. (Al principio solo si la pantalla medía más de 700 de alto; desde 13.11 a cualquier alto, con la barbilla medida.)
+- El sello va arriba a la derecha (bajo el letrero en el chat) y la racha arriba a la izquierda; «no me convence» se ancla a la orilla derecha de la pantalla, en dos renglones si hace falta.
+
+**El panel en el teléfono**
+- La explicación del veredicto se lee en la tarjeta del veredicto; la caja de diálogo se calla durante el veredicto (antes repetía lo mismo y empujaba la tarjeta).
+- La caja de diálogo va pegada arriba del lado (sticky) al desplazarse; `aLaVista` cuenta su alto.
+- Los huecos vacíos del ordenar van en un renglón de fichas (`vj-ranuras`) en lugar de una lista de renglones vacíos.
+- El número no pinta el avatar del vecino dentro del molde (ya está en la escena).
+- Ya no se reserva relleno abajo del cuerpo dentro del molde (dejaba cientos de píxeles vacíos al final).
+
+**Toques**
+- Tras pintarse un pie (y los tres botones del final) hay un respiro de 450 ms para los toques de verdad (`isTrusted`): un doble toque ya no se salta la nota del encargo, el veredicto ni abre la misión. Los guiones del banco no cambian.
+- El +XP y la estampa salen del sello (antes arrancaban en la esquina 0,0) y el marcador no se mueve en el final.
+
+**Tema claro y legibilidad**
+- Tema claro: el título y su frase van en tinta, con sombra dorada; la bocina del letrero se oscurece; el botón apagado es gris con letra oscura.
+- Tema oscuro: el título lleva un halo oscuro y se lee aunque pase sobre la luna.
+
+**Ancho (tableta acostada, compu)**
+- El ajuste de «ancho bajito» llega hasta 900 px de alto (antes 860: 1536×864 se quedaba fuera). Ahí se aprietan el diálogo, el botón grande, las separaciones y el título del letrero, y el teclado del número va en dos filas de seis.
+- Las cartas del quiz van en una columna también en la compu: en dos quedaban de unas 12 letras por renglón y partían palabras con guion. Elegir varias sigue en dos, sin guiones.
+- En el veredicto la zona guarda min(11rem, 30vh) para el ejercicio corregido y cede primero; la tarjeta del veredicto se desliza dentro del pie con sus botones pegados abajo.
+- La entrada de las lecciones sin vecino achica el título y pone un degradado abajo si el concepto no cabe.
+- 1024×768 (proporción hasta 3/2): la figura crece hasta 1,15 del lado libre (462×618; antes 362×483).
+- Teléfono acostado (844×390): la fila de botones del veredicto va pegada abajo dentro del pie, sobre fondo de panel.
+
+**Segunda tanda de arreglos** (lo que quedó pendiente y lo menor)
+- Ancho bajito: el ordenar de 4 cabe sin desplazar en 1366×768 (los huecos, que no se tocan, más chicos; las fichas a 44 px; menos aire; sin el rótulo «Opciones» solo ahí). El regateo ya cabía.
+- Veredicto en ancho: al calificar, la zona baja sola lo justo para enseñar lo marcado (la carta correcta y la mala, las filas del orden bueno, los pares); en ancho bajito la tarjeta del veredicto va más compacta. En 1366×768 el ordenar corregido enseña sus 4 filas.
+- Pisos de letra dentro de la lección: etiquetas a .75rem como poco (12 px en el teléfono) y lo que se lee a .94rem (15 px). Lo que venía de la app de antes en px («Por qué esa es la correcta», el caso real, el concepto, ESCUCHAR, la leyenda del regateo) va en rem, así que en el panel ancho crece con todo lo demás. Fuera de la lección no cambia nada.
+- Los botones de desliza ya no parten «OPORTUNIDAD» en 320-375 (flecha chica y letra que sigue al ancho, nunca bajo 13 px). Desde 13.11 (punto 6), en ningún ancho.
+- La entrada en el teléfono lleva un velo suave detrás del título (oscuro o claro según el tema): sobre el letrero de Beto o el pizarrón de Lupe ya se lee.
+- Contraste: el letrero «¡Racha!» y el rótulo van en el naranja hondo #c4420a (5,1 a 1 con blanco); las etiquetas del final, el nodo del mapa y la estampa vacía, en --ink-2.
+- El altavoz del veredicto se toca en 44 × 44 sin que crezca el dibujo.
+- La nota del encargo: «¡Nuevo!» solo si la lección no está hecha, ya no se sale por la orilla, y el premio sale de la lección («XP por tus aciertos y N estampas»; el repaso no suma XP).
+- El final: la ✕ sale sin preguntar (todo está guardado), el foco pasa a su título y el lector lo dice; las estrellas salen quietas con «reducir movimiento»; la línea del mapa ya no va dentro de la lista y sus etiquetas sirven para lección, repaso o misión («ya lista», «se puede jugar», «cerrada»).
+- La presentación ya no puede cortar una regla: si la escena del veredicto falla, el aviso de energía sale igual. Los sonidos del +XP, la estampa y la racha no suenan si ya se salió.
+- La guirnalda se vuelve a medir con el ResizeObserver de la escena: al cambiar el tamaño a media lección ya no queda armada para el ancho anterior.
+- Sin transiciones de color (solo transform y opacidad); reglas viejas sin uso, borradas (fotos idénticas al píxel antes y después); lab/barrio.html con las placas de la app; ios-capturas.js sube también el lado de la lección.
+- El banco tiene un guion nuevo, `molde` (lab/pruebas/ejemplo.js): la nota y su premio, el «¡Nuevo!», el sello entero dentro de la pantalla, la figura del mismo tamaño en la nota y en los veredictos, las fichas, las tres estrellas, el foco en el final y la ✕ del final sin pregunta.
+
+**Tercera tanda (remate tras la comprobación final)**
+- El tamaño de la figura en el teléfono también sigue al alto de la pantalla: `--vj-s: min(116vw, 54vh, calc(85.9vh - 273px))` (desde 13.11 cada vh es el alto de verdad de la lección: `calc(var(--vj-vh, 1vh) * 54)`…). En 390×844 no cambia (452); en 375×812 da 425, en 375×667 da 300 y en 360×640 da 277. Sigue parejo durante toda la lección.
+- En el ejercicio la figura puede asomarse por detrás del letrero hasta 22/160 del dibujo (Chispa sola, 20 %): se tapa el gorro, el chongo o el pelo de encima, pero la cara (de las cejas a la barbilla) va siempre entera. Lo calcula `vigilaFigura()` y lo pone en `--vj-asoma`; la figura, «no me convence» y el veredicto lo descuentan, y en el veredicto se conserva y de ahí sube al marcador.
+- La decisión es pegajosa por paso y fase: los primeros 300 ms se decide libre (la primera medida llega con el pie del paso anterior); luego solo puede ir a menos (asomarse más o esconderse). Un cambio de tamaño de la ventana la reinicia. Así la figura ya no aparece y desaparece con cada mensaje del chat.
+- El chat en el teléfono tiene un hilo de alto fijo (`min(9rem, 17vh)`; desde 13.11, `calc(var(--vj-vh, 1vh) * 17)`), y el celular guarda su alto dentro del paso (lo pone chat.js al contestar, antes de vaciar tus opciones; en el ResizeObserver daba el aviso «ResizeObserver loop» en consola).
+- La estrella y los ojos de Chispa giran alrededor de su propio centro (`transform-box: fill-box`): antes giraban alrededor del centro de todo el dibujo y la estrella se despegaba de la antena hasta ~200 px.
+- El globo «va» de Mau se corre hacia dentro (`--vj-va`, hasta 10 unidades del dibujo) para no salirse por la orilla izquierda; si la caja de diálogo con su placa le taparía la parte de abajo, no sale (`vj--sin-va`): un globo va entero o no va.
+- Final en el teléfono: estrellas más chicas (2,8 y 3,6 rem) y menos separación; la fila «+55 XP / 100 %» cabe entera sobre los botones en 390×844 y 412×915. Sobre los botones hay un desvanecido de 1 rem que avisa si queda algo debajo.
+- Ancho bajito (hasta 900 de alto): la foto de la publicación, las frases del error (a 44 px), la cuenta y el ticket del número y el tablero del regateo van más apretados; en 1366×768 el número, el error y el regateo ya caben sin desplazar.
+- Medidas a 390×844 (ejercicios con la figura visible): n1-01 de 4/9 a 7/9, n1-05 de 5/10 a 8/10. A 375×667, n1-02 de 3/13 a 10/13; n2-01 (Chispa sola) a 360×640 de 1/14 a 7/14.
+
+**Lo que se acepta**
+- 360×640: en los ejercicios la figura se esconde en muchos pasos (no cabe la cara entera; n1-02 la enseña en 9 de 13, n1-05 en 6 de 19) y el lado se desplaza en el ordenar y el número; la explicación ya va en la tarjeta del veredicto. En los veredictos ya sale siempre (13.11).
+- Tras la tercera tanda la figura todavía se esconde en el error, el sim y algunos pasos del número y el ordenar a 390: ahí no cabe la cara entera. (Los veredictos de las pantallas bajitas, que también la escondían, la enseñan entera desde 13.11 a partir de 640 de alto; debajo de 640 siguen como estaban.) En 375×812 la fila de chips del final queda bajo el borde de los botones (con el desvanecido y, desde 13.11, la flechita). En 390 el globo «va» no sale en el final ni en los veredictos.
+- En el veredicto en ancho el ejercicio corregido no siempre se ve entero: se ve lo que enseña (lo marcado).
+
+Aprendido: en flexbox, si la suma de `flex-shrink` de lo que falta por encoger es menor que 1, solo se reparte esa fracción del sobrante; y un `sticky` dentro de un contenedor con relleno mide su `top` desde el borde interior del relleno.
+
+### 13.11 El teléfono dentro del navegador y los iPhone viejos
+
+Todo lo de 13.10 se midió con la ventana entera. Dos cosas no se veían así: el teléfono que abre la app en una pestaña de Safari o Chrome (no en la app instalada) y los iPhone que se quedaron en iOS 15 o 16.1. Tres arreglos, todos de presentación; el motor no se tocó.
+
+**1. Ningún tamaño de la lección sale de `vh`**
+- En una pestaña del teléfono, `1vh` es el 1 % del alto *grande* (como si la barra del navegador no estuviera) y `100dvh`, el alto que de verdad se ve: unos 80 px menos. La lección mide `100dvh` (`#phone[data-screen="lesson"]`), pero la figura, el mazo de desliza, el hilo del chat, el pie y el suelo de la escena se medían con `vh`: salían más grandes de lo que cabía y la cara se cortaba o se escondía de más. En la app instalada y en la compu los dos altos son el mismo.
+- `lesson.js` mide el alto de la lección (`midaElAlto()`) y deja `--vj-vh` (el 1 % en px) en la raíz `.vj`. Lo toma en el único ResizeObserver que ya había (ahora mira la escena y la raíz: su primer aviso llega antes de la primera pintura) y en `acomodaEscena()`, que es lo que ya llamaba el único `resize`. No se queda nada en `<html>`, y en `#phone` solo `--vj-alto` mientras dura la lección en los navegadores sin `dvh` (punto 4; desde el punto 6 se quita al salir): al salir de la lección no queda rastro, y cinco lecciones seguidas no suman escuchas ni observadores (comprobado contándolos; desde el punto 6 los observadores además sueltan la lección de antes al salir).
+- La hoja usa `calc(var(--vj-vh, 1vh) * N)` en todo lo que antes era `Nvh` dentro de la lección: `--vj-s` del teléfono y sus dos versiones de ancho, el mínimo de la zona del veredicto en ancho, el hilo del chat (tres medidas), los dos mazos de desliza (y el del molde), `--vj-s-auto` y `--vj-piso` de la escena (vj-escena.css) y el `max-height` del pie (screens.css). Si nadie lo midió (el laboratorio de escenas, la pantalla de antes), vale `1vh`, como antes.
+- A pantalla completa da lo mismo que antes, al píxel: 452 en 390×844, 300 en 375×667, 277 en 360×640, 456 en 393×852 y 499 en 430×932. En una pestaña de 390×664 visibles (un iPhone 14 con la barra) la figura mide 297 en lugar de salir del alto grande.
+- Sigue midiendo la ventana (no se puede imitar sin un teléfono): las media queries de alto (`max-height: 700px`, `min-height: 701px`, el ancho bajito hasta 900). `PANTALLA_BAJA` y la hoja y los avisos de toda la app ya no: ver el punto 4. El tamaño de letra de la raíz (vj-kit.css, `.9vw + 1.2vh`) se queda como está.
+
+**2. La cara en todos los veredictos**
+- Con 640 px de alto visible o más, todo veredicto enseña la cara entera del vecino (o de Chispa sola), con el sello o «no me convence» enteros y sin taparla. Antes, a 390×664, n1-02 la enseñaba en 3 de 9 veredictos y n1-05 en 5 de 19.
+- `vigilaFigura()` ya sabía dónde queda la barbilla (`CARA` 0,61 del dibujo; Chispa sola 0,72). En el veredicto la calcula con la figura ya subida al marcador y deja `--vj-cara` (más 6 px de aire). La hoja, en el veredicto del teléfono y a cualquier alto, le da a la escena ese mínimo: `min-height: max(9rem, var(--vj-tope) + 3.2rem, var(--vj-cara, …))`. No depende de cuántos renglones tenga el título: se mide lo que hay.
+- Lo que cede es el ejercicio corregido: el lado se desplaza y la tarjeta del veredicto y su botón siguen pegados abajo, a la vista sin desplazar. Debajo de 640 sigue como estaba. Los ejercicios no cambian: la figura sale en los mismos pasos que antes en las 24 medidas (8 tamaños × 3 lecciones).
+- En 390×844 la escena del veredicto crece 2 px (316 en lugar de 314: los 6 px de aire bajo la barbilla); en la tableta de pie (768×1024) también se mueve un poco. Se ve igual.
+
+**3. Colores para los iPhone viejos (iOS 15.0 a 16.1)**
+- Ese Safari no conoce `color-mix()` (llegó en 16.2). Lo traicionero: una declaración con `var()` dentro se acepta al leer la hoja y falla al calcularse, así que el respaldo de la línea de arriba también se pierde (fondo transparente, letra del color del padre).
+- La regla: todo `color-mix(` va dentro de un `@supports (color: color-mix(in srgb, red 50%, blue)) { … }` puesto justo después de su regla y con el mismo selector (así el orden de la cascada no cambia), y fuera queda un respaldo liso. Lo que solo necesita el viejo va en `@supports not (…)`.
+- Respaldos: `--jg-tinta-ok`, `--jg-tinta-ko` y `--jg-tinta-azul` (la misma mezcla ya hecha, por tema, al principio de juegos.css; 4,5 a 1 o más sobre su fondo en claro y en oscuro); los colores de desliza con valores lisos por tema; `#c04806` para tu globo del chat; `rgba(255, 75, 75, .4)` para el borde del botón en el pie de una mala (screens.css); `--blue-soft` para la carta elegida. Los estados (elegida, buena, mala) se distinguen del reposo sin la mezcla.
+- Con un navegador de hoy no cambia ni un píxel: comparado al píxel contra la misma copia sin este arreglo, con «reducir movimiento», en 390×844 y 1366×768, claro y oscuro (los nueve juegos de prueba, n1-02 y n1-05). Lo poco que salió distinto fueron orillas de la escena en ancho oscuro, y salen igual entre dos corridas del mismo servidor; dos corridas nuevas, una de cada copia, dieron 0.
+- `tools/check-css-respaldos.js` lo vigila en todas las hojas de css/: falla con un `color-mix(` suelto y con una propiedad personalizada que lleve `dvh`, `svh`, `lvh` o `cq*` fuera de un `@supports` (se acepta siempre y se lleva consigo todo lo que la use). No va en PRECACHE.
+
+**4. Segunda tanda: lo que encontró el motor de Safari**
+- *El final enseña a quien festeja, a cualquier alto.* El final usa la misma regla que el veredicto: `vigilaFigura()` mide la barbilla (en el final sin restar la subida, porque ahí la figura va bajo el título colgado) y deja `--vj-cara` *antes* de medir la orilla, y la escena del final guarda `--vj-cara` + 1,7 rem (lo que la caja de diálogo monta sobre la escena). Se quitó la regla de `max-height: 700px` que en las pantallas bajas le quitaba ese sitio. Lo que cede es lo de abajo de la tarjeta de resultados, que se desplaza bajo los botones pegados (la fila del premio queda a la vista: punto 5). n1-02 en la app: el vecino sale en el final en 390×664, 375×548, 375×667, 360×640 y 390×844 (antes, solo de 700 de alto para arriba). Con Chispa sola el sitio ahora es el que mide su cara y no la cuenta vieja, más alta: en 390×844 el renglón «Sigue: …» del mapa chico ya no queda bajo los botones.
+- *«Hay más abajo».* En una pantalla baja (un iPhone SE en Safari: 548) el ejercicio no cabe sobre el pie y lo de abajo —la segunda fila del teclado, las últimas cartas de ordenar— quedaba escondido sin aviso; la orilla podía caer justo entre dos cartas. Ahora, mientras quede algo por ver, sobre el pie (o sobre la orilla, si el juego no usa pie) sale un desvanecido con una flechita dorada (`.vj-mas`, `vigilaMas()` en lesson.js, con su propio observador y la escucha del desplazamiento del lado). Se va al llegar abajo. Solo en el teléfono, en la entrada, la nota, el ejercicio y (desde el punto 5) el final; quieta con «reducir movimiento»; no recibe toques ni la lee el lector de pantalla.
+- *El sello del chat.* En el chat el letrero se queda y el sello cae debajo, en la franja de escena sobre el celular, donde no cabía. `cuelgaSello()` mide su alto (`--vj-sello-h`) y la escena del veredicto del chat se abre lo justo. Entero en 390×844, 390×664, 375×548 y 360×640.
+- *El campo del final.* El campo de la tarjeta de captura (precio, número o frase para Chispa) era el `.input` de la app, de 15 px: iOS agranda la página al enfocar un campo de menos de 16 px y la lección, que no se desplaza, se quedaba agrandada. Dentro de la lección va a 16 px o más (`max(16px, 1rem)`).
+- *iOS 15.0 a 15.3 (sin `dvh`).* La lección caía a `100vh`, la ventana grande, y el pie con «Comprobar» quedaba bajo la barra de Safari. Donde el navegador no entiende `dvh`, lesson.js pone en `#phone` `--vj-alto` (lo que se ve, `innerHeight`) al armar la lección y en cada `resize` (nunca dentro de un observador); `base.css` lo usa antes de `100dvh`. Quien entiende `dvh` ni lo mira. Al salir de la lección `App.onRoute` lo quita (punto 6).
+- *Teléfono acostado en Safari.* En ancho el panel, el lado libre, el marcador y el sello se quedan dentro del área segura (`env(safe-area-inset-*)`, 0 donde no hay isla ni muesca). La señal «no me convence», en ancho bajito (hasta 520), baja a debajo del marcador.
+- *Lector de pantalla en iOS menor que 15.5.* Sin `inert`, con una hoja abierta lo de debajo se marca además `aria-hidden` (como js/core/splash.js).
+- *Avisos y hojas de toda la app.* `.modal` y `.sheet` (components.css) llevan `max-height` en `dvh` debajo del de `vh`: en 375×548 dentro de Safari «La idea completa» ya no se corta arriba.
+- *Detalles.* El quiz de cuatro cartas en ancho bajito: 0,28 rem entre cartas (la cuarta ya no queda cortada en 1366×768 ni en 1536×864). El +XP que vuela llega apagado del todo (no se ven dos números en la ficha). Los botones del kit solo animan `transform`. `PANTALLA_BAJA` usa el alto medido. En el banco, las reglas de `siempre` aceptan `texto`: el aviso de energía de los guiones solo casa con «Se acabó la energía» y ya no toca la insignia del final.
+
+**5. Tercera tanda: el premio del final y el sello en las pantallas bajitas**
+- *El premio a la vista.* Con la cara de quien festeja entera arriba (punto 4), en 375×667 y 360×640 la fila «+55 XP / 100 % aciertos» quedaba rebanada bajo los botones y, sin vecino, el mapa chico partido, sin nada que avisara que se desplaza (antes, sin la figura, se veía). Ahora, con 700 de alto o menos, la fila del XP sube sobre la tira de la libreta (solo cambia dónde se ve, con `order`; el lector lo lee como siempre), y con 600 o menos las estrellas y el aire del final se aprietan un poco más. Medido en n1-02: la fila entera sobre los botones en 375×667, 390×664, 360×640 y 375×548; en 390×844 queda como estaba.
+- *La flechita también en el final.* `vigilaMas()` trabaja en el final: mientras quede algo bajo los botones sale la flechita, montada en la orilla de arriba de los botones y sin desvanecido propio (los botones ya traen el suyo de 1 rem; uno de 2 rem le tapaba media fila del premio en 390×844). Se va al llegar abajo. (Desde el punto 6 cuelga hacia dentro de esa orilla: montada a medias tapaba letras.)
+- *El sello no tapa la cara.* En el veredicto del teléfono el sello cae arriba a la derecha; en las pantallas bajitas la figura es más chica y el sello («IDEA / GANADA» en dos renglones) le tapaba a la vecina un ojo y la mejilla (375×548), o la sien (390×664, 375×667). `acomodaSello()` (lesson.js, al colgar el sello y en cada `vigilaFigura()`) mide con la figura ya subida: si el sello pisa los ojos o la boca (de las cejas a la barbilla, del 35 al 65 % de lo ancho), lo pone en chico (`vj-sobre__centro--chico`: letra de 0,92 y 0,8 rem) y no más ancho que lo que queda a la derecha de la cara. Si así le tapa la cara a Chispa, que está junto al vecino, ella se esconde en ese veredicto (`vj--sin-chispa`). En 390×844, 412×783 y 430×739 el sello no le llega a la cara y no cambia nada.
+
+**6. Pulido: cinco detalles chicos**
+- *Sin figurita en el teléfono chico acostado.* Con menos de 700 de ancho va el arreglo de teléfono, y acostado (664×390, 667×375) la figura salía de 62 o 49 px, medio tapada por la caja de diálogo, en el veredicto y en el final. Si la caja de la figura mide menos de 120 px (`FIG_MIN`), `vigilaFigura()` la esconde completa en todas las fases (entrada, nota, ejercicio, veredicto y final) y deja `--vj-cara: 0px`: la escena se queda en su mínimo de siempre, sin guardarle sitio ni dejar hueco. De pie ningún teléfono baja de 120 px, y en ningún otro tamaño cambia nada.
+- *La flechita del final no tapa letras.* Antes iba montada a medias sobre lo de arriba de los botones y en 360×640 (oscuro y claro), 375×667, 390×664, 390×844 y acostado tapaba «1 min tiempo», el desglose o un renglón. Ahora es una pestañita más chica, sin sombra, colgada hacia dentro de la orilla de arriba de los botones: sobre la franja de su fondo y el canto de los botones, donde no hay letras (las suyas empiezan más abajo, aun con su salto). Se sigue yendo al llegar abajo. En los ejercicios no cambia.
+- *«OPORTUNIDAD» entera en cualquier ancho.* En 1024×768 el panel deja cada botón de desliza en 180 px y salía «OPORTUNID / AD →». Con consultas de contenedor (`.jg-lados`) la palabra ya no se parte y, solo si no cabe, su letra baja lo justo (en 1024×768, de 18,4 a 15,9 px; también un poco en 1180×820 y 1112×834). En 820×1180, 768×1024, 1366×768, 390×844, 360×640, 375×548 y 320×568 la letra es la misma de antes. Los dos botones miden lo mismo. Con la fila angosta en el arreglo de compu (un teléfono acostado de 700 o más de ancho: en 844×390 cada botón queda en 145 px) esa cuenta dejaba la letra en 10 a 12 px. Ahí (`@container (max-width: 314px)` sobre `.jg-lados`) va lo mismo que en los teléfonos angostos de pie —menos aire, sin espaciado y la flecha chica— y la letra queda en 14,3 px (844×390), 13,5 (812×375) y 12,2 (740×360 y 700×500); 915×412 y 932×430 siguen en 13,7 y 14,1. La regla de ≤400 px va después en la hoja y manda en los teléfonos de pie, que no cambian (320×568 sigue en 13,1).
+- *Nada pegado al salir.* `App.onRoute` (js/app.js) quita `--vj-alto` del marco al pasar a cualquier pantalla que no sea la lección (la ✕, «Seguir», «Ir a la misión real»); entrar a otra lección lo vuelve a poner. Y los dos ResizeObserver de lesson.js sueltan (`unobserve`) los nodos que ya no están en el documento con el último aviso que dan al salir. Comprobado con un espía en Edge y en WebKit, con y sin `dvh`: fuera de la lección no miran nada y el marco no guarda nada.
+
+**Cómo se prueba sin el teléfono**
+- La pestaña: la emulación `VHPX` reescribe cada `Nvh` de la hoja como `N × VHPX` px (el alto grande) con la ventana del alto visible; el JS mide el alto de verdad. Con `--vj-vh` la lección queda igual que en la app instalada del mismo alto visible.
+- El iPhone viejo: `VIEJO=1` quita de la hoja lo que iOS 15.0 no entiende (`color-mix`, `dvh`, `cq*`…) y se revisan los nueve juegos de prueba, n1-02 y n1-05 (falla) en claro y oscuro, a 390×844 y 1366×768.
+
+**Lo que se acepta**
+- El chat se queda fuera del punto 2: en el teléfono su escena es una tira y la cara del vecino va en el encabezado del celular. Su sello ya va entero (punto 4); en 375×548, al abrirse la tira, el vecino puede asomar con la cara entera justo hasta la barbilla.
+- Las media queries de alto (`max-height: 700px`, `max-height: 640px`, el ancho bajito hasta 900) siguen en la hoja. Safari y Chrome las calculan con el alto con las barras puestas, que es lo que se ve al abrir, no con el alto grande de `vh`; no se pudo comprobar sin un teléfono de verdad. `PANTALLA_BAJA` ya usa el alto medido.
+- En 375×548 dentro de Safari los ejercicios largos (número, ordenar, error, multi, desliza) siguen pidiendo desplazar el lado: ahora lo avisa la flechita. «Se acabó la energía» se desliza por dentro para llegar a «Salir de la lección».
+- Con un inset abajo (el teléfono acostado con la barra de inicio), el panel de 393 de alto puede empezar desplazado; ya pasaba.
+- En el final de las pantallas bajitas lo que va debajo de la fila del premio (el tiempo, el desglose, la libreta, el mapa chico) asoma bajo el desvanecido de los botones, con la flechita colgada de los botones (desde el punto 6 no tapa letras); se ve desplazando. En 375×548 la fila del premio entra justa sobre los botones.
+- En un teléfono chico acostado (menos de 700 de ancho y unos 460 de alto o menos) el vecino y Chispa no salen en ninguna fase: no cabe una figura de verdad (punto 6). Ahí la fila del premio del final queda bajo los botones y se ve desplazando, con la flechita.
+- En iOS 15 (sin consultas de contenedor) «OPORTUNIDAD» todavía puede partirse en una tableta acostada de 1024×768 y en un teléfono acostado; nunca se sale del botón.
+- En una ventana acostada de 700 a 740 de ancho los botones de desliza miden 128 px y su letra queda en 12,2 px, un poco bajo el piso de 13 de los teléfonos de pie: es lo que cabe con la palabra entera.
+- En 667×375 (el teléfono chico acostado) la ventana de la insignia del final no cabe entera: su botón «¡GENIAL!» queda bajo la orilla y se llega desplazando la ventana (`.modal` desplaza por dentro). Ya pasaba antes del molde.
+- En `lab/leccion.html`, en el teléfono chico acostado, la figurita se pinta un cuadro al cargar la página. Solo en el laboratorio: dentro de la app no se pinta.
+- En las pantallas de unos 670 de alto o menos el sello de «Idea ganada» va en chico (más chico que en 390×844), y en 375×548 Chispa no sale en los veredictos donde el sello le taparía la cara.

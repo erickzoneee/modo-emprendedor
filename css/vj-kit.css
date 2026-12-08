@@ -1,0 +1,329 @@
+/* ==========================================================================
+   EL KIT VIDEOJUEGO (vj-)
+
+   Las piezas del molde videojuego que no saben nada de lecciones: fichas del
+   marcador, botón gordo, panel, carta con letra, sello, estrellas, letrero,
+   rótulo y título enorme, nota de papel, objetivo, caja de diálogo, camino,
+   casillas, estampa, chip y hoja que sube. Salen tal cual del bloque KIT de
+   la maqueta aprobada, lab/videojuego-d.html («La combinada», líneas
+   124-422), con sus colores en un solo bloque de variables --vj-… para claro
+   y oscuro, encima de css/tokens.css.
+
+   Son clases nuevas, todas con prefijo vj-: cargar esta hoja no cambia nada
+   de lo que ya se ve. Quien las usa (la lección, y después el camino, la
+   tienda o el perfil) se las pone a sus nodos.
+
+   Lo que NO se copió de la maqueta y por qué (docs/plan-lecciones-juego.md,
+   13.2):
+   · El reset de D (159-169): base.css ya trae box-sizing, [hidden], los
+     márgenes y el botón sin ropa, y `body { background }` cambiaría el fondo
+     de toda la app.
+   · El bloque «quieto»/«reduce» de D (887-894): tokens.css ya deja cada
+     animación en su último cuadro con «reducir movimiento». Todo lo de aquí
+     se anima DESDE un estado visible (solo transform y opacity), así que con
+     movimiento reducido o con la pestaña oculta las piezas salen completas.
+
+   La letra raíz. D lo mide todo en rem y hace crecer la letra de la raíz con
+   la ventana: 16 px en un teléfono, 21,5 en una laptop, 28 en una tele. Nada
+   más de la app usa rem (se buscó con grep), así que esa regla no mueve nada
+   fuera del kit. Regla para lo que venga: fuera de las piezas vj- no se usa
+   rem (13.9).
+
+   Va en index.html detrás de css/elenco/ramiro.css y delante de
+   css/juegos.css, para que la lección (su sección vj- de juegos.css) pueda
+   vestir encima con la misma fuerza.
+   ========================================================================== */
+
+/* Una sola letra raíz: 390×844 → 16 px · 768×1024 → 17,7 · 1366×768 → 21,5 · 1920×1080 → 28.
+   El min() con 2,3vw evita que una tableta parada salga con letra de tele. */
+:root { font-size: clamp(16px, min(calc(.9vw + 1.2vh), 2.3vw), 28px); }
+
+/* ---------- variables del kit: un solo bloque, claro y oscuro ---------- */
+html[data-theme="dark"] {
+  --vj-fondo: #0d1420;                         /* lo que queda detrás de todo (= --bg) */
+  --vj-caja: #121a31; --vj-caja-tinta: #f2f6fc; --vj-borde: #3d4e7a; --vj-caja-luz: rgba(255, 255, 255, .06);
+  --vj-panel: rgba(16, 23, 42, .97);
+  --vj-ficha: rgba(9, 13, 30, .7); --vj-ficha-tinta: #fff; --vj-ficha-borde: rgba(255, 255, 255, .16);
+  --vj-carta: #1a2536; --vj-carta-borde: #2f3d58;
+  --vj-papel: #fff4dc; --vj-papel-tinta: #2a1d10; --vj-papel-borde: #3a2a18;
+  --vj-ok-tinta: #74e690; --vj-ko-tinta: #ff9a9a; --vj-xp-tinta: #ffd84d;
+  --vj-sombra: rgba(0, 0, 0, .38);
+}
+html[data-theme="light"] {
+  --vj-fondo: #e9eef6;
+  --vj-caja: #fffdf7; --vj-caja-tinta: #10203a; --vj-borde: #26324f; --vj-caja-luz: rgba(255, 190, 120, .25);
+  --vj-panel: rgba(255, 255, 255, .97);
+  --vj-ficha: rgba(255, 255, 255, .92); --vj-ficha-tinta: #10203a; --vj-ficha-borde: rgba(16, 32, 58, .18);
+  --vj-carta: #ffffff; --vj-carta-borde: #cfd8e6;
+  --vj-papel: #fff4dc; --vj-papel-tinta: #2a1d10; --vj-papel-borde: #3a2a18;
+  --vj-ok-tinta: #1d7a33; --vj-ko-tinta: #b42323; --vj-xp-tinta: #8a6400;
+  --vj-sombra: rgba(16, 32, 58, .18);
+}
+:root {
+  /* los colores de botón no cambian con el tema (la marca tampoco) */
+  --vj-b: var(--brand-dark); --vj-bs: #8a3303;
+  --vj-ok: var(--green-dark); --vj-oks: #1c6a2c;
+  --vj-ko: var(--red-dark); --vj-kos: #8c1d1d;
+  --vj-morado: var(--purple-dark); --vj-morados: #561c96;
+  --vj-toque: 2.75rem;                          /* 44 px: nada se toca más chico */
+  --vj-radio: 1.1rem;
+}
+
+.vj-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- ficha del marcador ---------- */
+.vj-ficha {
+  display: inline-flex; align-items: center; justify-content: center; gap: .3rem; flex: none;
+  min-height: var(--vj-toque); min-width: var(--vj-toque); padding: 0 .55rem; border-radius: 999px;
+  background: var(--vj-ficha); color: var(--vj-ficha-tinta); border: 2px solid var(--vj-ficha-borde);
+  font-size: 1rem; font-weight: 900; white-space: nowrap;
+}
+.vj-ficha svg { width: 1.2rem; height: 1.2rem; flex: none; }
+.vj-ficha small { font-size: .6rem; font-weight: 900; opacity: .8; }
+.vj-ficha--boton { transition: transform .06s; }
+.vj-ficha--boton:active { transform: scale(.92); }
+.vj-golpe { animation: vj-golpe .45s var(--spring); }
+@keyframes vj-golpe { 40% { transform: scale(1.3); } }
+.vj-rompe svg { animation: vj-rompe .7s ease-out; }
+@keyframes vj-rompe { 20% { transform: scale(1.4) rotate(-12deg); } 45% { transform: scale(.7) rotate(10deg); } }
+
+/* ---------- botón gordo: se hunde como tecla ---------- */
+.vj-btn {
+  display: flex; align-items: center; justify-content: center; gap: .5rem; width: 100%;
+  min-height: 3.3rem; padding: .6rem 1.1rem; border-radius: var(--vj-radio); text-align: center;
+  font-size: 1.12rem; font-weight: 900; letter-spacing: .03em; text-transform: uppercase; line-height: 1.1;
+  color: #fff; background: var(--vj-b); box-shadow: 0 .32rem 0 var(--vj-bs);
+  transition: transform .06s;                            /* la sombra cambia seca: solo se animan transform y opacidad */
+}
+.vj-btn:active:not(:disabled) { transform: translateY(.32rem); box-shadow: 0 0 0 var(--vj-bs); }
+.vj-btn:disabled { opacity: .45; cursor: default; }
+.vj-btn svg { width: 1.25em; height: 1.25em; flex: none; }
+.vj-btn--ok { --vj-b: var(--vj-ok); --vj-bs: var(--vj-oks); }
+.vj-btn--ko { --vj-b: var(--vj-ko); --vj-bs: var(--vj-kos); }
+.vj-btn--morado { --vj-b: var(--vj-morado); --vj-bs: var(--vj-morados); }
+.vj-btn--sec { --vj-b: var(--vj-carta); --vj-bs: var(--vj-carta-borde); color: var(--ink); border: 2px solid var(--vj-carta-borde); }
+.vj-btn--fantasma { --vj-b: transparent; --vj-bs: transparent; color: var(--ink-2); border: 2px solid var(--vj-carta-borde); text-transform: none; letter-spacing: 0; }
+.vj-btn--grande { min-height: 3.8rem; font-size: 1.3rem; }
+.vj-btn--chico { min-height: var(--vj-toque); font-size: .92rem; text-transform: none; letter-spacing: 0; padding: .4rem .8rem; }
+.vj-btn--icono { width: auto; flex: none; min-width: 3.3rem; padding: .4rem; }
+.vj-btn--icono svg { width: 1.5rem; height: 1.5rem; }
+.vj-fila { display: flex; gap: .55rem; align-items: stretch; }
+.vj-fila > .vj-btn:not(.vj-btn--icono) { flex: 1; }
+.vj-late { animation: vj-late 1.6s var(--ease-in-out) 1s infinite; }
+@keyframes vj-late { 50% { transform: scale(1.035); } }
+
+/* ---------- panel: la tarjeta donde va el ejercicio ---------- */
+.vj-panel {
+  border-radius: 1.4rem; background: var(--vj-panel); border: .2rem solid var(--vj-borde);
+  box-shadow: 0 .4rem 0 var(--vj-borde); padding: 1.1rem;
+}
+
+/* ---------- carta de respuesta: gorda, con su letra grande de fondo ---------- */
+.vj-carta {
+  --c: var(--blue); --cs: var(--blue-dark);
+  position: relative; overflow: hidden; display: flex; align-items: center; gap: .75rem; width: 100%;
+  min-height: 3.6rem; padding: .7rem 1rem .7rem .7rem; text-align: left;
+  border-radius: 1.2rem; background: var(--vj-carta); color: var(--ink);
+  border: .18rem solid var(--vj-carta-borde); border-left: .5rem solid var(--c); box-shadow: 0 .38rem 0 var(--vj-carta-borde);
+  font-size: 1.08rem; font-weight: 900; line-height: 1.25;
+  transition: transform .07s;                           /* el color cambia seco: solo se animan transform y opacidad */
+}
+.vj-carta:nth-child(2) { --c: var(--purple); --cs: var(--purple-dark); }
+.vj-carta:nth-child(3) { --c: var(--teal); --cs: #0e8a7d; }
+.vj-carta:nth-child(4) { --c: var(--pink); --cs: #b8326f; }
+.vj-carta:active:not(:disabled) { transform: translateY(.32rem); box-shadow: 0 .06rem 0 var(--vj-carta-borde); }
+.vj-carta__letra {
+  position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem;
+  border-radius: .8rem; background: var(--c); color: #fff; font-size: 1.25rem; box-shadow: 0 .2rem 0 var(--cs);
+}
+.vj-carta__t { position: relative; z-index: 1; min-width: 0; }
+.vj-carta__marca {                                /* la letra en grande, de marca de agua */
+  position: absolute; right: -.05em; bottom: -.3em; font-size: 5.6rem; font-weight: 900; line-height: 1;
+  color: var(--c); opacity: .12; pointer-events: none;
+}
+/* iOS 15 no conoce color-mix: antes va un fondo liso que se distingue del reposo (el azul suave) */
+.vj-carta[aria-pressed="true"], .vj-carta.is-elegida { border-color: var(--c); background: var(--blue-soft); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .vj-carta[aria-pressed="true"], .vj-carta.is-elegida { background: color-mix(in srgb, var(--c) 14%, var(--vj-carta)); } }
+.vj-carta:disabled { cursor: default; }
+.vj-carta:disabled:not(.is-elegida):not(.is-bien) { opacity: .5; }
+.vj-carta.is-bien { --c: var(--green); --cs: var(--green-dark); border-color: var(--green); }
+.vj-carta.is-mal { --c: var(--red); --cs: var(--red-dark); border-color: var(--red); }
+/* dos cartas lado a lado (verdadero / falso): la letra arriba, el texto grande */
+.vj-carta--lado { flex-direction: column; justify-content: center; text-align: center; min-height: 5.4rem; padding: .7rem; font-size: 1.25rem; }
+.vj-carta--lado .vj-carta__letra { width: 2.1rem; height: 2.1rem; font-size: 1.05rem; }
+.vj-cartas { display: grid; gap: .6rem; }
+.vj-cartas--lado { grid-template-columns: 1fr 1fr; }
+
+/* ---------- sello: cae con golpe ---------- */
+.vj-sello {
+  display: inline-block; text-align: center; padding: .55rem .9rem; border-radius: .7rem;
+  color: #0f6b2a; background: rgba(233, 250, 238, .97); border: .3rem double #1f8a3c;
+  box-shadow: 0 .35rem 0 rgba(0, 0, 0, .25); transform: rotate(-6deg);
+  animation: vj-sella .5s cubic-bezier(.2, 1.6, .4, 1);
+}
+.vj-sello b { display: block; font-size: 1.15rem; font-weight: 900; letter-spacing: .05em; text-transform: uppercase; line-height: 1.1; }
+.vj-sello span { display: block; margin-top: .2rem; font-size: .95rem; font-weight: 900; }
+.vj-sello--ko { color: #1d4f7a; background: rgba(230, 240, 250, .97); border-color: #5b7fa6; }
+@keyframes vj-sella { 0% { transform: rotate(-6deg) scale(2.3); } 70% { transform: rotate(-6deg) scale(.94); } }
+
+/* ---------- estrellas (cinco puntas: las de cuatro son de Chispa) ---------- */
+.vj-estrellas { display: flex; gap: .5rem; align-items: flex-end; justify-content: center; }
+.vj-estrella { width: 3.4rem; height: 3.4rem; display: block; }
+.vj-estrella:nth-child(2) { width: 4.4rem; height: 4.4rem; margin-bottom: .4rem; }
+.vj-estrella path { fill: var(--vj-carta-borde); stroke: var(--vj-carta-borde); stroke-width: 1.2; stroke-linejoin: round; }
+.vj-estrella.is-ganada path { fill: var(--gold); stroke: var(--gold-dark); }
+.vj-estrella.is-ganada { animation: vj-estrella .5s var(--spring) both; }
+.vj-estrella:nth-child(2).is-ganada { animation-delay: .15s; }
+.vj-estrella:nth-child(3).is-ganada { animation-delay: .3s; }
+@keyframes vj-estrella { 0% { transform: scale(2.2) rotate(-30deg); } 100% { transform: none; } }
+/* con «reducir movimiento» las estrellas salen quietas y juntas (tokens.css acorta la duración, no la demora) */
+@media (prefers-reduced-motion: reduce) { .vj-estrella.is-ganada { animation: none; } }
+
+/* ---------- letrero: «¡Racha ×N!», «¡Encargo cumplido!» ---------- */
+.vj-letrero {
+  display: inline-block; white-space: nowrap; padding: .35rem 1.1rem .45rem; border-radius: .8rem;
+  /* el naranja hondo (el de la placa de Chispa): con blanco da 5.1 a 1; el --brand daba 2.85 */
+  background: #c4420a; color: #fff; font-size: 1.8rem; font-weight: 900; letter-spacing: .02em;
+  text-transform: uppercase; box-shadow: 0 .38rem 0 #8a2e05; transform: rotate(-6deg);
+}
+.vj-letrero small { font-size: .62em; opacity: .9; }
+.vj-letrero--oro { background: var(--gold); color: #3a2600; border: .2rem solid #3a2600; box-shadow: 0 .3rem 0 #3a2600; font-size: 1.4rem; transform: rotate(-3deg); }
+.vj-letrero.is-salta { animation: vj-salta .6s var(--spring); }
+@keyframes vj-salta { 0% { transform: rotate(-6deg) scale(2); } 60% { transform: rotate(-6deg) scale(.94); } }
+
+/* ---------- rótulo y título enorme (entradas) ---------- */
+.vj-rotulo {
+  display: inline-flex; align-items: center; gap: .4rem; padding: .3rem .8rem; border-radius: 999px;
+  background: #c4420a; color: #fff; font-size: .8rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase;
+  box-shadow: 0 .2rem 0 #8a2e05;
+}
+.vj-titulo-enorme {
+  font-size: 2.35rem; font-weight: 900; line-height: 1.02; letter-spacing: -.01em; color: #fff;
+  text-shadow: 0 .2rem 0 var(--brand-dark), 0 .45rem 1rem rgba(0, 0, 0, .35);
+}
+.vj-titulo-enorme span { display: inline-block; }
+.vj-entra .vj-titulo-enorme span { animation: vj-palabra .5s var(--spring) both; }
+@keyframes vj-palabra { 0% { transform: translateY(.6em) scale(.7); } 100% { transform: none; } }
+
+/* ---------- nota de papel (el encargo) ---------- */
+.vj-nota {
+  position: relative; color: var(--vj-papel-tinta); background: var(--vj-papel); border: .17rem solid var(--vj-papel-borde);
+  border-radius: .9rem; box-shadow: 0 .3rem 0 var(--vj-papel-borde); padding: .8rem .8rem .7rem;
+}
+.vj-nota::before {                                /* la cinta que la pega */
+  content: ''; position: absolute; top: -.55rem; left: 50%; width: 3.4rem; height: 1.05rem; margin-left: -1.7rem;
+  background: rgba(255, 200, 0, .78); border-radius: .2rem; transform: rotate(-3deg);
+}
+.vj-nota__tag {
+  display: inline-block; padding: .14rem .5rem; border-radius: .4rem; background: #c4420a; color: #fff;
+  font-size: .68rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase;
+}
+.vj-nota__nueva {
+  position: absolute; top: -.7rem; right: .1rem; padding: .16rem .5rem; border-radius: .5rem; transform: rotate(12deg);
+  background: #e0242f; color: #fff; border: .16rem solid var(--vj-papel-borde); box-shadow: 0 .2rem 0 var(--vj-papel-borde);
+  font-size: .7rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase;
+}
+.vj-nota__t { margin-top: .35rem; font-size: 1.02rem; font-weight: 900; line-height: 1.18; }
+.vj-nota__lista { margin-top: .5rem; display: grid; gap: .4rem; }
+.vj-nota__premio { margin-top: .55rem; font-size: .8rem; font-weight: 900; color: #8a5a00; }
+.vj-entra .vj-nota { animation: vj-cae .5s var(--spring); }
+@keyframes vj-cae { 0% { transform: translateY(-1.4rem) rotate(4deg) scale(.9); } }
+
+/* un objetivo: su sello (número o palomita) y su texto */
+.vj-obj { display: flex; align-items: center; gap: .45rem; font-size: .88rem; font-weight: 900; line-height: 1.15; }
+.vj-obj__s {
+  flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center;
+  border: .14rem dashed currentColor; font-size: .8rem; font-weight: 900;
+}
+.vj-obj small { display: block; font-size: .8em; font-weight: 800; opacity: .75; }
+.vj-obj.is-hecho .vj-obj__s { border: 0; background: var(--green-dark); color: #fff; }
+
+/* ---------- caja de diálogo: sin retrato, su colita apunta a quien habla ---------- */
+.vj-dialogo {
+  position: relative; z-index: 8; display: block; min-height: 4.6rem; padding: 1.05rem 1rem .9rem;
+  border-radius: var(--vj-radio); background: var(--vj-caja); color: var(--vj-caja-tinta);
+  border: .2rem solid var(--vj-borde); box-shadow: inset 0 0 0 .22rem var(--vj-caja-luz), 0 .38rem 0 var(--vj-borde);
+}
+.vj-dialogo::before {                             /* la colita (arriba, hacia la escena) */
+  content: ''; position: absolute; left: var(--vj-cola, 22%); top: -.8rem; width: 1.2rem; height: 1.2rem; background: var(--vj-caja);
+  border-left: .2rem solid var(--vj-borde); border-top: .2rem solid var(--vj-borde); transform: rotate(45deg);
+}
+.vj-dialogo__placa {
+  position: absolute; top: -1rem; left: .9rem; padding: .14rem .7rem; border-radius: .55rem;
+  background: var(--vj-placa, #c4420a); color: #fff; border: .16rem solid var(--vj-borde);
+  font-size: .78rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase;
+}
+.vj-dialogo__t { position: relative; font-size: 1.08rem; font-weight: 800; line-height: 1.36; }
+.vj-dialogo__fantasma { visibility: hidden; }     /* reserva el alto: la caja no brinca al escribirse */
+.vj-dialogo__ve { position: absolute; left: 0; top: 0; right: 0; }
+.vj-dialogo__sigue {
+  position: absolute; right: .9rem; bottom: .35rem; width: 0; height: 0; border: .42rem solid transparent;
+  border-top: .52rem solid var(--brand); border-bottom: 0; animation: vj-sigue .9s ease-in-out infinite;
+}
+@keyframes vj-sigue { 50% { transform: translateY(.25rem); } }
+.vj-dialogo__toca { position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
+
+/* ---------- camino de progreso: Chispa camina de casita en casita hacia la estrella ---------- */
+.vj-camino { position: relative; flex: 1 1 auto; min-width: 3.4rem; height: var(--vj-toque); }
+.vj-camino__calle {
+  position: absolute; left: .8rem; right: .8rem; top: 50%; height: .9rem; margin-top: -.25rem; border-radius: .5rem;
+  background: #3b4052; overflow: hidden; border: 2px solid var(--vj-ficha-borde);
+}
+.vj-camino__calle::after {
+  content: ''; position: absolute; left: .3rem; right: .3rem; top: 50%; height: 2px; margin-top: -1px; opacity: .7;
+  background: repeating-linear-gradient(90deg, #e8e1c4 0 .45rem, transparent .45rem .9rem);
+}
+.vj-camino__hecho { position: absolute; inset: 0; background: var(--green); transform-origin: 0 50%; transform: scaleX(0); transition: transform .7s var(--ease-out); }
+.vj-camino__parada {
+  position: absolute; top: 50%; width: 1.2rem; height: 1.15rem; margin: -.85rem 0 0 -.6rem; background: #6a7290;
+  clip-path: polygon(50% 0, 100% 46%, 86% 46%, 86% 100%, 14% 100%, 14% 46%, 0 46%);
+}
+.vj-camino__parada.is-llegada { background: var(--gold); }
+.vj-camino__meta {
+  position: absolute; top: 50%; right: .8rem; width: 1.55rem; height: 1.55rem; margin: -1rem -.78rem 0 0; background: var(--purple);
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.vj-camino__va { position: absolute; left: .8rem; right: .8rem; top: 0; bottom: 0; transition: transform .8s var(--spring); }
+.vj-camino__ficha { position: absolute; left: 0; top: 50%; width: 1.7rem; height: 1.7rem; margin: -1.05rem 0 0 -.85rem; }
+.vj-camino__ficha .mascot { --m-size: 100%; }
+
+/* ---------- casillas de estampa (los objetivos, en chico) ---------- */
+.vj-casillas { display: inline-flex; gap: .2rem; }
+.vj-casilla {
+  display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border-radius: .3rem; font-style: normal;
+  font-size: .66rem; font-weight: 900; color: var(--vj-ficha-tinta); border: .12rem dashed currentColor; opacity: .75;
+}
+.vj-casilla.is-hecho { opacity: 1; border: .12rem solid #fff; background: var(--c, var(--green-dark)); color: #fff; transform: rotate(-6deg); }
+.vj-casilla.is-recien { animation: vj-casilla .55s var(--spring); }
+@keyframes vj-casilla { 0% { transform: rotate(-6deg) scale(2.2); } 60% { transform: rotate(-6deg) scale(.9); } }
+
+/* ---------- estampa (va a la libreta) y ficha de premio ---------- */
+.vj-estampa {
+  --c: var(--brand); position: relative; flex: none; width: 3.2rem; height: 3.2rem; border-radius: .85rem;
+  display: grid; place-items: center; background: var(--c); color: #fff; border: .2rem solid #fff;
+  box-shadow: 0 .25rem 0 rgba(0, 0, 0, .28); transform: rotate(var(--rot, -4deg)); font-size: 1.35rem; font-weight: 900; line-height: 1;
+}
+.vj-estampa::before { content: ''; position: absolute; inset: .16rem; border: .12rem dashed rgba(255, 255, 255, .7); border-radius: .55rem; }
+.vj-estampa--vacia { --c: transparent; color: var(--ink-2); border: .2rem dashed var(--vj-carta-borde); box-shadow: none; }
+.vj-estampa--vacia::before { display: none; }
+.vj-chip {
+  display: inline-flex; align-items: center; gap: .3rem; padding: .22rem .6rem; border-radius: 999px;
+  font-size: .82rem; font-weight: 900; background: var(--vj-carta); color: var(--ink); border: 2px solid var(--vj-carta-borde);
+}
+.vj-chip svg { width: 1rem; height: 1rem; flex: none; }
+.vj-chip--oro { background: var(--gold-soft); border-color: var(--gold); }
+.vj-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+
+/* ---------- hoja que sube (idea completa, libreta, salir) ---------- */
+.vj-hoja-fondo { position: fixed; inset: 0; z-index: 70; display: flex; align-items: flex-end; justify-content: center; background: rgba(5, 8, 18, .6); }
+.vj-hoja {
+  width: min(100%, 34rem); max-height: 88%; overflow-y: auto; padding: 1.2rem 1.1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  border-radius: 1.4rem 1.4rem 0 0; background: var(--card); color: var(--ink); border: .2rem solid var(--vj-borde); border-bottom: 0;
+  display: grid; gap: .75rem; animation: vj-hoja .3s var(--ease-out);
+}
+@keyframes vj-hoja { from { transform: translateY(30%); } }
+.vj-hoja h2 { font-size: 1.35rem; font-weight: 900; }
+.vj-hoja p { font-size: 1rem; font-weight: 700; line-height: 1.45; color: var(--ink-2); }
+.vj-hoja strong { color: var(--ink); font-weight: 900; }
+.vj-hoja__claves { display: grid; gap: .4rem; }
+.vj-hoja__claves li { padding: .5rem .7rem; border-radius: .8rem; background: var(--brand-soft); font-weight: 900; font-size: .95rem; }

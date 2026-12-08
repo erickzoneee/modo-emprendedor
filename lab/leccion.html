@@ -113,8 +113,10 @@
     pasos    la lista
     pide     lo que necesita del banco: { vidas, pistas, negocio, tema, nuevo }.
              Lo que venga en la dirección manda sobre esto
-    siempre  reglas que se miran antes de cada paso: [{ si: selector, haz: [ … ] }].
-             Para lo que sale cuando quiere, como el aviso de «se acabó la energía»
+    siempre  reglas que se miran antes de cada paso: [{ si: selector, texto, haz: [ … ] }].
+             Para lo que sale cuando quiere, como el aviso de «se acabó la energía».
+             Con «texto», la regla solo casa si lo encontrado lo dice (así el aviso de
+             energía no se confunde con la insignia del final, que también es ventana)
 
   LO QUE DEJA EN window.BANCO_RESULTADO
     leccion, archivo, guion      qué se jugó
@@ -495,8 +497,31 @@
       return '';
     }
 
-    function nuevoPaso(t, cuerpo) {
+    /* En el molde videojuego el vecino ya no se dibuja en el paso: está en la
+       escena del barrio (.vj-fig__vecino). Se cuenta como «el vecino del
+       paso» cuando el letrero trae lo que dice (.lesson-cab .vj-dice) y, en
+       la presentación, el anfitrión. Lo que dice se lee del letrero, sin el
+       «Nombre dice: » que lleva para el lector de pantalla. */
+    function vecinoDe(cuerpo, intro) {
       var dibujo = cuerpo.querySelector('.lesson-cab svg[aria-label], .lesson-intro__con svg[aria-label]');
+      if (!dibujo && (intro || cuerpo.querySelector('.lesson-cab .vj-dice'))) {
+        dibujo = d.querySelector('.vj-escena .vj-fig__vecino svg[aria-label]');
+      }
+      return dibujo ? dibujo.getAttribute('aria-label') : '';
+    }
+
+    function loQueDice(cuerpo) {
+      var dice = cuerpo.querySelector('.lesson-cab .vj-dice');
+      if (dice) return txt(dice).replace(/^[^:]{1,40} dice: /, '');
+      return txt(cuerpo.querySelector('.lesson-cab .pj-globo'));
+    }
+
+    /** La Chispa de la escena (la del pie ya no existe en el molde). */
+    function chispaDeEscena(pie) {
+      return d.querySelector('.vj-escena .vj-fig__chispa .mascot') || pie.querySelector('.lesson-foot__chispa');
+    }
+
+    function nuevoPaso(t, cuerpo) {
       var consigna = txt(t);
       var intro = t.classList.contains('lesson-intro__frase');
       return {
@@ -506,8 +531,8 @@
         presentacion: intro,
         repaso: !!cuerpo.querySelector('.lesson-aviso--nuez'),
         dificil: !!cuerpo.querySelector('.lesson-aviso--dificil'),
-        vecino: dibujo ? dibujo.getAttribute('aria-label') : '',
-        dice: txt(cuerpo.querySelector('.lesson-cab .pj-globo')),
+        vecino: vecinoDe(cuerpo, intro),
+        dice: loQueDice(cuerpo),
         noCargo: t.classList.contains('lesson-nocargo__t'),
         veredicto: null
       };
@@ -519,7 +544,7 @@
       (todos('.lesson-foot__p', pie) || []).forEach(function (p) {
         if (!explica && p.className.replace(/\s+/g, ' ').replace(/^ | $/g, '') === 'lesson-foot__p') explica = txt(p);
       });
-      var chispa = pie.querySelector('.lesson-foot__chispa');
+      var chispa = chispaDeEscena(pie);
       var bloque = pie.querySelector('.lesson-foot__msg');
       var v = {
         ok: ok,
@@ -547,7 +572,7 @@
     function completaVeredicto(v, pie) {
       var dicho = txt(d.getElementById('lesson-anuncio'));
       if (dicho) v.anuncio = dicho;
-      var chispa = pie.querySelector('.lesson-foot__chispa');
+      var chispa = chispaDeEscena(pie);
       if (chispa && chispa.className !== v.chispa) v.chispaLuego = chispa.className;
     }
 
@@ -829,7 +854,7 @@
       var i = 0;
       (function otra() {
         if (i >= reglas.length) return sigue();
-        var r = reglas[i++], l = r && r.si ? busca(r.si) : null;
+        var r = reglas[i++], l = r && r.si ? busca(r.si, r.texto) : null;
         if (!l || !l.length) return otra();
         enRegla = true;
         ruta.push('siempre');

@@ -161,7 +161,7 @@
 
     /* Las dos elecciones que se apuntan y el verdadero o falso bien: «¡Perfecto!». */
     acierta: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { ve: '.jg-elige__opt', cuantos: 4 },
        { ve: '.jg-elige__opt--nose', cuantos: 1, texto: 'Todavía no lo sé' },
        { ve: '#foot-primary[disabled]', texto: 'Listo' },             // sin elegir no se puede seguir
@@ -202,7 +202,7 @@
     /* Falla el verdadero o falso, también cuando regresa: una vida menos y
        ni una más. Los dos `elige` no fallan, no cuestan y no regresan. */
     falla: junta(
-      [{ pie: 'Empezar' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       elige('Que le resuelvan rápido'),
       comoQuedo('resuelvan rápido'),
       [{ ve: '.lesson-foot__t', texto: 'Anotado' },
@@ -226,14 +226,14 @@
       TF_MAL,
       [vidas(1),                                                     // el repaso no cobra
        'final',
-       { ve: '.finish .h1', texto: '¡Lección completada!' },
+       { ve: '.finish .h1', texto: '¡Encargo cumplido!' },
        vidas(1)]
     ),
 
     /* «Todavía no lo sé» en el primero, y sin título en el paso: el título de
        reserva no dice «Anotado», porque no se anotó nada. */
     nose: junta(
-      [{ pie: 'Empezar' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       elige('Todavía no lo sé'),
       comoQuedo('Todavía no lo sé'),
       [{ ve: '.lesson-foot__t', texto: 'Sin prisa' },
@@ -254,7 +254,7 @@
        &negocio=plural o &negocio=singular): ninguna llave a la vista, y cada
        una puesta con las palabras de Venture.terms(). */
     fichas: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { espera: '.jg-elige__opt' },
        { corre: function (w, d) {
          var t = w.Venture.terms();
@@ -296,7 +296,7 @@
     /* Elegir, salir (pregunta, porque ya hay algo contestado) y volver: la
        lección empieza de cero, sin nada elegido. */
     sale: junta(
-      [{ pie: 'Empezar' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       elige('barato'),
       [{ pie: 'Continuar' },
        'salir',
@@ -305,7 +305,7 @@
        { ve: '#lesson-body', falta: true },
        'entra',
        { ve: '.lesson-intro__frase' },
-       { pie: 'Empezar' },
+       { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { ve: '.jg-elige__opt', cuantos: 4 },
        { ve: '.jg-elige__opt[aria-pressed="true"]', falta: true },
        { ve: '.jg-elige__opt:not([disabled])', cuantos: 4 },

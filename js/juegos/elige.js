@@ -52,8 +52,11 @@
        quien escribió la lección. */
     paso.opts.forEach(function (o, i) {
       var noSe = o.guarda === false;
+      /* Cada opción es una carta gorda del kit (vj-carta, plan 13.4) con el
+         circulito en el cuadrito de color; los estados siguen siendo los de
+         este juego (is-sel, is-ok, is-dim) y css/juegos.css los viste. */
       lista.appendChild(el('button', {
-        class: 'jg-elige__opt' + (noSe ? ' jg-elige__opt--nose' : ''),
+        class: 'jg-elige__opt vj-carta' + (noSe ? ' jg-elige__opt--nose' : ''),
         type: 'button', 'aria-pressed': 'false',
         onclick: function (e) {
           if (!L.activo()) return;

@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Laboratorio · El barrio</title>
+<!--
+  EL BARRIO (lab/barrio.html)
+  Para ver cada rincón del barrio (js/core/barrio.js + css/vj-escena.css) y
+  las piezas del kit (css/vj-kit.css) tal como los carga la app, en claro y
+  oscuro, en teléfono y en ancho, con sus reacciones. No es la lección: el
+  marcador, la caja de diálogo y el panel de aquí son de muestra, armados con
+  las piezas del kit, para ver la escena en su lugar.
+
+  En teléfono (menos de 700 px, o más alto que ancho) la escena va arriba y
+  la caja y el panel abajo; en ancho la escena llena la ventana y el panel se
+  acuesta a la derecha (como lab/videojuego-d.html). En ancho, esta página le
+  da a la escena su --vj-s y su --vj-fig-x, como lo hará juegos.css; en
+  teléfono la escena usa los suyos (--vj-s-auto de vj-escena.css).
+
+  PARA REVISAR SIN MANOS
+    ?rincon=mau|lupe|beto|vale|ramiro|plaza   (un id que no existe cae a la plaza sin vecino)
+    ?momento=reposo|acierto|fallo|fiesta|sola
+    ?tema=claro|oscuro   ?ver=kit (las piezas del kit, solas)   ?quieto=1
+  Lo que quedó pintado sale en <pre id="barrio-estado"> (JSON) y los errores
+  de script en <pre id="barrio-errores">, que debe quedar vacío.
+-->
+<script>
+  /* El tema va antes de pintar nada, para que no parpadee el claro. */
+  document.documentElement.setAttribute('data-theme', /[?&]tema=claro\b/.test(location.search) ? 'light' : 'dark');
+  window.onerror = function (msg, src, lin, col) {
+    var p = document.getElementById('barrio-errores');
+    var t = msg + ' @' + String(src || '').split('/').pop() + ':' + lin + ':' + col + '\n';
+    if (p) p.textContent += t; else window.BARRIO_ERR = (window.BARRIO_ERR || '') + t;
+  };
+</script>
+
+<!-- Las mismas hojas que index.html, en su orden, hasta las del molde. -->
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/elenco/base.css">
+<link rel="stylesheet" href="../css/elenco/lupe.css">
+<link rel="stylesheet" href="../css/elenco/beto.css">
+<link rel="stylesheet" href="../css/elenco/vale.css">
+<link rel="stylesheet" href="../css/elenco/mau.css">
+<link rel="stylesheet" href="../css/elenco/ramiro.css">
+<link rel="stylesheet" href="../css/vj-kit.css">
+<link rel="stylesheet" href="../css/vj-escena.css">
+<link rel="stylesheet" href="../css/animations.css">
+
+<style>
+/* Solo de esta página (vj-muestra…): el armazón para ver la escena en su lugar. */
+.vj-muestra {
+  --vj-hud-h: calc(3.5rem + env(safe-area-inset-top, 0px));
+  --vj-tope: calc(var(--vj-hud-h) + 1rem);
+  position: fixed; inset: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--vj-fondo);
+}
+.vj-muestra__hud {
+  position: absolute; z-index: 20; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: .35rem;
+  padding: calc(env(safe-area-inset-top, 0px) + .4rem) .55rem .3rem;
+}
+.vj-muestra__hud .vj-camino { flex: 1 1 auto; }
+.vj-muestra__hud .vj-ficha--vidas svg { color: #ff5a6a; }
+.vj-muestra__hud .vj-ficha--xp svg { color: var(--gold); }
+.vj-muestra .vj-escena { position: relative; flex: 1 1 auto; min-height: 9rem; overflow: hidden; }
+.vj-muestra__sobre { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+.vj-muestra__sobre .vj-sello { position: absolute; left: 50%; top: 62%; margin-left: -4.5rem; }
+.vj-muestra__lado { display: flex; flex-direction: column; gap: .6rem; padding: 0 .7rem calc(.7rem + env(safe-area-inset-bottom, 0px)); flex: none; width: 100%; max-width: 36rem; margin: 0 auto; }
+.vj-muestra__lado .vj-dialogo { margin-top: -1.7rem; }
+.vj-dialogo[data-quien="chispa"] { --vj-placa: #c4420a; --vj-cola: 82%; }
+.vj-dialogo[data-quien="mau"] { --vj-placa: #1376b0; }
+.vj-dialogo[data-quien="lupe"] { --vj-placa: #2f7d4f; }
+/* placas de beto, vale y ramiro: las mismas de la lección (css/juegos.css, .vj-dialogo[data-quien]) */
+.vj-dialogo[data-quien="beto"] { --vj-placa: #9a5a12; }
+.vj-dialogo[data-quien="vale"] { --vj-placa: #b3246b; }
+.vj-dialogo[data-quien="ramiro"] { --vj-placa: #556b2f; }
+.vj-muestra__panel { display: grid; gap: .5rem; padding: .7rem; }
+.vj-muestra__k { font-size: .7rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.vj-muestra__fila { display: flex; flex-wrap: wrap; gap: .35rem; }
+.vj-muestra__fila .vj-btn { width: auto; flex: 1 1 auto; }
+.vj-muestra__fila .vj-btn[aria-pressed="true"] { --vj-b: var(--vj-ok); --vj-bs: var(--vj-oks); color: #fff; border-color: transparent; }
+/* ancho y acostado: la escena llena la ventana y el panel se acuesta a la derecha (D:778-819) */
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) {
+  .vj-muestra { --vj-panel-w: clamp(19rem, 40vw, 33rem); --vj-margen: 1rem; --vj-libre: calc(100vw - var(--vj-panel-w) - 3 * var(--vj-margen)); display: block; }
+  .vj-muestra .vj-escena { position: absolute; inset: 0; }
+  .vj-muestra .vj-esc { --vj-esc-der: calc(var(--vj-panel-w) + var(--vj-margen)); }
+  /* lo que hará juegos.css: la figura llena el lado libre, con su cabeza bajo el marcador */
+  .vj-muestra .vj-escena { --vj-s: min(calc(var(--vj-libre) * .9), calc((100vh - var(--vj-hud-h) - 1rem) / .83));
+    --vj-fig-x: calc(var(--vj-margen) + (var(--vj-libre) - var(--vj-s)) / 2); }
+  .vj-muestra__lado {
+    position: absolute; z-index: 15; right: var(--vj-margen); width: var(--vj-panel-w); max-width: none; margin: 0;
+    top: calc(var(--vj-hud-h) + .6rem); bottom: var(--vj-margen); padding: 0; gap: .8rem; justify-content: center;
+  }
+  .vj-muestra__lado .vj-dialogo { margin-top: 0; }
+  .vj-muestra__lado .vj-dialogo::before { left: -.8rem !important; top: 1.4rem; transform: rotate(-45deg); }
+  .vj-muestra__sobre .vj-sello { left: calc(var(--vj-margen) + var(--vj-libre) / 2); top: 40%; }
+  .vj-muestra__hud { padding-left: 1rem; padding-right: 1rem; gap: .5rem; }
+  .vj-muestra__hud .vj-camino { max-width: 26rem; margin-right: auto; }
+}
+@media (max-width: 699px) and (max-height: 700px) {
+  .vj-muestra__panel { gap: .35rem; padding: .5rem; }
+  .vj-muestra__panel .vj-btn--chico { min-height: 2.75rem; padding: .3rem .55rem; font-size: .85rem; }
+  .vj-muestra__lado .vj-dialogo { padding: .95rem .85rem .7rem; min-height: 3.8rem; }
+  .vj-muestra__lado .vj-dialogo__t { font-size: 1rem; line-height: 1.3; }
+}
+
+/* ?ver=kit: las piezas del kit, solas, en una página que se desliza */
+.vj-kitmuestra { position: fixed; inset: 0; overflow-y: auto; background: var(--vj-fondo); color: var(--ink); padding: 1rem; }
+.vj-kitmuestra__in { max-width: 40rem; margin: 0 auto; display: grid; gap: 1.1rem; }
+.vj-kitmuestra h2 { font-size: .8rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin-bottom: .45rem; }
+.vj-kitmuestra__fila { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.vj-kitmuestra__escena { position: relative; height: 4rem; border-radius: 1rem; overflow: hidden; background: linear-gradient(#1b1f4d, #43305c); padding: .55rem; }
+</style>
+</head>
+<body>
+
+<div class="vj-muestra" id="barrio" hidden>
+  <header class="vj-muestra__hud" aria-label="Marcador de muestra">
+    <a class="vj-ficha vj-ficha--boton" href="index.html" aria-label="Volver al laboratorio">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg>
+    </a>
+    <div class="vj-camino" id="barrio-camino" aria-hidden="true"></div>
+    <span class="vj-ficha vj-ficha--vidas"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.3C.9 8.4 2.9 4.5 6.6 4.5c2.2 0 3.6 1.2 4.4 2.5.8-1.3 2.2-2.5 4.4-2.5 3.7 0 5.7 3.9 4.2 7.2C19.5 16.4 12 21 12 21z"/></svg><b id="barrio-vidas">5</b></span>
+    <span class="vj-ficha vj-ficha--xp"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z"/></svg><b id="barrio-xp">0</b><small>XP</small></span>
+  </header>
+  <section class="vj-escena" id="barrio-escena" aria-hidden="true">
+    <div class="vj-muestra__sobre" id="barrio-sobre"></div>
+  </section>
+  <div class="vj-muestra__lado">
+    <section class="vj-dialogo" id="barrio-dialogo" data-quien="chispa" aria-live="polite">
+      <span class="vj-dialogo__placa" id="barrio-placa">Chispa</span>
+      <p class="vj-dialogo__t" id="barrio-texto"></p>
+    </section>
+    <div class="vj-panel vj-muestra__panel" role="group" aria-label="Qué ver">
+      <span class="vj-muestra__k">Rincón</span>
+      <div class="vj-muestra__fila" id="barrio-rincones"></div>
+      <span class="vj-muestra__k">Reacción</span>
+      <div class="vj-muestra__fila" id="barrio-momentos"></div>
+      <div class="vj-muestra__fila" id="barrio-temas"></div>
+    </div>
+  </div>
+</div>
+
+<div class="vj-kitmuestra" id="kit" hidden></div>
+
+<pre id="barrio-estado" hidden></pre>
+<pre id="barrio-errores" hidden></pre>
+<script>if (window.BARRIO_ERR) document.getElementById('barrio-errores').textContent = window.BARRIO_ERR;</script>
+
+<!-- El elenco y Chispa, en el orden de index.html; luego el barrio. -->
+<script src="../js/elenco/datos.js"></script>
+<script src="../js/elenco/dibujo.js"></script>
+<script src="../js/elenco/lupe.js"></script>
+<script src="../js/elenco/beto.js"></script>
+<script src="../js/elenco/vale.js"></script>
+<script src="../js/elenco/mau.js"></script>
+<script src="../js/elenco/ramiro.js"></script>
+<script src="../js/elenco/escena.js"></script>
+<script src="../js/core/mascot.js"></script>
+<script src="../js/core/barrio.js"></script>
+
+<script>
+(function (w, d) {
+  'use strict';
+
+  var Q = {};
+  w.location.search.replace(/^\?/, '').split('&').forEach(function (par) {
+    if (!par) return;
+    var i = par.indexOf('=');
+    Q[decodeURIComponent(i < 0 ? par : par.slice(0, i))] = i < 0 ? '1' : decodeURIComponent(par.slice(i + 1));
+  });
+  var QUIETO = Q.quieto === '1';
+  function $(id) { return d.getElementById(id); }
+  function el(tag, clase, html) { var n = d.createElement(tag); if (clase) n.className = clase; if (html != null) n.innerHTML = html; return n; }
+  function apunta(e) { $('barrio-errores').textContent += String(e && e.stack || e) + '\n'; }
+  function boton(clase, texto, alTocar) {
+    var b = el('button', clase);
+    b.type = 'button';
+    b.textContent = texto;
+    b.addEventListener('click', function () { try { alTocar(); } catch (e) { apunta(e); } });
+    return b;
+  }
+
+  var E = w.Elenco;
+  /* Los cinco rincones y la plaza. Ya no hay vecino sin rincón, así que la
+     plaza «de reserva» con vecino no se puede pedir desde aquí; un id que no
+     existe (?rincon=nadie) cae a la plaza sin vecino. */
+  var RINCONES = [
+    { id: 'mau', t: 'Mau' },
+    { id: 'lupe', t: 'Doña Lupe' },
+    { id: 'beto', t: 'Beto' },
+    { id: 'vale', t: 'Vale' },
+    { id: 'ramiro', t: 'Don Ramiro' },
+    { id: 'plaza', t: 'Plaza' }
+  ];
+  var MOMENTOS = [
+    { id: 'reposo', t: 'Reposo' },
+    { id: 'acierto', t: 'Acierto' },
+    { id: 'fallo', t: 'Fallo' },
+    { id: 'fiesta', t: 'Fiesta' },
+    { id: 'sola', t: 'Sin vecino' }
+  ];
+  var GRUPOS = 5;
+
+  /* Lo que dice cada quien en la muestra. Chispa: al acertar «tú», al fallar «nos». */
+  function frase(momento, quien) {
+    var nombre = quien ? E.nombre(quien) : '';
+    if (momento === 'acierto') return { quien: 'chispa', t: '¡Eso! Lo cazaste tú. Mira cómo se prende la guirnalda.' };
+    if (momento === 'fallo') return { quien: 'chispa', t: 'Esa no salió. Va de nuez: nos toca otra vez al final.' };
+    if (momento === 'fiesta') return { quien: 'chispa', t: '¡Encargo cumplido! Se prendió todo el barrio.' };
+    if (momento === 'sola' || !quien) return { quien: 'chispa', t: 'Hoy jugamos tú y yo, aquí en la plaza.' };
+    if (quien === 'mau') return { quien: 'mau', t: 'q onda. aqui en la esquina, pasale' };
+    /* en reposo, cada vecino con su frase de siempre (js/elenco/datos.js) */
+    var f = E.ELENCO && E.ELENCO[quien] && E.ELENCO[quien].frases.reposo;
+    if (f) return { quien: quien, t: f.replace(/^«|»$/g, '') };
+    return { quien: 'chispa', t: 'Hoy te toca con ' + nombre + '.' };
+  }
+
+  var estado = { rincon: Q.rincon || 'mau', momento: Q.momento || 'reposo', aciertos: 0 };
+  var b = null;
+
+  function pinta() {
+    var caja = $('barrio-escena');
+    if (b && b.node.parentNode) b.node.parentNode.removeChild(b.node);
+    b = w.Barrio.escena(estado.rincon, { quieto: QUIETO });
+    caja.insertBefore(b.node, $('barrio-sobre'));
+    b.grupos(GRUPOS);
+    b.guirnalda();
+    reacciona(estado.momento, true);
+  }
+
+  function reacciona(momento, deEntrada) {
+    estado.momento = momento;
+    var anfitrion = b.vecino;
+    var sobre = $('barrio-sobre');
+    sobre.innerHTML = '';
+    if (momento === 'reposo') {
+      b.pon(anfitrion, 'reposo'); b.reacciona('calma'); b.chispa('happy');
+    } else if (momento === 'acierto') {
+      estado.aciertos = Math.min(GRUPOS, estado.aciertos + 1);
+      if (deEntrada) estado.aciertos = 2;
+      var r = anfitrion ? E.reaccion(anfitrion, true) : { momento: 'acierto' };
+      b.pon(anfitrion, r.momento); b.reacciona('festeja'); b.onda(); b.chispa('party');
+      b.focos(estado.aciertos);
+      sobre.appendChild(el('div', 'vj-sello', '<b>¡Bien!</b><span>Idea 1</span>'));
+    } else if (momento === 'fallo') {
+      var f = anfitrion ? E.reaccion(anfitrion, false) : { momento: 'fallo' };
+      b.pon(anfitrion, f.momento); b.reacciona('nubla'); b.noConvence(true); b.chispa('sad');
+    } else if (momento === 'fiesta') {
+      b.pon(anfitrion, 'acierto', ''); b.reacciona('fiesta'); b.chispa('party');
+    } else if (momento === 'sola') {
+      b.pon(null); b.reacciona('calma'); b.chispa('happy');
+    }
+    var dice = frase(momento, b.quien);
+    var dlg = $('barrio-dialogo');
+    dlg.setAttribute('data-quien', dice.quien);
+    $('barrio-placa').textContent = dice.quien === 'chispa' ? 'Chispa' : E.nombre(dice.quien);
+    $('barrio-texto').textContent = dice.t;
+    $('barrio-xp').textContent = String(estado.aciertos * 10);
+    camino();
+    marca();
+    w.setTimeout(informa, 60);
+  }
+
+  function camino() {
+    var c = $('barrio-camino');
+    var pct = estado.momento === 'fiesta' ? 1 : estado.aciertos / GRUPOS;
+    if (!c.firstChild) {
+      var h = '<div class="vj-camino__calle"><i class="vj-camino__hecho"></i></div>';
+      [0.2, 0.4, 0.6, 0.8].forEach(function (p) { h += '<i class="vj-camino__parada" style="left:calc(.8rem + (100% - 1.6rem) * ' + p + ')"></i>'; });
+      h += '<i class="vj-camino__meta"></i><div class="vj-camino__va"><div class="vj-camino__ficha"></div></div>';
+      c.innerHTML = h;
+      if (w.Mascot) c.querySelector('.vj-camino__ficha').appendChild(w.Mascot.node('happy'));
+    }
+    c.querySelector('.vj-camino__hecho').style.transform = 'scaleX(' + pct + ')';
+    var va = c.querySelector('.vj-camino__va');
+    va.style.transform = 'translateX(' + Math.round(pct * Math.max(0, va.clientWidth)) + 'px)';
+    [].forEach.call(c.querySelectorAll('.vj-camino__parada'), function (p, i) { p.classList.toggle('is-llegada', pct >= (i + 1) * 0.2); });
+  }
+
+  function marca() {
+    [].forEach.call(d.querySelectorAll('[data-rincon-b]'), function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-rincon-b') === estado.rincon)); });
+    [].forEach.call(d.querySelectorAll('[data-momento-b]'), function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-momento-b') === estado.momento)); });
+  }
+
+  /* Lo que quedó pintado, para revisar sin mirar: medidas en px de pantalla. */
+  function caja(n) {
+    if (!n) return null;
+    var r = n.getBoundingClientRect();
+    return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) };
+  }
+  function informa() {
+    var raiz = b.node, vecino = raiz.querySelector('.vj-fig__vecino svg'), chispa = raiz.querySelector('.vj-fig__chispa');
+    var cv = caja(vecino), cc = caja(chispa), tapa = 0;
+    if (cv && cc && cv.w) {
+      var ix = Math.max(0, Math.min(cv.x + cv.w, cc.x + cc.w) - Math.max(cv.x, cc.x));
+      var iy = Math.max(0, Math.min(cv.y + cv.h, cc.y + cc.h) - Math.max(cv.y, cc.y));
+      tapa = Math.round(100 * ix * iy / (cv.w * cv.h));
+    }
+    var e = $('barrio-estado');
+    e.textContent = JSON.stringify({
+      pedido: estado.rincon, rincon: raiz.getAttribute('data-rincon'), sola: raiz.classList.contains('is-sola'),
+      quien: b.quien, momento: estado.momento, fallo: raiz.querySelector('.vj-fig').classList.contains('is-fallo'),
+      nublado: raiz.classList.contains('is-nublado'), fiesta: raiz.classList.contains('is-fiesta'),
+      senal: raiz.querySelector('.vj-fig__senal').hidden ? '' : raiz.querySelector('.vj-fig__senal').textContent,
+      focos: raiz.querySelectorAll('.vj-foco').length, prendidos: raiz.querySelectorAll('.vj-foco.is-prendido').length,
+      banderas: raiz.querySelectorAll('.vj-bandera').length,
+      ventana: [w.innerWidth, w.innerHeight], letraRaiz: parseFloat(w.getComputedStyle(d.documentElement).fontSize),
+      escena: caja(raiz), figura: caja(raiz.querySelector('.vj-fig')), vecino: cv, chispa: cc, chispaTapaVecinoPct: tapa,
+      quieto: QUIETO || !!(w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    });
+  }
+
+  function arma() {
+    var fr = $('barrio-rincones');
+    RINCONES.forEach(function (r) {
+      var x = boton('vj-btn vj-btn--sec vj-btn--chico', r.t, function () { estado.rincon = r.id; estado.aciertos = 0; pinta(); });
+      x.setAttribute('data-rincon-b', r.id);
+      fr.appendChild(x);
+    });
+    var fm = $('barrio-momentos');
+    MOMENTOS.forEach(function (m) {
+      var x = boton('vj-btn vj-btn--sec vj-btn--chico', m.t, function () { reacciona(m.id); });
+      x.setAttribute('data-momento-b', m.id);
+      fm.appendChild(x);
+    });
+    $('barrio-temas').appendChild(boton('vj-btn vj-btn--fantasma vj-btn--chico', 'Cambiar día / noche', function () {
+      var r = d.documentElement;
+      r.setAttribute('data-theme', r.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    }));
+    w.addEventListener('resize', function () { if (b) { b.guirnalda(); camino(); informa(); } });
+    $('barrio').hidden = false;
+    pinta();
+  }
+
+  /* ?ver=kit: cada pieza del kit una vez, para ver que la hoja carga y se ve en los dos temas. */
+  function kit() {
+    var k = $('kit');
+    var estrella = '<svg class="vj-estrella is-ganada" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.4l2.95 6.1 6.65.85-4.9 4.6 1.3 6.6L12 17.3l-6 3.25 1.3-6.6-4.9-4.6 6.65-.85z"/></svg>';
+    var apagada = estrella.replace(' is-ganada', '');
+    k.innerHTML = '<div class="vj-kitmuestra__in">' +
+      '<section><h2>Rótulo y título enorme</h2><div class="vj-kitmuestra__escena"><span class="vj-rotulo">Nivel 1 · Lección 2</span></div>' +
+      '<p class="vj-titulo-enorme" style="margin-top:.5rem">El problema con número</p></section>' +
+      '<section><h2>Fichas</h2><div class="vj-kitmuestra__fila"><span class="vj-ficha vj-ficha--boton">✕</span><span class="vj-ficha">♥ 5</span><span class="vj-ficha">★ 10 <small>XP</small></span>' +
+      '<span class="vj-casillas"><i class="vj-casilla is-hecho">1</i><i class="vj-casilla">2</i><i class="vj-casilla">3</i></span></div></section>' +
+      '<section><h2>Botones</h2><div style="display:grid;gap:.6rem"><button class="vj-btn" type="button">Comprobar</button>' +
+      '<div class="vj-fila"><button class="vj-btn vj-btn--ok" type="button">Continuar</button><button class="vj-btn vj-btn--ko" type="button">Entendido</button></div>' +
+      '<div class="vj-fila"><button class="vj-btn vj-btn--morado" type="button">Ir a la misión real</button><button class="vj-btn vj-btn--sec" type="button">Ahora no</button></div>' +
+      '<div class="vj-fila"><button class="vj-btn vj-btn--fantasma vj-btn--chico" type="button">La idea completa</button><button class="vj-btn vj-btn--chico" type="button">Pista</button></div></div></section>' +
+      '<section><h2>Cartas</h2><div class="vj-cartas">' +
+      '<button class="vj-carta" type="button"><span class="vj-carta__letra">A</span><span class="vj-carta__t">Le pregunto cuánto le cuesta hoy</span><span class="vj-carta__marca" aria-hidden="true">A</span></button>' +
+      '<button class="vj-carta" type="button" aria-pressed="true"><span class="vj-carta__letra">B</span><span class="vj-carta__t">Le mando mi catálogo</span><span class="vj-carta__marca" aria-hidden="true">B</span></button>' +
+      '<button class="vj-carta is-bien" type="button"><span class="vj-carta__letra">C</span><span class="vj-carta__t">La buena</span><span class="vj-carta__marca" aria-hidden="true">C</span></button>' +
+      '<button class="vj-carta is-mal" type="button"><span class="vj-carta__letra">D</span><span class="vj-carta__t">La que no</span><span class="vj-carta__marca" aria-hidden="true">D</span></button></div>' +
+      '<div class="vj-cartas vj-cartas--lado" style="margin-top:.6rem"><button class="vj-carta vj-carta--lado" type="button"><span class="vj-carta__letra">V</span>Verdadero</button>' +
+      '<button class="vj-carta vj-carta--lado" type="button"><span class="vj-carta__letra">F</span>Falso</button></div></section>' +
+      '<section><h2>Nota del encargo</h2><div class="vj-nota"><span class="vj-nota__tag">Encargo de Mau</span><span class="vj-nota__nueva">¡Nuevo!</span>' +
+      '<p class="vj-nota__t">Encuentra un problema con número</p><ul class="vj-nota__lista">' +
+      '<li class="vj-obj is-hecho"><span class="vj-obj__s">✓</span>Problema con número</li><li class="vj-obj"><span class="vj-obj__s">2</span>Dinero perdido</li><li class="vj-obj"><span class="vj-obj__s">3</span>Preguntar por el hoy</li></ul>' +
+      '<p class="vj-nota__premio">Premio: XP por tus aciertos y 3 estampas</p></div></section>' +
+      '<section><h2>Diálogo</h2><div class="vj-dialogo" data-quien="chispa" style="margin-top:1rem"><span class="vj-dialogo__placa">Chispa</span><p class="vj-dialogo__t">Hoy te toca con Mau. Te dejó un encargo: ¿le entras?</p></div></section>' +
+      '<section><h2>Sello, letrero y estrellas</h2><div class="vj-kitmuestra__fila" style="gap:1.2rem"><span class="vj-sello"><b>¡Bien!</b><span>Idea 1</span></span><span class="vj-sello vj-sello--ko"><b>Va de nuez</b></span>' +
+      '<span class="vj-letrero">¡Racha <small>×</small>3!</span><span class="vj-letrero vj-letrero--oro">¡Encargo cumplido!</span></div>' +
+      '<div class="vj-estrellas" style="margin-top:.8rem">' + estrella + estrella + apagada + '</div></section>' +
+      '<section><h2>Estampas y chips</h2><div class="vj-kitmuestra__fila"><span class="vj-estampa">1</span><span class="vj-estampa" style="--c:#1376b0;--rot:5deg">2</span><span class="vj-estampa vj-estampa--vacia">?</span>' +
+      '<span class="vj-chips"><span class="vj-chip">+10 XP</span><span class="vj-chip vj-chip--oro">Bono sin errores +15 XP</span></span></div></section>' +
+      '<section><h2>Panel</h2><div class="vj-panel">Aquí va el ejercicio.</div></section>' +
+      '</div>';
+    k.hidden = false;
+    $('barrio-estado').textContent = JSON.stringify({ ver: 'kit', letraRaiz: parseFloat(w.getComputedStyle(d.documentElement).fontSize) });
+  }
+
+  try { if (Q.ver === 'kit') kit(); else arma(); } catch (e) { apunta(e); }
+})(window, document);
+</script>
+</body>
+</html>

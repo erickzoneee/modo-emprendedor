@@ -112,6 +112,14 @@ html[data-theme="dark"] .stage__glow { opacity: .3; }
   .stage__glow { display: none; }
 }
 
+/* Durante la lección (el molde videojuego) el marco deja de ser la columna
+   de 460 px: la lección llena la ventana y, en ancho, se acuesta. #view ya
+   no se desplaza: dentro de la lección se desplaza su lado (teléfono) o su
+   panel (ancho). docs/plan-lecciones-juego.md, 13.2. */
+/* Sin dvh (iOS 15.0 a 15.3) vale --vj-alto, lo que de verdad se ve (lo mide lesson.js) */
+#phone[data-screen="lesson"] { width: 100vw; height: 100vh; height: var(--vj-alto, 100vh); height: 100dvh; border-radius: 0; box-shadow: none; }
+#phone[data-screen="lesson"] #view { overflow: hidden; }
+
 /* Quien pide menos movimiento no debería tener dos manchas gigantes animadas. */
 @media (prefers-reduced-motion: reduce) {
   .stage__glow { animation: none; }

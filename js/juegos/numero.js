@@ -233,8 +233,15 @@
     var corto = false;
     try { corto = !!(w.matchMedia && w.matchMedia('(max-height: 739px)').matches); } catch (e) {}
 
+    /* Dentro del molde videojuego (13.4) el vecino ya está en la escena y su
+       frase en la caja de diálogo: el avatar con su globo la repetía y
+       empujaba la segunda fila del teclado bajo «Comprobar». Ahí solo se
+       quita la aclaración por defecto, como en la pantalla baja de siempre. */
+    var enMolde = !!d.querySelector('.vj #lesson-body');
     var cabeza, vecino = null;
-    if (corto) {
+    if (corto && enMolde) {
+      cabeza = L.cabecera(paso, undefined);
+    } else if (corto) {
       cabeza = L.cabecera(paso, undefined, { sinPersonaje: true });
       var cara = L.personaje('avatar');
       if (cara) {

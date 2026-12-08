@@ -215,7 +215,7 @@
 
   /* El aviso de «se acabó la energía» sale casi un segundo después del fallo
      que gasta la última vida, y puede caer encima de cualquier paso. */
-  var SIN_ENERGIA = { si: '#modal-layer:not(.is-closing) .modal',
+  var SIN_ENERGIA = { si: '#modal-layer:not(.is-closing) .modal', texto: 'Se acabó la energía',
                       haz: [{ toca: '#modal-layer .btn', texto: 'Seguir aprendiendo' }, { espera: 420 }] };
 
   /* ---------- lo que se comprueba de una hoja de la lección ---------- */
@@ -251,15 +251,85 @@
     } };
   }
 
+  /* ---------- lo que se comprueba del molde videojuego (13) ---------- */
+
+  /** El tamaño de la figura (el vecino, o Chispa si va sola). Escondida
+      entera (vj--sin-figura) cuenta como «sin medida»: eso está permitido. */
+  function medidaFigura(d) {
+    var raiz = d.querySelector('.vj');
+    if (!raiz || raiz.classList.contains('vj--sin-figura')) return null;
+    var f = d.querySelector('.vj-esc.is-sola') ? d.querySelector('.vj-fig__chispa') : d.querySelector('.vj-fig__vecino');
+    if (!f || !f.offsetWidth) return null;
+    return f.offsetWidth + '×' + f.offsetHeight;
+  }
+  /** Se apunta la medida de la figura en la nota… */
+  var apuntaFigura = { corre: function (w, d) {
+    w.__figNota = medidaFigura(d);
+    if (!w.__figNota) return 'en la nota la figura debería verse entera, y no hay medida';
+  } };
+  /** …y en cada veredicto tiene que ser la misma (no brinca de tamaño), o estar escondida entera. */
+  var mismaFigura = { corre: function (w, d) {
+    var m = medidaFigura(d);
+    if (m && m !== w.__figNota) return 'la figura brincó de tamaño: ' + w.__figNota + ' en la nota y ' + m + ' en el veredicto';
+  } };
+  /** El sello cae entero dentro de la pantalla. */
+  var selloEntero = { corre: function (w, d) {
+    var s = d.querySelector('.vj-sello');
+    if (!s) return 'no cayó el sello';
+    var r = s.getBoundingClientRect();
+    if (r.left < 0 || r.top < 0 || r.right > w.innerWidth || r.bottom > w.innerHeight) {
+      return 'el sello se sale de la pantalla: ' + [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)].join(',');
+    }
+  } };
+  /** En el final el foco está en su título (el botón que lo tenía ya no existe). */
+  var focoEnElFinal = { corre: function (w, d) {
+    var t = d.querySelector('.vj-final__cab .h1');
+    if (!t || d.activeElement !== t) return 'el foco no pasó al título del final: está en ' + (d.activeElement && (d.activeElement.tagName + '.' + d.activeElement.className));
+  } };
+
   w.PRUEBA = {
 
     /* Todo bien a la primera: «¡Perfecto!», el bono y nada regresa. */
     acierta: junta(
-      [{ pie: 'Empezar' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       BIEN[0], BIEN[1], BIEN[2], BIEN[3], BIEN[4], BIEN[5], BIEN[6], BIEN[7],
       ['final',
        { ve: '.finish .h1', texto: '¡Perfecto!' },
        { ve: '.lesson-aviso--nuez', falta: true }]
+    ),
+
+    /* Lo del molde que no es del motor: la nota con su premio (sin prometer de
+       más) y su «¡Nuevo!», el veredicto con el sello entero y sus fichas, la
+       figura del mismo tamaño en la nota y en los veredictos, las tres
+       estrellas del final con el foco en su título, y la ✕ del final, que ya
+       no pregunta (todo está guardado). */
+    molde: junta(
+      [{ pie: 'Ver el encargo' },
+       { ve: '.vj-nota__premio', texto: 'Premio: XP por tus aciertos y 3 estampas' },
+       { ve: '.vj-nota__nueva', texto: '¡Nuevo!' },
+       apuntaFigura,
+       { pie: 'Acepto el encargo' },
+       opcion('Falso'), { pie: 'Comprobar' }, 'veredicto',
+       selloEntero, mismaFigura,
+       { ve: '.vj-veredicto__fichas .vj-chip--xp' },
+       { pie: 'Continuar' },
+       opcion('cobrar más barato'), { pie: 'Comprobar' }, 'veredicto',
+       mismaFigura,
+       { ve: '.vj-veredicto__fichas', texto: 'Va de nuez' },
+       { pie: 'Entendido' }],
+      BIEN[2], BIEN[3], BIEN[4], BIEN[5], BIEN[6], BIEN[7],
+      [{ nota: 'el repaso: regresa el 2' },
+       BIEN[1][0], { pie: 'Comprobar' }, 'veredicto', mismaFigura, { pie: 'Continuar' },
+       'final',
+       { ve: '.vj-estrella', cuantos: 3 },
+       { espera: 700 },
+       focoEnElFinal,
+       // una insignia puede salir al terminar: se cierra antes de tocar la ✕
+       { si: '#modal-layer:not(.is-closing) .modal', aguanta: 1500,
+         haz: [{ toca: '#modal-layer .btn' }, { espera: 600 }] },
+       'salir', { espera: 400 },
+       { ve: '#modal-layer .modal', falta: true },
+       { ve: '#lesson-body', falta: true }]
     ),
 
     /* Todo mal, también cuando regresa. Cinco vidas y ocho ejercicios: a media
@@ -267,19 +337,19 @@
     falla: {
       siempre: [SIN_ENERGIA],
       pasos: junta(
-        [{ pie: 'Empezar' }],
+        [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
         MAL[0], MAL[1], MAL[2], MAL[3], MAL[4], MAL[5], MAL[6], MAL[7],
         [{ nota: 'el repaso: los ocho regresan, en el orden en que se fallaron' },
          { ve: '.lesson-aviso--nuez' }],
         MAL[0], MAL[1], MAL[2], MAL[3], MAL[4], MAL[5], MAL[6], MAL[7],
-        ['final', { ve: '.finish .h1', texto: '¡Lección completada!' }]
+        ['final', { ve: '.finish .h1', texto: '¡Encargo cumplido!' }]
       )
     },
 
     /* Falla tres —entre ellos el de Doña Lupe, que sostiene el cierre— y los
        saca cuando regresan. Cinco de ocho a la primera. */
     recupera: junta(
-      [{ pie: 'Empezar' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       BIEN[0], MAL[1], BIEN[2], MAL[3], BIEN[4], MAL[5], BIEN[6], BIEN[7],
       [{ nota: 'el repaso: regresan el 2, el 4 y el 6' },
        { ve: '.lesson-aviso--nuez' }, { ve: '.q-title', texto: 'ocho negocios' }],
@@ -287,7 +357,7 @@
       [{ ve: '.lesson-aviso--nuez' }, { ve: '.lesson-aviso--dificil' }],
       BIEN[3],
       BIEN[5],
-      ['final', { ve: '.finish .h1', texto: '¡Lección completada!' }]
+      ['final', { ve: '.finish .h1', texto: '¡Encargo cumplido!' }]
     ),
 
     /* Con una sola vida: el primer fallo la gasta y sale el aviso; se sigue.
@@ -300,7 +370,7 @@
     sinvidas: {
       pide: { vidas: 1 },
       pasos: junta(
-        [{ pie: 'Empezar' }],
+        [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
         MAL[0],
         [{ si: '#modal-layer:not(.is-closing) .modal', aguanta: 1600,
            haz: [{ ve: '#modal-layer .modal', texto: 'Se acabó la energía' },
@@ -317,7 +387,7 @@
        sale el logro; sin él, solo su frase de `otra`. Si el final deja de
        pintarlo, este guion termina con sus dos «ve» apuntados como fallos. */
     cierre: junta(
-      [{ pie: 'Empezar' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       BIEN[0], BIEN[1], BIEN[2], BIEN[3], BIEN[4], BIEN[5], BIEN[6], BIEN[7],
       ['final',
        { ve: '.finish', texto: '¡Doña Lupe ya te compró!' },
@@ -331,7 +401,7 @@
        'salir', { espera: 300 },
        { ve: '#lesson-body', falta: true },         // en la presentación sale sin preguntar
        'entra',
-       { pie: 'Empezar' }],
+       { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       MAL[0],
       ['salir',
        { ve: '#modal-layer .modal', texto: '¿Salir de la lección?' },
@@ -342,7 +412,7 @@
        { ve: '#lesson-body', falta: true },
        'entra',
        { ve: '.lesson-intro__frase' },               // de cero: otra vez la presentación
-       { pie: 'Empezar' },
+       { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { ve: '.q-title', texto: '¿Verdadero o falso?' },
        { ve: '.lesson-aviso--nuez', falta: true }]
     ),
@@ -352,13 +422,13 @@
        cerrarla, lo de debajo vuelve a valer y el foco regresa al botón que
        la abrió. Desde el libro se cierra con Escape. */
     idea: junta(
-      [{ toca: '.lesson-intro__mas .btn', texto: 'Leer la idea completa' },
+      [{ toca: '.lesson-intro__mas .vj-btn', texto: 'La idea completa' },
        { ve: '#sheet-layer .sheet', texto: 'La idea completa' },
        { ve: '#sheet-layer .case-card' },
        hojaPuesta,
        { toca: '#sheet-layer .btn', texto: 'Volver a la lección' }, { espera: 420 },
-       hojaQuitada('.lesson-intro__mas .btn'),
-       { pie: 'Empezar' },
+       hojaQuitada('.lesson-intro__mas .vj-btn'),
+       { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { toca: '.lesson-idea-btn' },
        { ve: '#sheet-layer .lesson-idea__clave', falta: true },      // antes del veredicto no se resalta nada: sería soplar
        hojaPuesta,
@@ -368,8 +438,8 @@
        opcion('Verdadero'), { pie: 'Comprobar' }, 'veredicto',
        /* El globo se queda con lo que Doña Lupe decía: su reacción va solo en
           el pie, una vez, como en la maqueta. */
-       { ve: '.lesson-cab .pj-globo', texto: 'en mi cuadra hay tres fondas' },
-       { ve: '.lesson-cab .pj-globo', texto: 'Sin clientela', falta: true },
+       { ve: '.lesson-cab .vj-dice', texto: 'en mi cuadra hay tres fondas' },
+       { ve: '.lesson-cab .vj-dice', texto: 'Sin clientela', falta: true },
        { ve: '.lesson-foot__cita', texto: 'Sin clientela ya habríamos cerrado' },
        { toca: '.lesson-foot__mas .btn', texto: 'Ver la idea' },
        { ve: '#sheet-layer .key-row.lesson-idea__clave', texto: 'Sin competencia' },
@@ -389,7 +459,7 @@
     hojas: {
       pide: { vidas: 2 },
       pasos: junta(
-        [{ pie: 'Empezar' }],
+        [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
         BIEN[0],
         [opcion('cobrar más barato'), { pie: 'Comprobar' }, 'veredicto',
          { toca: '.lesson-foot__mas .btn', texto: 'Explicar mi error' },

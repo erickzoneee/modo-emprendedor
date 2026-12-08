@@ -228,13 +228,13 @@
        en dos intentos («Otra vez») y, sin red, con «Ya la dije». */
     acierta: junta(
       [{ corre: finge({}) },
-       { pie: 'Empezar' },
+       { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        enEstado('reposo'),
        { ve: MIC, texto: 'Toca y dila' },
        { ve: NO, texto: 'No puedo hablar ahora' },
        { ve: YA, falta: true },
        { ve: '#foot-primary', falta: true },                         // sin botón: el pie no está mientras se juega
-       { ve: '.lesson-cab .pj-globo', texto: '¿Qué crees?' },
+       { ve: '.lesson-cab .vj-dice', texto: '¿Qué crees?' },
        { toca: MIC },
        enEstado('escuchando'),
        { ve: MIC + '[aria-pressed="true"]', texto: 'Ya terminé' },
@@ -252,7 +252,7 @@
        { ve: '.lesson-foot__p', texto: 'Dijiste a quién' },
        { pie: 'Continuar' }],
       tf(true),
-      [{ ve: '.lesson-cab .pj-globo', texto: 'q onda' },
+      [{ ve: '.lesson-cab .vj-dice', texto: 'q onda' },
        { toca: MIC },
        dice('pasteles para doce personas'),
        { ve: '.jg-voz__parte.is-ok', cuantos: 1 },
@@ -293,7 +293,7 @@
        vida menos y ni una más. Los de voz no regresan. */
     falla: junta(
       [{ corre: finge({ disponible: false }) },
-       { pie: 'Empezar' },
+       { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        enEstado('sinmic'),
        { ve: MIC, falta: true },
        { ve: '.q-sub', texto: 'Ya la dije' },
@@ -310,14 +310,14 @@
       tf(false),
       [vidas(1),                                                       // el repaso no cobra
        'final',
-       { ve: '.finish .h1', texto: '¡Lección completada!' }]
+       { ve: '.finish .h1', texto: '¡Encargo cumplido!' }]
     ),
 
     /* «No puedo hablar ahora» en los tres, una vez con el micrófono abierto:
        se cierra, no cuesta nada y no quita el «¡Perfecto!». */
     saltar: junta(
       [{ corre: finge({}) },
-       { pie: 'Empezar' },
+       { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { toca: MIC },
        enEstado('escuchando'),
        { ve: NO, texto: 'No puedo hablar ahora' }],
@@ -334,7 +334,7 @@
        queda lo dicho, no se reabre antes de 300 ms y se sigue. */
     pausa: junta(
       [{ corre: finge({}) },
-       { pie: 'Empezar' },
+       { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { toca: MIC },
        dice('le vendo a duenos de perros grandes'),
        { ve: '.jg-voz__parte.is-ok', cuantos: 1 },
@@ -371,7 +371,7 @@
        teléfono que no puede ni empezar a escuchar, igual. */
     permiso: junta(
       [{ corre: finge({ falla: 'sin-permiso' }) },
-       { pie: 'Empezar' },
+       { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { toca: MIC },
        enEstado('sinmic'),
        { ve: '.jg-voz', texto: 'permiso', falta: true },
@@ -396,7 +396,7 @@
        navegador no avisa al cerrar, el juego corta y sigue. */
     silencio: junta(
       [{ corre: finge({}) },
-       { pie: 'Empezar' },
+       { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { toca: MIC },
        enEstado('escuchando'),
        { espera: 8800 },
@@ -423,7 +423,7 @@
     /* Salir con el micrófono abierto lo cierra, y al volver se empieza de cero. */
     sale: [
       { corre: finge({}) },
-      { pie: 'Empezar' },
+      { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
       { toca: MIC },
       enEstado('escuchando'),
       'salir',

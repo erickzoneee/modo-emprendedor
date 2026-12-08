@@ -170,6 +170,12 @@
        el resto de pantallas es un atributo que nadie lee. */
     var marco = d.getElementById('phone');
     if (marco) marco.setAttribute('data-screen', name);
+    /* En los navegadores sin `dvh` la lección le deja al marco su alto de
+       verdad (--vj-alto, js/screens/lesson.js). Al salir de ella por
+       cualquier camino (la ✕, «Seguir», la misión) se quita: no queda nada
+       pegado. Entrar a otra lección no pasa por aquí con otro nombre: esa
+       lo vuelve a poner. */
+    if (marco && name !== 'lesson' && marco.style.getPropertyValue('--vj-alto')) marco.style.removeProperty('--vj-alto');
     if (chrome) {
       renderTopbar();
       /* Ajustes es una pantalla del Perfil: se entra desde él y se vuelve a

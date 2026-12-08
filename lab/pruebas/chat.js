@@ -186,7 +186,7 @@
 
     /* Todo bien: R1 y S1. «¡Perfecto!» y nada regresa. */
     acierta: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { ve: '.jg-chat[class~="sin-iconos"]' },
        { ve: '.jg-chat__hilo[role="log"]' },
        { ve: '.jg-msj--el', cuantos: 1, texto: 'me quede sin comer' },   // abre ya está escrito
@@ -222,7 +222,7 @@
        { nota: 'S1: depende → apartar' }],
       platica(DEPENDE, APARTA),
       gana('Venta cerrada · anticipo de $100', 'lo apartaste con anticipo y fecha'),   // el `fin` manda sobre siAcierta
-      [{ ve: '.lesson-foot__chispa.is-money' },                         // chispa: 'dinero' en siAcierta
+      [{ ve: '.vj-fig__chispa .mascot.is-money' },                         // chispa: 'dinero' en siAcierta
        { ve: '.lesson-foot__cita', texto: 'cupcakes' },
        { pie: 'Continuar' },
        'final', { ve: '.finish .h1', texto: '¡Perfecto!' }, vidas(5)]
@@ -231,7 +231,7 @@
     /* Todo mal, también cuando regresa: R2 y S6, y en el repaso R4 y S5.
        Tres vidas menos y ni una más. */
     falla: junta(
-      [{ pie: 'Empezar' }, { nota: 'R2: contar la idea → pedir la compra' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }, { nota: 'R2: contar la idea → pedir la compra' }],
       platica(IDEA, COMPRAS),
       pierde(SELLO_VISTO, 'Le contamos la idea antes de oír su problema'),
       [{ ve: '.lesson-foot__cita', texto: 'todavia andas con lo de la comida' },   // fin.dice manda sobre siFalla.dice
@@ -262,12 +262,12 @@
       pierde(SELLO_VISTO, 'Bajamos el precio sin saber para qué lo quería'),
       [{ ve: '.lesson-foot__t', texto: 'Va de nuez', falta: true },   // ya no hay otra vuelta
        { pie: 'Entendido' },
-       'final', { ve: '.finish .h1', texto: '¡Lección completada!' }, vidas(2)]
+       'final', { ve: '.finish .h1', texto: '¡Encargo cumplido!' }, vidas(2)]
     ),
 
     /* Las pláticas largas: R5 y S4 se pierden, y en el repaso R3 y S3 se ganan. */
     recupera: junta(
-      [{ pie: 'Empezar' }, { nota: 'R5: preguntar qué hace → soltar la plática' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }, { nota: 'R5: preguntar qué hace → soltar la plática' }],
       platica(QUE, LUEGO),
       pierde('la plática se quedó ahí', 'Nos faltó el número'),
       [{ pie: 'Entendido' }],
@@ -289,7 +289,7 @@
 
     /* La que falta: S2 (preguntar → mandar el catálogo), y en el repaso S1. */
     catalogo: junta(
-      [{ pie: 'Empezar' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       platica(QUE, CUANTO),
       [{ pie: 'Continuar' }],
       tf('Falso', 'Continuar'),
@@ -308,13 +308,13 @@
        ya no: el chat no tiene botón que diga que se empezó, así que la
        lección pregunta en cuanto se toca una respuesta. */
     sale: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { ve: '.jg-chat__op', cuantos: 2 },
        'salir', { espera: 300 },
        { ve: '#modal-layer .modal', falta: true },                       // sin tocar nada: sale directo
        { ve: '#lesson-body', falta: true },
        'entra',
-       { pie: 'Empezar' },
+       { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        dile(QUE),
        { espera: '.jg-chat__escribe' },
        'salir',
@@ -324,7 +324,7 @@
        { ve: '#lesson-body', falta: true },
        { ve: '.jg-msj', falta: true },
        'entra',
-       { pie: 'Empezar' },
+       { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { ve: '.jg-msj', cuantos: 1 },
        { ve: '.jg-chat__op', cuantos: 2 },
        { ve: '.jg-chat__escribe', falta: true }]
@@ -333,7 +333,7 @@
     /* La hoja «La idea completa» tapa el juego mientras Mau escribe: su
        respuesta espera a que se cierre, y entonces llega. */
     tapa: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        dile(QUE),
        { espera: '.jg-chat__escribe' },
        { toca: '.lesson-idea-btn' },
@@ -355,7 +355,7 @@
       [{ corre: function (w) {
          if (!w.matchMedia('(prefers-reduced-motion: reduce)').matches) return 'este guion se juega con «reducir movimiento»';
        } },
-       { pie: 'Empezar' },
+       { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        dile(IDEA),
        { ve: '.jg-msj--el', cuantos: 2, tope: 0 },
        { ve: '.jg-chat__op', cuantos: 2, tope: 0 },
@@ -370,7 +370,7 @@
        las siguientes. (Las teclas de verdad se prueban a mano: el banco no
        pulsa botones con el teclado.) */
     foco: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        /* De paso, que todo lo que se toca mida 44 px como poco. Con el
           tamaño de la caja y no con el que se ve: la entrada del paso lo
           encoge un instante, y eso no es lo que mide un dedo. */

@@ -426,7 +426,9 @@ function reglasDe(css, hoja) {
 var cssJuegos = leerSiHay('css/juegos.css');
 var limpioJuegos = sinComentariosCSS(cssJuegos);
 var REGLAS = [];
-['css/components.css', 'css/captura.css', 'css/screens.css'].forEach(function (h) {
+/* El kit del molde videojuego también viste lo que se toca (la carta gorda
+   de elige, plan 13.4): sus reglas cuentan al medir. */
+['css/components.css', 'css/captura.css', 'css/screens.css', 'css/vj-kit.css'].forEach(function (h) {
   REGLAS = REGLAS.concat(reglasDe(leerSiHay(h), h));
 });
 var reglasJuegos = reglasDe(cssJuegos, 'css/juegos.css');
@@ -544,9 +546,27 @@ function aplica(sel, cosa, pseudo, seguro) {
   if (!suyas.length) return false;
   return suyas.every(function (c) { return clases.indexOf(c) >= 0; });
 }
+/* En px; un `rem` cuenta 16 px, el mínimo de la letra de la raíz que pone el
+   molde videojuego (css/vj-kit.css: clamp(16px, …, 28px)), que es el peor
+   caso para un alto que se toca.
+   `max(44px, 2.3rem)` vale lo más grande de sus medidas y `min(…)` lo más
+   chico (P4 los usa para apretar en la compu sin bajar de 44 px). Si alguna
+   parte no se entiende, no se cuenta nada. */
 function px(valor) {
-  var m = /^(\d+(?:\.\d+)?)px(\s*!important)?$/.exec(String(valor || ''));
-  return m ? parseFloat(m[1]) : null;
+  var v = String(valor || '').replace(/^\s+|\s+$/g, '').replace(/\s*!important$/, '');
+  var f = /^(max|min)\((.*)\)$/.exec(v);
+  if (f) {
+    var partes = f[2].split(','), vals = [];
+    for (var i = 0; i < partes.length; i++) {
+      var n = px(partes[i]);
+      if (n === null) return null;
+      vals.push(n);
+    }
+    return vals.length ? Math[f[1]].apply(Math, vals) : null;
+  }
+  var m = /^(\d*\.?\d+)(px|rem)$/.exec(v);
+  if (!m) return null;
+  return parseFloat(m[1]) * (m[2] === 'rem' ? 16 : 1);
 }
 /* Cuánto mide de alto (o de ancho) en cuatro lecturas: sin o con las
    reglas de dentro de un @media, y solo con los antepasados seguros o con

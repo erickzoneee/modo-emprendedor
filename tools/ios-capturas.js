@@ -193,7 +193,10 @@ async function main() {
         document.querySelectorAll('.toast').forEach(function (t) { t.remove(); });
         var fx = document.getElementById('fx-canvas'); if (fx) fx.style.visibility = 'hidden';
         var v = document.getElementById('view');
-        if (v) v.scrollTop = '${nombre}' === '03-chispa' ? v.scrollHeight : 0;`);
+        if (v) v.scrollTop = '${nombre}' === '03-chispa' ? v.scrollHeight : 0;
+        // en la lección (el molde) quien se desliza es el lado, no #view: también arriba
+        var lado = document.querySelector('.vj-lado');
+        if (lado) lado.scrollTop = 0;`);
       await dormir(400);
       const shot = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
       const img = png.leer(Buffer.from(shot.data, 'base64'));

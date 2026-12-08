@@ -84,6 +84,12 @@
 <link rel="stylesheet" href="css/elenco/vale.css">
 <link rel="stylesheet" href="css/elenco/mau.css">
 <link rel="stylesheet" href="css/elenco/ramiro.css">
+<!-- El molde videojuego: las piezas del kit (fichas, botón gordo, cartas,
+     nota, diálogo, camino…) y la escena del barrio. Son clases nuevas, todas
+     vj-: no cambian nada de lo que ya se ve. Detrás del elenco y delante de
+     juegos.css, que viste la lección encima de ellas con la misma fuerza. -->
+<link rel="stylesheet" href="css/vj-kit.css">
+<link rel="stylesheet" href="css/vj-escena.css">
 <!-- La lección cuando se vuelve juego, y los ocho juegos, en una sola hoja.
      Va detrás de components.css, de screens.css y del elenco a propósito:
      varias de sus reglas pisan a una de allí con la misma fuerza y ganan
@@ -216,6 +222,9 @@
 <script src="js/elenco/mau.js"></script>
 <script src="js/elenco/ramiro.js"></script>
 <script src="js/elenco/escena.js"></script>
+<!-- El barrio: la escena por capas de la lección videojuego (window.Barrio).
+     Necesita al Elenco y a Mascot; no toca el documento al cargarse. -->
+<script src="js/core/barrio.js"></script>
 
 <!-- ============ Motor ============
      iconos.js abre el bloque porque necesita a js/data/iconos.js, que acaba de

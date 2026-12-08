@@ -504,8 +504,16 @@ async function correr() {
     const v = db.prepare('SELECT * FROM vitrina').get();
     const dump = JSON.stringify(v || {});
     comprueba('regla 3 · la vitrina se guardó', !!v, 'no se guardó ninguna fila');
+    /* El 450 y el 180 se buscan columna por columna, no dentro del texto
+       entero: el id de la cuenta y la fecha salen al azar y de vez en cuando
+       traen un «450» adentro, que hacía fallar esta comprobación sin motivo. */
+    const fila = v || {};
+    const colado = Object.keys(fila).some(function (k) {
+      return /^(precio|costo|lugar|plan)$/.test(k) ||
+        fila[k] === 450 || fila[k] === '450' || fila[k] === 180 || fila[k] === '180';
+    });
     comprueba('regla 3 · los campos de más no se guardan',
-      dump.indexOf('450') < 0 && dump.indexOf('Coyoacán') < 0 && dump.indexOf('plan secreto') < 0, dump);
+      !colado && dump.indexOf('Coyoacán') < 0 && dump.indexOf('plan secreto') < 0, dump);
     comprueba('regla 3 · el contacto escrito a mano se cae', v && v.problema === '', v && v.problema);
     comprueba('regla 3 · un sector inventado cae en "otro"', v && v.sector === 'otro', v && v.sector);
     comprueba('regla 3 · una etapa inventada cae en "idea"', v && v.etapa === 'idea', v && v.etapa);

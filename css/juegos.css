@@ -45,6 +45,25 @@
    ========================================================================== */
 
 
+/* ------------------------- Tintas de respaldo (iOS 15.0 a 16.1) -------------------------
+   Sobre fondo suave el texto se escribe con el color mezclado con la tinta
+   (color-mix, «El pie de una convertida»). Donde no hay color-mix, estas
+   son esas mismas mezclas ya hechas, por tema: el mismo color y el mismo
+   contraste (4.5 a 1 o más: verde 5.6 en claro y 6.3 en oscuro, rojo 7.3 y
+   5.1, azul 5.9 y 6.1). Toda mezcla va dentro de @supports y su respaldo
+   liso, antes (tools/check-css-respaldos.js lo vigila). */
+:root {
+  --jg-tinta-ok: #247041;   /* --green-dark 65 % + --ink */
+  --jg-tinta-ko: #8d2a33;   /* --red-dark 65 % + --ink */
+  --jg-tinta-azul: #11648e; /* --blue-dark 65 % + --ink */
+}
+html[data-theme="dark"] {
+  --jg-tinta-ok: #73bb84;
+  --jg-tinta-ko: #dc7577;
+  --jg-tinta-azul: #60afd8;
+}
+
+
 /* ------------------------- La barra de arriba -------------------------
    El libro que abre «La idea completa». Es un .icon-btn de 44 px; aquí solo
    se le quita aire a los lados, para que la barra de progreso no se quede
@@ -58,22 +77,12 @@
    y se empieza. */
 
 .lesson-intro { gap: var(--s5); padding-top: var(--s2); }
-.lesson-intro__leccion { color: var(--ink-3); }
 
 .lesson-intro__frase {
   font-size: var(--fs-xl); font-weight: 900; line-height: 1.3;
   letter-spacing: -.2px; color: var(--ink);
   overflow-wrap: anywhere;
 }
-
-.lesson-intro__con {
-  display: flex; flex-direction: column; align-items: center; gap: 2px;
-}
-.lesson-intro__hoy {
-  font-size: var(--fs-md); font-weight: 800; line-height: 1.4;
-  color: var(--ink-2); text-align: center;
-}
-.lesson-intro__hoy b { color: var(--ink); font-weight: 900; }
 
 .lesson-intro__mas {
   display: flex; align-items: center; justify-content: center;
@@ -94,9 +103,6 @@
 @media (max-height: 640px) {
   .lesson-intro { gap: var(--s3); padding-top: 0; }
   .lesson-intro__frase { font-size: var(--fs-lg); }
-  .lesson-intro__con { flex-direction: row; justify-content: center; gap: 10px; }
-  .lesson-intro__con .pj-marco { width: 92px !important; }
-  .lesson-intro__hoy { text-align: left; }
   .lesson-intro__mas { gap: 6px; }
 }
 /* Y en el teléfono más angosto (320 px) los dos botones de abajo no caben
@@ -153,11 +159,6 @@
    Chispa donde iba un emoji, y debajo de la explicación lo que dice el
    vecino. Sigue siendo el pie de siempre: reserva su hueco, se desplaza por
    dentro y lleva su altavoz. */
-
-.lesson-foot__chispa {
-  --m-size: 56px;
-  margin: -4px -2px 0 -4px;
-}
 
 /* Un dato del juego, delante de la explicación: «5 de 6», el orden correcto. */
 .lesson-foot__nota { font-weight: 900; }
@@ -297,6 +298,8 @@
 #phone[data-screen="lesson"] .lesson-intro__frase:focus,
 #phone[data-screen="lesson"] .lesson-nocargo__t:focus,
 #phone[data-screen="lesson"] .lesson-foot__msg:focus,
+#phone[data-screen="lesson"] .vj-nota__t:focus,
+#phone[data-screen="lesson"] .vj-final__cab .h1:focus,
 #phone[data-screen="lesson"] #lesson-body > [tabindex="-1"]:focus {
   outline: none;
 }
@@ -305,6 +308,8 @@
 #phone[data-screen="lesson"] [data-teclado] .lesson-intro__frase:focus,
 #phone[data-screen="lesson"] [data-teclado] .lesson-nocargo__t:focus,
 #phone[data-screen="lesson"] [data-teclado] .lesson-foot__msg:focus,
+#phone[data-screen="lesson"] [data-teclado] .vj-nota__t:focus,
+#phone[data-screen="lesson"] [data-teclado] .vj-final__cab .h1:focus,
 #phone[data-screen="lesson"] [data-teclado] #lesson-body > [tabindex="-1"]:focus {
   outline: 3px solid var(--blue);      /* el de siempre (base.css) */
   outline-offset: -3px;
@@ -327,12 +332,6 @@
 /* ------------------------- El cierre -------------------------
    Al terminar una convertida, el vecino que la acompañó se queda junto a
    Chispa, y bajo el título va lo suyo: su título, su frase y el logro. */
-
-.lesson-cierre__duo {
-  display: flex; align-items: flex-end; justify-content: center;
-}
-/* Arrimado a Chispa y por delante de sus rayos, como en la maqueta. */
-.lesson-cierre__vecino { flex: none; position: relative; margin-left: -34px; }
 
 .lesson-cierre {
   display: flex; flex-direction: column; align-items: center; gap: 6px;
@@ -561,27 +560,27 @@ button.jg-ficha:disabled:active { transform: none; }
 /* Corregida. El color se mezcla con la tinta, que es oscura en tema claro
    y clara en tema oscuro: así pasa de 4.5 a 1 sobre el fondo suave en los
    dos (el pie de la lección hace lo mismo). Donde no exista color-mix se
-   queda el -dark en claro y el color vivo en oscuro. */
+   queda la misma mezcla ya hecha (--jg-tinta-*, arriba). */
 .jg-ficha.is-ok {
   border-color: var(--green); background: var(--green-soft);
   box-shadow: 0 3px 0 var(--green-dark);
-  color: var(--green-dark);
-  color: color-mix(in srgb, var(--green-dark) 65%, var(--ink));
+  color: var(--jg-tinta-ok);
 }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .jg-ficha.is-ok { color: color-mix(in srgb, var(--green-dark) 65%, var(--ink)); } }
 .jg-ficha.is-ko {
   border-color: var(--red); background: var(--red-soft);
   box-shadow: 0 3px 0 var(--red-dark);
-  color: var(--red-dark);
-  color: color-mix(in srgb, var(--red-dark) 65%, var(--ink));
+  color: var(--jg-tinta-ko);
 }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .jg-ficha.is-ko { color: color-mix(in srgb, var(--red-dark) 65%, var(--ink)); } }
 html[data-theme="dark"] .jg-ficha.is-ok {
-  color: var(--green);
-  color: color-mix(in srgb, var(--green-dark) 65%, var(--ink));
+  color: var(--jg-tinta-ok);
 }
+@supports (color: color-mix(in srgb, red 50%, blue)) { html[data-theme="dark"] .jg-ficha.is-ok { color: color-mix(in srgb, var(--green-dark) 65%, var(--ink)); } }
 html[data-theme="dark"] .jg-ficha.is-ko {
-  color: var(--red);
-  color: color-mix(in srgb, var(--red-dark) 65%, var(--ink));
+  color: var(--jg-tinta-ko);
 }
+@supports (color: color-mix(in srgb, red 50%, blue)) { html[data-theme="dark"] .jg-ficha.is-ko { color: color-mix(in srgb, var(--red-dark) 65%, var(--ink)); } }
 
 /* El ✓ o el ✕ al final del renglón corregido: el veredicto no va solo en el color. */
 .jg-arma__marca {
@@ -652,12 +651,12 @@ html[data-theme="dark"] .jg-ficha.is-ko {
   border-bottom: 3px solid var(--blue);
   line-height: 1.5;
   vertical-align: baseline;
-  color: var(--blue-dark);
-  color: color-mix(in srgb, var(--blue-dark) 65%, var(--ink));
+  color: var(--jg-tinta-azul);
   font-weight: 900;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .jg-num__marcador { color: color-mix(in srgb, var(--blue-dark) 65%, var(--ink)); } }
 html[data-theme="dark"] .jg-num__marcador { color: var(--blue); }
 
 /* Vacío, un cursor que parpadea: aquí es donde se escribe. */
@@ -680,14 +679,16 @@ html[data-theme="dark"] .jg-num__marcador { color: var(--blue); }
   border-bottom-color: var(--green);
   background: var(--green-soft);
   border-radius: 8px 8px 0 0;
-  color: color-mix(in srgb, var(--green-dark) 65%, var(--ink));
+  color: var(--jg-tinta-ok);
 }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .jg-num__marcador.is-ok { color: color-mix(in srgb, var(--green-dark) 65%, var(--ink)); } }
 .jg-num__marcador.is-ko {
   border-bottom-color: var(--red);
   background: var(--red-soft);
   border-radius: 8px 8px 0 0;
-  color: color-mix(in srgb, var(--red-dark) 65%, var(--ink));
+  color: var(--jg-tinta-ko);
 }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .jg-num__marcador.is-ko { color: color-mix(in srgb, var(--red-dark) 65%, var(--ink)); } }
 .jg-num__era {
   display: inline-flex; align-items: center; gap: 4px;
   margin: 0 3px;
@@ -695,12 +696,13 @@ html[data-theme="dark"] .jg-num__marcador { color: var(--blue); }
   border-radius: 8px;
   border-bottom: 3px solid var(--green);
   background: var(--green-soft);
-  color: color-mix(in srgb, var(--green-dark) 65%, var(--ink));
+  color: var(--jg-tinta-ok);
   font-weight: 900;
   line-height: 1.5;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .jg-num__era { color: color-mix(in srgb, var(--green-dark) 65%, var(--ink)); } }
 html[data-theme="dark"] .jg-num__marcador.is-ok,
 html[data-theme="dark"] .jg-num__era { color: var(--green); }
 html[data-theme="dark"] .jg-num__marcador.is-ko { color: var(--red); }
@@ -725,8 +727,10 @@ html[data-theme="dark"] .jg-num__marcador.is-ko { color: var(--red); }
   font-variant-numeric: tabular-nums;
 }
 /* El renglón que falta, en el azul del marcador: es el mismo número. */
-.jg-num__cant.is-falta { color: color-mix(in srgb, var(--blue-dark) 65%, var(--ink)); }
-.jg-num__cant.is-ok    { color: color-mix(in srgb, var(--green-dark) 65%, var(--ink)); }
+.jg-num__cant.is-falta { color: var(--jg-tinta-azul); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .jg-num__cant.is-falta { color: color-mix(in srgb, var(--blue-dark) 65%, var(--ink)); } }
+.jg-num__cant.is-ok    { color: var(--jg-tinta-ok); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .jg-num__cant.is-ok { color: color-mix(in srgb, var(--green-dark) 65%, var(--ink)); } }
 html[data-theme="dark"] .jg-num__cant.is-falta { color: var(--blue); }
 html[data-theme="dark"] .jg-num__cant.is-ok    { color: var(--green); }
 
@@ -840,13 +844,27 @@ html[data-theme="dark"] .jg-num__cant.is-ok    { color: var(--green); }
    css/tokens.css.
    ========================================================================== */
 
+/* Primero las mezclas ya hechas (iOS 15.0 a 16.1 no conoce color-mix: el botón «OPORTUNIDAD →» se
+   quedaba sin fondo); luego, donde se puede, la mezcla de verdad. Los colores no cambian. */
 .jg-desliza {
   --jg-izq:       var(--purple-dark);                                  /* 6.5 a 1 con blanco */
-  --jg-izq-borde: color-mix(in srgb, var(--purple-dark) 70%, #000);
-  --jg-der:       color-mix(in srgb, var(--teal-dark) 85%, #000);      /* el turquesa oscuro, un poco más: 5.4 a 1 */
-  --jg-der-borde: color-mix(in srgb, var(--teal-dark) 55%, #000);
-  --jg-izq-tinta: color-mix(in srgb, var(--purple) 60%, var(--ink));
-  --jg-der-tinta: color-mix(in srgb, var(--teal) 60%, var(--ink));
+  --jg-izq-borde: #582192;   /* --purple-dark 70 % + negro */
+  --jg-der:       #0c776b;   /* --teal-dark 85 % + negro: el turquesa oscuro, un poco más: 5.4 a 1 */
+  --jg-der-borde: #084d45;   /* --teal-dark 55 % + negro */
+  --jg-izq-tinta: #6b40ab;   /* --purple 60 % + --ink (claro) */
+  --jg-der-tinta: #127b7b;   /* --teal 60 % + --ink (claro) */
+}
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  html[data-theme="dark"] .jg-desliza { --jg-izq-tinta: #c695f9; --jg-der-tinta: #6dd1c8; }
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .jg-desliza {
+    --jg-izq-borde: color-mix(in srgb, var(--purple-dark) 70%, #000);
+    --jg-der:       color-mix(in srgb, var(--teal-dark) 85%, #000);
+    --jg-der-borde: color-mix(in srgb, var(--teal-dark) 55%, #000);
+    --jg-izq-tinta: color-mix(in srgb, var(--purple) 60%, var(--ink));
+    --jg-der-tinta: color-mix(in srgb, var(--teal) 60%, var(--ink));
+  }
 }
 
 /* ------------------------- El reloj -------------------------
@@ -872,10 +890,10 @@ html[data-theme="dark"] .jg-num__cant.is-ok    { color: var(--green); }
    unos 120 px y los botones caben enteros. */
 .jg-mazo {
   position: relative;
-  height: clamp(170px, 34vh, 280px);
+  height: clamp(170px, calc(var(--vj-vh, 1vh) * 34), 280px);
   margin: 2px 10px 10px;
 }
-.jg-desliza--vecino .jg-mazo { height: clamp(118px, 22vh, 230px); }
+.jg-desliza--vecino .jg-mazo { height: clamp(118px, calc(var(--vj-vh, 1vh) * 22), 230px); }
 
 .jg-carta {
   position: absolute; inset: 0;
@@ -976,8 +994,10 @@ html[data-theme="dark"] .jg-num__cant.is-ok    { color: var(--green); }
   font-size: var(--fs-md); font-weight: 800; line-height: 1.4;
   color: var(--ink-2);
 }
-.jg-desliza__eco.is-ok  { color: color-mix(in srgb, var(--green-dark) 65%, var(--ink)); }
-.jg-desliza__eco.is-ko  { color: color-mix(in srgb, var(--red-dark) 65%, var(--ink)); }
+.jg-desliza__eco.is-ok  { color: var(--jg-tinta-ok); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .jg-desliza__eco.is-ok { color: color-mix(in srgb, var(--green-dark) 65%, var(--ink)); } }
+.jg-desliza__eco.is-ko  { color: var(--jg-tinta-ko); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .jg-desliza__eco.is-ko { color: color-mix(in srgb, var(--red-dark) 65%, var(--ink)); } }
 .jg-desliza__eco.is-fin { color: var(--ink); }
 
 .jg-desliza__cuenta {
@@ -1005,8 +1025,10 @@ html[data-theme="dark"] .jg-num__cant.is-ok    { color: var(--green); }
 .jg-desliza__fila.is-ok { border-color: var(--green); }
 .jg-desliza__fila.is-ko { border-color: var(--red); background: var(--red-soft); }
 .jg-desliza__marca { flex: none; width: 1.1em; text-align: center; font-size: var(--fs-lg); font-weight: 900; line-height: 1; }
-.jg-desliza__fila.is-ok .jg-desliza__marca { color: color-mix(in srgb, var(--green-dark) 65%, var(--ink)); }
-.jg-desliza__fila.is-ko .jg-desliza__marca { color: color-mix(in srgb, var(--red-dark) 65%, var(--ink)); }
+.jg-desliza__fila.is-ok .jg-desliza__marca { color: var(--jg-tinta-ok); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .jg-desliza__fila.is-ok .jg-desliza__marca { color: color-mix(in srgb, var(--green-dark) 65%, var(--ink)); } }
+.jg-desliza__fila.is-ko .jg-desliza__marca { color: var(--jg-tinta-ko); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .jg-desliza__fila.is-ko .jg-desliza__marca { color: color-mix(in srgb, var(--red-dark) 65%, var(--ink)); } }
 .jg-desliza__t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .jg-desliza__lado {
   flex: none; max-width: 40%;
@@ -1059,9 +1081,9 @@ html[data-theme="dark"] .jg-num__cant.is-ok    { color: var(--green); }
    blanco no se lee (2 a 1): en claro se mezcla con la tinta, como el pie. */
 .jg-chat__estado {
   font-size: var(--fs-sm); font-weight: 800;
-  color: var(--green-dark);
-  color: color-mix(in srgb, var(--green-dark) 65%, var(--ink));
+  color: var(--jg-tinta-ok);
 }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .jg-chat__estado { color: color-mix(in srgb, var(--green-dark) 65%, var(--ink)); } }
 html[data-theme="dark"] .jg-chat__estado { color: var(--green); }
 /* Se hizo humo: ya no está en línea, y el verde se va con él. */
 .jg-chat__estado.is-fuera,
@@ -1097,11 +1119,11 @@ html[data-theme="dark"] .jg-chat__estado.is-fuera { color: var(--ink-2); }
    --brand-dark en 4.4; mezclado con un 8% de negro pasa de 5 a 1. */
 .jg-msj--yo {
   align-self: flex-end;
-  background: var(--brand-dark);
-  background: color-mix(in srgb, var(--brand-dark) 92%, #000);
+  background: #c04806;   /* --brand-dark 92 % + negro, ya mezclado (iOS 15.0 a 16.1) */
   border-bottom-right-radius: 4px;
   color: #fff;
 }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .jg-msj--yo { background: color-mix(in srgb, var(--brand-dark) 92%, #000); } }
 
 /* «escribiendo…»: un globito con tres puntos, fuera del registro. */
 .jg-chat__escribe {
@@ -1146,9 +1168,9 @@ html[data-theme="dark"] .jg-chat__estado.is-fuera { color: var(--ink-2); }
 /* Ganar: un globito verde, el de «va». Nunca palomitas. */
 .jg-chat__sello--gana {
   background: var(--green-soft);
-  color: var(--green-dark);
-  color: color-mix(in srgb, var(--green-dark) 65%, var(--ink));
+  color: var(--jg-tinta-ok);
 }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .jg-chat__sello--gana { color: color-mix(in srgb, var(--green-dark) 65%, var(--ink)); } }
 html[data-theme="dark"] .jg-chat__sello--gana { color: var(--green); }
 .jg-chat__globito {
   flex: none; position: relative;
@@ -1257,10 +1279,10 @@ html[data-theme="dark"] .jg-chat__sello--gana { color: var(--green); }
    se queda en 3.3 a 1, así que se mezcla con la tinta, como el pie. */
 .jg-voz__parte.is-ok {
   background: var(--green-soft);
-  color: var(--green-dark);
-  color: color-mix(in srgb, var(--green-dark) 65%, var(--ink));
+  color: var(--jg-tinta-ok);
   text-decoration: none;
 }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .jg-voz__parte.is-ok { color: color-mix(in srgb, var(--green-dark) 65%, var(--ink)); } }
 html[data-theme="dark"] .jg-voz__parte.is-ok { color: var(--green); }
 
 /* Las ondas: ocupan su sitio siempre, para que nada brinque al abrir el
@@ -1508,7 +1530,7 @@ html[data-theme="dark"] .jg-tono--bad  { color: var(--red); }
    mezclado con la tinta (la mezcla del pie, en lo común): el
    -dark solo se queda en 3.4 a 1 sobre su suave en claro, y en oscuro en 3
    a 1. Mezclado pasa de 4.5 a 1 en los dos temas. Donde no exista
-   color-mix se queda el color de siempre de cada tema.
+   color-mix se queda la misma mezcla ya hecha (--jg-tinta-*).
 
    Aquí no se anima nada: lo único que se mueve es la transición del color y
    el hundirse al tocar, y esos ya los apaga css/tokens.css con «reducir
@@ -1560,9 +1582,9 @@ html[data-theme="dark"] .jg-tono--bad  { color: var(--red); }
   border-color: var(--blue);
   background: var(--blue-soft);
   box-shadow: 0 4px 0 var(--blue-dark);
-  color: var(--blue-dark);
-  color: color-mix(in srgb, var(--blue-dark) 65%, var(--ink));
+  color: var(--jg-tinta-azul);
 }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .jg-elige__opt.is-sel { color: color-mix(in srgb, var(--blue-dark) 65%, var(--ink)); } }
 .jg-elige__opt.is-sel .jg-elige__punto {
   border-color: var(--blue);
   background: var(--blue);
@@ -1574,24 +1596,1179 @@ html[data-theme="dark"] .jg-tono--bad  { color: var(--red); }
   border-color: var(--green);
   background: var(--green-soft);
   box-shadow: 0 4px 0 var(--green-dark);
-  color: var(--green-dark);
-  color: color-mix(in srgb, var(--green-dark) 65%, var(--ink));
+  color: var(--jg-tinta-ok);
 }
+@supports (color: color-mix(in srgb, red 50%, blue)) { .jg-elige__opt.is-ok { color: color-mix(in srgb, var(--green-dark) 65%, var(--ink)); } }
 /* El ✓ va en blanco sobre el verde oscuro: sobre el verde vivo apenas se vería. */
 .jg-elige__opt.is-ok .jg-elige__punto { border-color: var(--green-dark); background: var(--green-dark); }
 
-/* En tema oscuro el fondo suave es casi negro y el -dark se queda corto: si
-   no hay color-mix, se escribe con el color vivo. La mezcla, que ahí usa la
-   tinta clara, se vuelve a poner detrás. */
+/* En tema oscuro el fondo suave es casi negro y el -dark se queda corto: la
+   mezcla usa la tinta clara (y, sin color-mix, la misma mezcla ya hecha). */
 html[data-theme="dark"] .jg-elige__opt.is-sel {
-  color: var(--blue);
-  color: color-mix(in srgb, var(--blue-dark) 65%, var(--ink));
+  color: var(--jg-tinta-azul);
 }
+@supports (color: color-mix(in srgb, red 50%, blue)) { html[data-theme="dark"] .jg-elige__opt.is-sel { color: color-mix(in srgb, var(--blue-dark) 65%, var(--ink)); } }
 html[data-theme="dark"] .jg-elige__opt.is-ok {
-  color: var(--green);
-  color: color-mix(in srgb, var(--green-dark) 65%, var(--ink));
+  color: var(--jg-tinta-ok);
 }
+@supports (color: color-mix(in srgb, red 50%, blue)) { html[data-theme="dark"] .jg-elige__opt.is-ok { color: color-mix(in srgb, var(--green-dark) 65%, var(--ink)); } }
 
 /* Las que no se eligieron, apagadas. La elegida no se apaga aunque ya no se pueda tocar. */
 .jg-elige__opt.is-dim { opacity: .5; }
 .jg-elige__opt:disabled { cursor: default; }
+
+
+/* ==========================================================================
+   EL MOLDE VIDEOJUEGO — el marco de la lección (docs/plan-lecciones-juego.md,
+   13.1 y 13.2; maqueta lab/videojuego-d.html, D:591-885)
+
+   La raíz `.vj` es la de siempre vestida distinto: arriba el marcador (sigue
+   siendo `.lesson-top`), detrás la escena del barrio (js/core/barrio.js y
+   css/vj-escena.css) y, en «el lado», la caja de diálogo, el cuerpo del paso
+   (#lesson-body) y el pie. Las piezas (ficha, botón, nota, diálogo, camino…)
+   son las de css/vj-kit.css; aquí solo se acomodan.
+
+   Tres reglas de esta sección:
+
+     · Todo cuelga de `#phone[data-screen="lesson"] .vj`: fuera de la lección
+       no cambia nada, y dentro gana a la piel de siempre.
+
+     · Lo que cuelga sobre la escena en el teléfono (el título de la entrada,
+       la nota, el letrero del ejercicio) es `position: absolute` contra la
+       raíz: entre la raíz y ellos nada lleva position ni transform (por eso
+       `.vj-lado` no es relative). En ancho no cuelga nada: va en el panel.
+
+     · Aquí `rem` sí vale (dentro de `.vj` la letra de la raíz crece con la
+       ventana). Fuera de `.vj`, no.
+
+   Lo que se mueve (palabras, nota, botón que late, sello, letreros) es del
+   kit; aquí solo se animan, con transform y opacity, la tarjeta del
+   veredicto que sube, lo que vuela al marcador, las estampas del final y la
+   línea del mapa chico. Todo sale desde como se ve quieto, y con «reducir
+   movimiento» se queda en su último cuadro.
+   ========================================================================== */
+
+#phone[data-screen="lesson"] .vj {
+  --vj-hud-h: calc(3.5rem + env(safe-area-inset-top, 0px));
+  --vj-tope: var(--vj-hud-h);                  /* lo mide lesson.js cuando algo cuelga */
+  position: relative; height: 100%; min-height: 0;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--vj-fondo); color: var(--ink);
+}
+
+/* ---------- el marcador ---------- */
+#phone[data-screen="lesson"] .vj .vj-hud {
+  position: absolute; z-index: 20; top: 0; left: 0; right: 0;
+  display: flex; align-items: center; gap: .35rem; background: none;
+  padding: calc(env(safe-area-inset-top, 0px) + .4rem) max(.55rem, env(safe-area-inset-right, 0px)) .3rem max(.55rem, env(safe-area-inset-left, 0px));
+}
+/* la ✕ y la libreta, fichas que se tocan (44 px o más, del kit) */
+#phone[data-screen="lesson"] .vj .vj-hud .vj-ficha--boton {
+  width: auto; height: auto; padding: 0 .55rem; margin: 0;
+  background: var(--vj-ficha); color: var(--vj-ficha-tinta); border: 2px solid var(--vj-ficha-borde); border-radius: 999px;
+}
+#phone[data-screen="lesson"] .vj .vj-hud .icon-btn svg { width: 1.15rem; height: 1.15rem; }
+#phone[data-screen="lesson"] .vj .vj-ficha--vidas svg { color: #ff5a6a; }
+#phone[data-screen="lesson"] .vj .vj-ficha--xp svg { color: var(--gold); }
+#phone[data-screen="lesson"] .vj .vj-libreta { padding: 0 .45rem; }
+#phone[data-screen="lesson"] .vj .vj-libreta svg { color: #ffd38a; }
+/* en la entrada solo queda la ✕: la app de iPhone no tiene botón de atrás */
+#phone[data-screen="lesson"] .vj[data-fase="entrada"] .vj-hud > :not(.icon-btn) { visibility: hidden; }
+
+/* ---------- la escena ---------- */
+#phone[data-screen="lesson"] .vj .vj-escena {
+  position: relative; z-index: 0; flex: 1 1 0; overflow: hidden; pointer-events: none;
+  min-height: max(9rem, calc(var(--vj-tope) + 7rem));
+}
+#phone[data-screen="lesson"] .vj .vj-sobre { position: absolute; inset: 0; z-index: 10; pointer-events: none; }
+
+/* ---------- lo que cuelga sobre la escena (teléfono) ---------- */
+#phone[data-screen="lesson"] .vj .vj-arriba {
+  position: absolute; z-index: 12; left: .7rem; right: .7rem; top: calc(var(--vj-hud-h) + .1rem);
+}
+#phone[data-screen="lesson"] .vj .vj-arriba--der {
+  left: auto; right: .6rem; width: min(47%, 15rem); top: calc(var(--vj-hud-h) + .8rem); transform: rotate(1.6deg);
+}
+#phone[data-screen="lesson"] .vj .vj-arriba .vj-titulo-enorme { margin-top: .35rem; }
+#phone[data-screen="lesson"] .vj .vj-entrada__sub {
+  margin-top: .4rem; font-size: 1rem; font-weight: 900; color: #fff; text-shadow: 0 .12rem 0 rgba(0, 0, 0, .45);
+}
+#phone[data-screen="lesson"] .vj .vj-entrada__sub b { font-weight: 900; }
+/* el título se lee aunque pase sobre la luna: un halo oscuro alrededor de las letras */
+#phone[data-screen="lesson"] .vj .vj-arriba .vj-titulo-enorme {
+  text-shadow: 0 .2rem 0 var(--brand-dark), 0 0 .7rem rgba(8, 10, 36, .85), 0 .45rem 1rem rgba(0, 0, 0, .35);
+}
+/* sobre los rincones cargados (el letrero crema de Beto, el pizarrón de Lupe) las letras del
+   rincón competían con el título: un velo suave detrás de la zona del título, que se desvanece */
+@media (max-width: 699px), (max-aspect-ratio: 999/1000) {
+  #phone[data-screen="lesson"] .vj[data-fase="entrada"] .vj-arriba:not(.vj-arriba--der)::before {
+    content: ""; position: absolute; z-index: -1; left: -.7rem; right: -.7rem; top: -1rem; bottom: -1.4rem;
+    background: linear-gradient(rgba(8, 10, 36, .62), rgba(8, 10, 36, .5) 60%, rgba(8, 10, 36, 0));
+    pointer-events: none;
+  }
+  html[data-theme="light"] #phone[data-screen="lesson"] .vj[data-fase="entrada"] .vj-arriba:not(.vj-arriba--der)::before {
+    background: linear-gradient(rgba(255, 255, 255, .78), rgba(255, 255, 255, .62) 60%, rgba(255, 255, 255, 0));
+  }
+}
+/* tema claro: el cielo es pálido, así que el título y su frase van en tinta oscura */
+html[data-theme="light"] #phone[data-screen="lesson"] .vj .vj-titulo-enorme { color: var(--ink); text-shadow: 0 .2rem 0 var(--gold); }
+html[data-theme="light"] #phone[data-screen="lesson"] .vj .vj-entrada__sub { color: var(--ink); text-shadow: 0 0 .5rem rgba(255, 255, 255, .9); }
+/* tema claro: la bocina del letrero, más oscura; y el botón apagado, gris con letra oscura */
+html[data-theme="light"] #phone[data-screen="lesson"] .vj .vj-tarea .speak-btn__ico { filter: brightness(.55) saturate(1.5); }
+html[data-theme="light"] #phone[data-screen="lesson"] .vj .vj-btn:disabled { opacity: 1; --vj-b: #d5dbe6; --vj-bs: #b3bccb; color: #4b5568; }
+
+/* el letrero del ejercicio: la consigna, su kicker y sus avisos */
+#phone[data-screen="lesson"] .vj .vj-tarea {
+  position: absolute; z-index: 12; left: .7rem; right: .7rem; top: calc(var(--vj-hud-h) + .25rem);
+  display: block; padding: .45rem .75rem .5rem; border-radius: .9rem;
+  background: var(--vj-caja); color: var(--vj-caja-tinta); border: 2px solid var(--vj-ficha-borde);
+  box-shadow: 0 .2rem 0 var(--vj-sombra);
+}
+#phone[data-screen="lesson"] .vj .stagger > .vj-tarea { animation: none; }
+#phone[data-screen="lesson"] .vj .vj-tarea__k {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem;
+  font-size: .7rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; line-height: 1.2;
+}
+#phone[data-screen="lesson"] .vj .vj-tarea__de { opacity: .8; }
+#phone[data-screen="lesson"] .vj .vj-tarea .lesson-avisos { display: inline-flex; gap: .3rem; }
+#phone[data-screen="lesson"] .vj .vj-tarea .lesson-aviso { font-style: normal; letter-spacing: .04em; }
+#phone[data-screen="lesson"] .vj .vj-tarea .q-head-row { margin-top: .15rem; gap: .5rem; align-items: center; }
+#phone[data-screen="lesson"] .vj .vj-tarea .q-title { font-size: 1.12rem; font-weight: 900; line-height: 1.15; color: inherit; }
+#phone[data-screen="lesson"] .vj .vj-tarea .q-sub { margin-top: .1rem; font-size: .86rem; font-weight: 800; line-height: 1.25; color: inherit; opacity: .85; }
+#phone[data-screen="lesson"] .vj .vj-tarea .col { gap: .1rem; }
+
+/* ---------- el lado: el diálogo, el cuerpo del paso y el pie ---------- */
+#phone[data-screen="lesson"] .vj .vj-lado {
+  flex: 0 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+  display: flex; flex-direction: column; gap: .6rem; padding: .5rem .7rem 0;
+}
+/* Con alguien hablando, el lado monta sobre la orilla de la escena y tapa el
+   corte del vecino; el relleno de arriba deja ver la placa (lo que se
+   desplaza recorta). Sin diálogo el vecino no sube: no se ve su corte. */
+#phone[data-screen="lesson"] .vj.vj--habla .vj-lado { margin-top: -2.9rem; padding-top: 1.2rem; }
+#phone[data-screen="lesson"] .vj:not(.vj--habla) .vj-escena { --vj-alza: 0px; }
+#phone[data-screen="lesson"] .vj .vj-dialogo { flex: none; }
+#phone[data-screen="lesson"] .vj .vj-dialogo[data-quien="chispa"] { --vj-placa: #c4420a; --vj-cola: 82%; }
+#phone[data-screen="lesson"] .vj .vj-dialogo[data-quien="mau"] { --vj-placa: #1376b0; }
+#phone[data-screen="lesson"] .vj .vj-dialogo[data-quien="lupe"] { --vj-placa: #2f7d4f; }
+#phone[data-screen="lesson"] .vj .vj-dialogo[data-quien="beto"] { --vj-placa: #9a5a12; }
+#phone[data-screen="lesson"] .vj .vj-dialogo[data-quien="vale"] { --vj-placa: #b3246b; }
+#phone[data-screen="lesson"] .vj .vj-dialogo[data-quien="ramiro"] { --vj-placa: #556b2f; }
+#phone[data-screen="lesson"] .vj .vj-dialogo.es-sola { --vj-cola: 40%; }
+#phone[data-screen="lesson"] .vj[data-juego="chat"] .vj-dialogo { display: none; }
+
+#phone[data-screen="lesson"] .vj .vj-caja { display: flex; flex-direction: column; gap: .6rem; flex: none; }
+#phone[data-screen="lesson"] .vj .vj-zona { flex: none; display: flex; flex-direction: column; gap: .6rem; padding: 0; }
+#phone[data-screen="lesson"] .vj .vj-zona:empty { display: none; }
+
+/* el pie esperando: sin tarjeta, pegado abajo con el fondo de la lección */
+#phone[data-screen="lesson"] .vj .lesson-foot {
+  margin: 0 -.7rem; padding: .55rem .7rem calc(.7rem + env(safe-area-inset-bottom, 0px));
+  border-top: 0; z-index: 16;
+}
+#phone[data-screen="lesson"] .vj .lesson-foot:not(.is-ok):not(.is-ko) { background: var(--vj-fondo); max-height: none; overflow: visible; }
+#phone[data-screen="lesson"] .vj .lesson-foot.is-ok,
+#phone[data-screen="lesson"] .vj .lesson-foot.is-ko { border-top: 2px solid; border-radius: 1.1rem 1.1rem 0 0; }
+#phone[data-screen="lesson"] .vj .lesson-foot.is-ok { border-color: var(--green); }
+#phone[data-screen="lesson"] .vj .lesson-foot.is-ko { border-color: var(--red); }
+#phone[data-screen="lesson"] .vj .lesson-foot__fila { gap: .55rem; align-items: stretch; }
+#phone[data-screen="lesson"] .vj .lesson-pista { gap: .2rem; font-size: 1rem; text-transform: none; letter-spacing: 0; }
+
+/* ---------- la entrada y la nota ---------- */
+#phone[data-screen="lesson"] .vj .vj-entrada { gap: .6rem; padding-top: 0; }
+#phone[data-screen="lesson"] .vj .lesson-intro__mas { justify-content: center; gap: .5rem; flex-wrap: wrap; }
+#phone[data-screen="lesson"] .vj .lesson-intro__mas .vj-btn { width: auto; }
+#phone[data-screen="lesson"] .vj[data-fase="nota"] .lesson-intro__mas { display: none; }
+#phone[data-screen="lesson"] .vj .vj-nota__lista { list-style: none; padding: 0; }
+/* una idea sin « = » va entera, cortada a dos renglones (entera, en «La idea completa») */
+#phone[data-screen="lesson"] .vj .vj-obj__t {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-width: 0;
+}
+
+/* ---------- el teclado del sistema: la escena se pliega (teléfono) ---------- */
+@media (max-width: 699px), (max-aspect-ratio: 999/1000) {
+  #phone[data-screen="lesson"] .vj.vj--teclea .vj-escena { flex: 0 0 var(--vj-hud-h); min-height: var(--vj-hud-h); }
+  #phone[data-screen="lesson"] .vj.vj--teclea .vj-tarea,
+  #phone[data-screen="lesson"] .vj.vj--teclea .vj-arriba { position: static; width: auto; transform: none; }
+  #phone[data-screen="lesson"] .vj.vj--teclea .vj-lado { margin-top: 0; padding-top: .5rem; }
+  #phone[data-screen="lesson"] .vj.vj--teclea .vj-dialogo { display: none; }
+}
+
+/* ---------- teléfono y tableta de pie: el lado centrado ---------- */
+@media (max-width: 699px), (max-aspect-ratio: 999/1000) {
+  #phone[data-screen="lesson"] .vj .vj-lado { width: 100%; max-width: 36rem; margin-left: auto; margin-right: auto; }
+  /* la caja de diálogo no se va con lo que se desplaza: se queda arriba del lado, entera y con su
+     placa a la vista, y el ejercicio pasa por debajo */
+  #phone[data-screen="lesson"] .vj .vj-dialogo { position: sticky; top: 0; }
+  #phone[data-screen="lesson"] .vj .vj-arriba,
+  #phone[data-screen="lesson"] .vj .vj-tarea { left: max(.7rem, calc(50% - 17.3rem)); right: max(.7rem, calc(50% - 17.3rem)); }
+  #phone[data-screen="lesson"] .vj .vj-arriba--der { left: auto; right: max(.6rem, calc(50% - 17.3rem)); }
+}
+
+/* ---------- «hay más abajo» (plan 13.11) ----------
+   En una pantalla baja lo de abajo del ejercicio (la segunda fila del teclado, las últimas
+   cartas) quedaba bajo el pie sin aviso. lesson.js (vigilaMas) pone `vj--mas` mientras quede algo
+   por ver y --vj-mas-y, cuánto mide lo que hay debajo (el pie); aquí, un desvanecido con una
+   flechita justo encima. Es un dibujo: no recibe toques ni lo lee el lector de pantalla */
+#phone[data-screen="lesson"] .vj .vj-mas { display: none; }
+@media (max-width: 699px), (max-aspect-ratio: 999/1000) {
+  #phone[data-screen="lesson"] .vj .vj-mas {
+    display: block; position: absolute; z-index: 17; left: 0; right: 0; bottom: var(--vj-mas-y, 0px); height: 2rem;
+    pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .2s, visibility 0s .2s;
+    background: linear-gradient(rgba(0, 0, 0, 0), var(--vj-fondo));
+  }
+  #phone[data-screen="lesson"] .vj.vj--mas .vj-mas { opacity: 1; visibility: visible; transition: opacity .2s; }
+  #phone[data-screen="lesson"] .vj .vj-mas::after {
+    content: ""; position: absolute; left: 50%; bottom: .2rem; width: 2.4rem; height: 1.5rem; margin-left: -1.2rem;
+    border-radius: 999px; border: 2px solid var(--vj-ficha-borde); background-color: var(--vj-caja);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M2 2l6 6 6-6' fill='none' stroke='%23ffc800' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-position: center; background-size: 1rem .65rem; background-repeat: no-repeat;
+    box-shadow: 0 .15rem 0 var(--vj-sombra);
+    animation: jg-mas-salta 1.4s ease-in-out infinite;
+  }
+  /* tema claro: la flechita en naranja oscuro (el dorado casi no se ve sobre la caja crema) */
+  html[data-theme="light"] #phone[data-screen="lesson"] .vj .vj-mas::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 10'%3E%3Cpath d='M2 2l6 6 6-6' fill='none' stroke='%23c2410c' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  /* en el final los botones ya traen su desvanecido: aquí va solo la flechita, en una pestañita
+     colgada de la orilla de arriba de los botones, hacia dentro: sobre la franja de su fondo y el
+     canto de arriba de los botones, donde no hay letras (las suyas empiezan 1,15 rem más abajo;
+     la pestañita, con su salto de .2rem, llega a 1,1).
+     Antes se montaba a medias sobre lo de arriba y en 360×640 tapaba «1 min tiempo» */
+  #phone[data-screen="lesson"] .vj[data-fase="final"] .vj-mas { bottom: calc(var(--vj-mas-y, 0px) - .85rem - 1px); height: .85rem; background: none; }
+  #phone[data-screen="lesson"] .vj[data-fase="final"] .vj-mas::after {
+    bottom: 0; width: 2rem; height: .85rem; margin-left: -1rem; background-size: .75rem .48rem; box-shadow: none;
+  }
+}
+@keyframes jg-mas-salta { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(.2rem); } }
+@media (prefers-reduced-motion: reduce) {
+  #phone[data-screen="lesson"] .vj .vj-mas::after { animation: none; }
+}
+
+/* ---------- la figura en el teléfono: grande, pareja y tapada desde abajo ----------
+   El tamaño sale de la ventana, no del alto que le deja el lado: así no
+   cambia entre un paso y el siguiente (antes medía 458 px en la nota y 94 en
+   el veredicto). La cabeza queda justo bajo lo que cuelga (--vj-tope) y lo
+   que no cabe lo recorta la orilla de la escena: el lado la tapa de abajo
+   hacia arriba, de busto. Si ni la cara entera cabe, lesson.js pone
+   `vj--sin-figura` y la figura se esconde completa (nunca una cara cortada
+   ni una figurita); Chispa, junto al vecino, se esconde sola con
+   `vj--sin-chispa` cuando la orilla le corta la cara. */
+@media (max-width: 699px), (max-aspect-ratio: 999/1000) {
+  /* Bajo lo que cuelga basta una franja de escena: si la cara no cabe, la figura se esconde, y
+     lo que la escena ya no ocupa se lo quedan los controles del ejercicio */
+  /* El tamaño: 54 % del alto en el teléfono típico (390×844: el vecino mide 344×459). En los
+     teléfonos bajitos baja con el alto (85,9vh − 273px: 300 px de caja en 667 de alto, 277 en
+     640), porque ahí la escena que dejan los ejercicios es mucho más baja y con el 54 % no cabía
+     ni una cara: la figura salía escondida en casi todos los pasos. Sigue igual en toda la lección */
+  #phone[data-screen="lesson"] .vj .vj-escena { --vj-alza: 0px; --vj-s: min(116vw, calc(var(--vj-vh, 1vh) * 54), calc(var(--vj-vh, 1vh) * 85.9 - 273px)); min-height: max(9rem, calc(var(--vj-tope) + 3.2rem)); }
+  /* el dibujo del vecino mide 1,013 S y empieza al 4,7 % de la caja; su pelo, un 6 % más abajo.
+     --vj-asoma (lesson.js): en un ejercicio que deja poca escena, la figura se asoma por detrás
+     del letrero: lo tapado es el gorro o el pelo de encima, nunca la cara */
+  #phone[data-screen="lesson"] .vj .vj-fig { top: calc(var(--vj-tope) - var(--vj-s) * .11 - var(--vj-asoma, 0px)); bottom: auto; }
+  /* Chispa sola: su caja empieza al 28 % de la figura; su cabeza, bajo lo que cuelga */
+  #phone[data-screen="lesson"] .vj .vj-esc.is-sola .vj-fig { top: calc(var(--vj-tope) - var(--vj-s) * .27 - var(--vj-asoma, 0px)); }
+  #phone[data-screen="lesson"] .vj.vj--sin-figura .vj-fig { opacity: 0; visibility: hidden; }
+  /* el globito «va» de Mau, dentro de la pantalla (lesson.js mide cuánto: --vj-va, en unidades del
+     dibujo). Con `translate` y no `transform`: así se suma a su animación de salida sin pisarla */
+  #phone[data-screen="lesson"] .vj .vj-fig__vecino .va { translate: var(--vj-va, 0px) 0; }
+  /* si la caja de diálogo le taparía la parte de abajo, no sale (un globo va entero o no va) */
+  #phone[data-screen="lesson"] .vj.vj--sin-va .vj-fig__vecino .va { visibility: hidden; }
+  #phone[data-screen="lesson"] .vj.vj--sin-chispa .vj-fig__chispa { opacity: 0; visibility: hidden; }
+  /* «no me convence»: arriba a la derecha y pegado a la orilla de la pantalla (la caja de la figura es
+     más ancha que la pantalla, así que se ancla con la misma cuenta de su `left`), en dos renglones
+     si no cabe. Nunca se sale ni tapa la cara */
+  #phone[data-screen="lesson"] .vj .vj-fig__senal {
+    left: auto; top: calc(var(--vj-s) * .11 + var(--vj-asoma, 0px) + .35rem);
+    right: calc(var(--vj-s) + min((100vw - var(--vj-s)) / 2, 100vw - var(--vj-s) * .99) - 100vw + .5rem);
+    max-width: 46vw; white-space: normal; text-align: center; text-wrap: balance; line-height: 1.2;
+  }
+  /* el final se desplaza de todos modos (sus botones van pegados abajo): la escena guarda sitio
+     para la cara entera de quien festeja, a cualquier alto (plan 13.11): lesson.js mide dónde queda
+     su barbilla bajo el título (--vj-cara) y se suma lo que la caja de diálogo monta sobre la
+     escena (el lado sube 2,9rem y su relleno baja 1,2rem). Lo que cede son las estrellas y la
+     tarjeta de resultados, que se desplazan debajo. Sin la medida, la cuenta aproximada de antes */
+  #phone[data-screen="lesson"] .vj[data-fase="final"] .vj-escena {
+    min-height: max(9rem, calc(var(--vj-tope) + 3.2rem), calc(var(--vj-cara, calc(var(--vj-tope) + var(--vj-s) * .55 + .7rem)) + 1.7rem));
+  }
+}
+/* En el veredicto manda la figura (plan 13.11): la figura sube hasta el marcador y la escena guarda
+   sitio para su cara entera, en cualquier alto. lesson.js mide dónde queda su barbilla (--vj-cara:
+   solo depende del tamaño de la figura, no del letrero ni de los renglones del título). Lo que
+   cede es el ejercicio ya corregido, que se desplaza dentro del lado; la tarjeta del veredicto y
+   su botón van pegados abajo. Sin la medida, la cuenta aproximada de antes */
+@media (max-width: 699px), (max-aspect-ratio: 999/1000) {
+  #phone[data-screen="lesson"] .vj[data-fase="veredicto"]:not([data-juego="chat"]):not(.vj--teclea) .vj-escena {
+    min-height: max(9rem, calc(var(--vj-tope) + 3.2rem), var(--vj-cara, calc(var(--vj-hud-h) + var(--vj-s) * .55 + .6rem)));
+  }
+}
+
+/* La estrella de la antena de Chispa (y sus ojos al parpadear) giran y crecen desde su propio
+   centro. Sin fill-box el centro es el del dibujo entero: en grande la estrella salía volando
+   unos 200 px de su antena. Solo en la lección; el resto de la app no cambia */
+#phone[data-screen="lesson"] .vj .m-spark,
+#phone[data-screen="lesson"] .vj .m-eye { transform-box: fill-box; transform-origin: center; }
+
+/* teléfonos angostos: las fichas se aprietan y el camino gana ese espacio (el «XP» queda para el lector) */
+@media (max-width: 440px) {
+  #phone[data-screen="lesson"] .vj .vj-hud { gap: .28rem; }
+  #phone[data-screen="lesson"] .vj .vj-hud .vj-ficha { padding: 0 .42rem; gap: .22rem; }
+  #phone[data-screen="lesson"] .vj .vj-ficha--xp small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #phone[data-screen="lesson"] .vj .vj-casilla { width: 1.15rem; height: 1.15rem; }
+}
+
+/* ---------- ancho y acostado (tableta acostada, compu, tele): el juego se acuesta ---------- */
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) {
+  #phone[data-screen="lesson"] .vj {
+    --vj-panel-w: clamp(19rem, 40vw, 33rem); --vj-margen: 1rem;
+    /* acostado en Safari la isla o la muesca quedan a un lado: el lado libre y el panel se quedan
+       dentro del área segura (env() vale 0 donde no hay nada que esquivar) */
+    --vj-libre: calc(100vw - var(--vj-panel-w) - 3 * var(--vj-margen) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    display: block;
+  }
+  #phone[data-screen="lesson"] .vj .vj-escena {
+    position: absolute; inset: 0; min-height: 0; --vj-alza: 0px;
+    /* respaldo de iOS 15 (sin container queries): con el alto de la ventana */
+    --vj-s: min(calc(var(--vj-libre) * .9), calc((var(--vj-vh, 1vh) * 100 - var(--vj-hud-h) - 1rem) / .83));
+    --vj-fig-x: calc(var(--vj-margen) + env(safe-area-inset-left, 0px) + (var(--vj-libre) - var(--vj-s)) / 2);
+  }
+  #phone[data-screen="lesson"] .vj .vj-esc { --vj-esc-der: calc(var(--vj-panel-w) + var(--vj-margen)); }
+  #phone[data-screen="lesson"] .vj[data-fase="entrada"] .vj-esc__guirnalda { top: calc(var(--vj-hud-h) + .1rem); }
+  #phone[data-screen="lesson"] .vj .vj-lado,
+  #phone[data-screen="lesson"] .vj.vj--habla .vj-lado {
+    position: absolute; z-index: 15; right: calc(var(--vj-margen) + env(safe-area-inset-right, 0px)); width: var(--vj-panel-w); max-width: none;
+    top: calc(var(--vj-hud-h) + .6rem); bottom: calc(var(--vj-margen) + env(safe-area-inset-bottom, 0px));
+    margin: 0; padding: 1rem 0 .4rem; gap: .8rem; justify-content: center; overflow: visible;
+  }
+  /* en el panel la colita apunta a la escena, a la izquierda */
+  #phone[data-screen="lesson"] .vj .vj-dialogo::before { left: -.8rem; top: 1.4rem; transform: rotate(-45deg); }
+  #phone[data-screen="lesson"] .vj .vj-caja {
+    flex: 0 1 auto; min-height: 0; overflow: hidden; padding: 1.1rem;
+    border-radius: 1.4rem; background: var(--vj-panel); border: .2rem solid var(--vj-borde); box-shadow: 0 .4rem 0 var(--vj-borde);
+  }
+  /* si no cabe, se desliza lo de adentro; el botón de seguir siempre queda a la vista. El margen
+     negativo con su relleno deja aire para las sombras duras y el «¡Nuevo!» de la nota */
+  #phone[data-screen="lesson"] .vj .vj-zona { overflow-y: auto; min-height: 0; flex: 0 1 auto; padding: .9rem .5rem .5rem; margin: -.9rem -.5rem -.5rem; }
+  #phone[data-screen="lesson"] .vj .lesson-foot { position: static; flex: none; margin: 0; padding: .8rem 0 0; }
+  #phone[data-screen="lesson"] .vj .lesson-foot.is-ok,
+  #phone[data-screen="lesson"] .vj .lesson-foot.is-ko { margin-top: .6rem; padding: .8rem; border: 2px solid; border-radius: 1rem; }
+  #phone[data-screen="lesson"] .vj .lesson-foot.is-ok { border-color: var(--green); }
+  #phone[data-screen="lesson"] .vj .lesson-foot.is-ko { border-color: var(--red); }
+  #phone[data-screen="lesson"] .vj .lesson-foot:not(.is-ok):not(.is-ko) { background: none; }
+  /* nada cuelga: el título, la nota y el letrero van arriba del panel */
+  #phone[data-screen="lesson"] .vj .vj-arriba,
+  #phone[data-screen="lesson"] .vj .vj-arriba--der,
+  #phone[data-screen="lesson"] .vj .vj-tarea { position: static; width: auto; transform: none; }
+  #phone[data-screen="lesson"] .vj .vj-arriba--der .vj-nota { transform: rotate(-1deg); }
+  #phone[data-screen="lesson"] .vj .vj-titulo-enorme { font-size: 2.6rem; color: var(--ink); text-shadow: 0 .2rem 0 var(--gold); }
+  #phone[data-screen="lesson"] .vj .vj-entrada__sub { color: var(--ink-2); text-shadow: none; }
+  #phone[data-screen="lesson"] .vj .vj-tarea { background: none; border: 0; padding: 0; color: var(--ink); box-shadow: none; }
+  #phone[data-screen="lesson"] .vj .vj-tarea .q-title { font-size: 1.35rem; }
+  #phone[data-screen="lesson"] .vj .vj-hud { padding-left: max(1rem, env(safe-area-inset-left, 0px)); padding-right: max(1rem, env(safe-area-inset-right, 0px)); gap: .5rem; }
+  #phone[data-screen="lesson"] .vj .vj-camino { max-width: 26rem; margin-right: auto; }
+  #phone[data-screen="lesson"] .vj .vj-nota__t { font-size: 1.3rem; }
+  #phone[data-screen="lesson"] .vj .vj-obj { font-size: 1rem; }
+}
+@supports (container-type: size) {
+  @media (min-width: 700px) and (min-aspect-ratio: 1/1) {
+    /* la figura llena el lado libre; su cabeza queda bajo el marcador y su corte bajo la orilla */
+    #phone[data-screen="lesson"] .vj .vj-escena { --vj-s: min(calc(var(--vj-libre) * .9), calc((100cqh - var(--vj-hud-h) - 1rem) / .83)); }
+  }
+}
+/* tableta acostada (1024×768): el lado libre es angosto para lo alto que es, y la figura quedaba
+   chica y abajo. Aquí crece hasta el alto de la escena, hasta 1,15 del lado libre: el dibujo
+   mide 0,76 de su caja, así que sigue cabiendo entero de lado a lado */
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
+  #phone[data-screen="lesson"] .vj .vj-escena { --vj-s: min(calc(var(--vj-libre) * 1.15), calc((var(--vj-vh, 1vh) * 100 - var(--vj-hud-h) - 1rem) / .83)); }
+}
+@supports (container-type: size) {
+  @media (min-width: 700px) and (min-aspect-ratio: 1/1) and (max-aspect-ratio: 3/2) {
+    #phone[data-screen="lesson"] .vj .vj-escena { --vj-s: min(calc(var(--vj-libre) * 1.15), calc((100cqh - var(--vj-hud-h) - 1rem) / .83)); }
+  }
+}
+/* En ancho, la entrada de las lecciones sin vecino trae la tarjeta del concepto: el título se
+   achica para que se vea, y un degradado abajo avisa que hay más si no cabe entera */
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) {
+  #phone[data-screen="lesson"] .vj[data-fase="entrada"][data-juego="concept"] .vj-titulo-enorme { font-size: 1.9rem; }
+  #phone[data-screen="lesson"] .vj[data-fase="entrada"][data-juego="concept"] .vj-zona::after {
+    content: ""; position: sticky; bottom: -.5rem; display: block; height: 2.2rem;
+    background: linear-gradient(rgba(0, 0, 0, 0), var(--vj-panel)); pointer-events: none;
+  }
+}
+/* ancho pero bajito (laptops de 1366×768 y 1536×864) */
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) and (max-height: 900px) {
+  #phone[data-screen="lesson"] .vj .vj-caja { padding: .75rem .9rem; }
+  /* la letra raíz crece con la ventana (21 px en 1366×768, 24 en 1536×864): el diálogo, el botón
+     y las separaciones se aprietan para que el ejercicio quepa encima del botón (todo sigue ≥ 44 px) */
+  #phone[data-screen="lesson"] .vj .vj-lado,
+  #phone[data-screen="lesson"] .vj.vj--habla .vj-lado { gap: .55rem; padding-top: .8rem; }
+  #phone[data-screen="lesson"] .vj .vj-dialogo { min-height: 0; padding: .8rem .9rem .6rem; }
+  #phone[data-screen="lesson"] .vj .vj-dialogo__t { font-size: .95rem; line-height: 1.3; }
+  #phone[data-screen="lesson"] .vj .vj-btn--grande { min-height: 3rem; font-size: 1.1rem; }
+  #phone[data-screen="lesson"] .vj .vj-tarea .q-title { font-size: 1.15rem; }
+  /* el teclado del número, en dos filas de seis como en las pantallas bajas (también a 864 de alto) */
+  #phone[data-screen="lesson"] .vj .jg-num { gap: 8px; }
+  #phone[data-screen="lesson"] .vj .jg-num__teclado { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; max-width: 360px; }
+  #phone[data-screen="lesson"] .vj .jg-num__k--0 { grid-column: auto; }
+  #phone[data-screen="lesson"] .vj .jg-num__k { min-height: 44px; }
+}
+/* teléfono acostado (bajito y ancho): el panel se desliza si no cabe */
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) and (max-height: 520px) {
+  #phone[data-screen="lesson"] .vj .vj-lado,
+  #phone[data-screen="lesson"] .vj.vj--habla .vj-lado { justify-content: flex-start; overflow-y: auto; padding-right: .3rem; }
+  #phone[data-screen="lesson"] .vj .vj-caja { overflow: visible; flex: none; }
+  #phone[data-screen="lesson"] .vj .vj-zona { overflow: visible; flex: none; }
+  #phone[data-screen="lesson"] .vj .vj-titulo-enorme { font-size: 1.8rem; }
+  /* el botón de seguir, siempre a la vista: pegado abajo de lo que se desliza */
+  #phone[data-screen="lesson"] .vj .lesson-foot { position: sticky; bottom: 0; }
+  #phone[data-screen="lesson"] .vj .lesson-foot:not(.is-ok):not(.is-ko) { background: var(--vj-panel); padding-bottom: .4rem; }
+}
+
+/* ---------- teléfonos bajitos (360×640): todo se aprieta un poco, nada se quita ---------- */
+@media (max-width: 699px) and (max-height: 700px) {
+  #phone[data-screen="lesson"] .vj .vj-titulo-enorme { font-size: 2rem; }
+  #phone[data-screen="lesson"] .vj .vj-dialogo { padding: .95rem .85rem .7rem; min-height: 3.8rem; }
+  #phone[data-screen="lesson"] .vj .vj-dialogo__t { font-size: 1rem; line-height: 1.3; }
+  #phone[data-screen="lesson"] .vj .vj-btn--grande { min-height: 3.2rem; font-size: 1.12rem; }
+  #phone[data-screen="lesson"] .vj .vj-lado { gap: .5rem; }
+  #phone[data-screen="lesson"] .vj .vj-tarea { padding: .35rem .65rem .4rem; }
+  #phone[data-screen="lesson"] .vj .vj-tarea .q-title { font-size: 1.02rem; }
+  #phone[data-screen="lesson"] .vj .vj-tarea .q-sub { font-size: .8rem; }
+  #phone[data-screen="lesson"] .vj .vj-nota { padding: .65rem .65rem .55rem; }
+  #phone[data-screen="lesson"] .vj .vj-nota__t { font-size: .92rem; }
+  #phone[data-screen="lesson"] .vj .vj-obj { font-size: .8rem; }
+  #phone[data-screen="lesson"] .vj .vj-obj__s { width: 1.35rem; height: 1.35rem; }
+  #phone[data-screen="lesson"] .vj .vj-nota__premio { font-size: .72rem; }
+}
+
+/* ---------- el veredicto (13.3, P3): la tarjeta de D dentro del pie ----------
+   El pie conserva sus clases (.lesson-foot.is-ok/.is-ko, __t, __p, __cita…):
+   el banco y el lector las siguen encontrando. Lo de afuera pierde su fondo
+   y la tarjeta es `.lesson-foot__msg.vj-veredicto`. La explicación la dice
+   Chispa en la caja de diálogo; en el pie se queda para el lector. */
+#phone[data-screen="lesson"] .vj .lesson-foot.is-ok,
+#phone[data-screen="lesson"] .vj .lesson-foot.is-ko { background: var(--vj-fondo); border: 0; border-radius: 0; }
+#phone[data-screen="lesson"] .vj .vj-veredicto {
+  display: grid; gap: .35rem; margin: 0 0 .6rem; padding: .65rem .85rem .75rem;
+  border-radius: 1.1rem; border: .2rem solid; animation: jg-sube .35s var(--ease-out);
+}
+@keyframes jg-sube { from { transform: translateY(1rem); } }
+#phone[data-screen="lesson"] .vj .vj-veredicto.is-ok { background: var(--green-soft); border-color: var(--green); }
+#phone[data-screen="lesson"] .vj .vj-veredicto.is-ko { background: var(--red-soft); border-color: var(--red); }
+#phone[data-screen="lesson"] .vj .vj-veredicto__cab { display: flex; align-items: center; gap: .5rem; }
+#phone[data-screen="lesson"] .vj .vj-veredicto__k {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: .4rem; margin: 0;
+  font-size: .88rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; line-height: 1.1;
+}
+#phone[data-screen="lesson"] .vj .vj-veredicto__k svg { width: 1.45rem; height: 1.45rem; flex: none; }
+#phone[data-screen="lesson"] .vj .vj-veredicto.is-ok .vj-veredicto__k,
+#phone[data-screen="lesson"] .vj .vj-veredicto.is-ok .vj-veredicto__t { color: var(--vj-ok-tinta); }
+#phone[data-screen="lesson"] .vj .vj-veredicto.is-ko .vj-veredicto__k,
+#phone[data-screen="lesson"] .vj .vj-veredicto.is-ko .vj-veredicto__t { color: var(--vj-ko-tinta); }
+#phone[data-screen="lesson"] .vj .vj-veredicto .vj-veredicto__t { font-size: 1.4rem; font-weight: 900; line-height: 1.12; }
+#phone[data-screen="lesson"] .vj .vj-veredicto .lesson-foot__p { margin: 0; font-size: .95rem; font-weight: 800; line-height: 1.32; color: var(--ink); }
+#phone[data-screen="lesson"] .vj .vj-veredicto .vj-veredicto__cita { font-style: italic; color: var(--ink-2); }
+#phone[data-screen="lesson"] .vj .vj-veredicto .vj-veredicto__cita b { font-style: normal; font-weight: 900; color: var(--ink); }
+#phone[data-screen="lesson"] .vj .vj-veredicto .lesson-foot__guardado { color: var(--vj-ok-tinta); }
+#phone[data-screen="lesson"] .vj .vj-veredicto .speak-btn--sm { flex: none; margin: -.35rem -.4rem -.35rem 0; }
+#phone[data-screen="lesson"] .vj .vj-veredicto .why { margin: .1rem 0 0; }
+#phone[data-screen="lesson"] .vj .vj-veredicto .why__sum { min-height: 2.75rem; }
+#phone[data-screen="lesson"] .vj .vj-veredicto__fichas { margin-top: .1rem; }
+#phone[data-screen="lesson"] .vj .vj-veredicto__fichas .vj-chip { font-size: .8rem; }
+#phone[data-screen="lesson"] .vj .vj-chip__punto { width: .62rem; height: .62rem; border-radius: 50%; background: var(--c, var(--brand)); flex: none; }
+#phone[data-screen="lesson"] .vj .vj-chip--ko { color: var(--vj-ko-tinta); }
+#phone[data-screen="lesson"] .vj .vj-chip--xp svg { color: var(--gold); }
+
+/* «Ver la idea» y «Explicar mi error», junto al botón de seguir (D) */
+#phone[data-screen="lesson"] .vj .lesson-foot__fila > .lesson-foot__mas {
+  flex: 0 1 46%; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: .4rem; margin: 0;
+}
+#phone[data-screen="lesson"] .vj .lesson-foot__mas .vj-btn {
+  flex: 1 1 auto; width: 100%; min-height: var(--vj-toque); color: var(--ink); border-color: var(--vj-carta-borde);
+}
+
+/* lo que cae sobre la escena: el sello y «¡Racha ×N!» */
+#phone[data-screen="lesson"] .vj .vj-sobre > * { position: absolute; }
+#phone[data-screen="lesson"] .vj .vj-sobre__centro { left: 50%; top: 62%; transform: translate(-50%, -50%); }
+#phone[data-screen="lesson"] .vj .vj-racha-pos { left: 50%; top: 34%; transform: translateX(-50%); }
+
+/* en el veredicto del teléfono el letrero se aparta y deja ver el sello (D);
+   sigue en su sitio para el lector. En el chat se queda (D). */
+@media (max-width: 699px), (max-aspect-ratio: 999/1000) {
+  #phone[data-screen="lesson"] .vj[data-fase="veredicto"]:not([data-juego="chat"]) .vj-tarea { opacity: 0; pointer-events: none; transition: opacity .25s; }
+  /* Con el letrero apartado, la figura sube hasta el marcador (lesson.js mide cuánto: --vj-sube),
+     así su cara cabe sobre la tarjeta del veredicto. Sube con transform: se mueve, no crece */
+  #phone[data-screen="lesson"] .vj .vj-fig { transition: opacity .2s, transform .35s var(--ease-out); }
+  /* (si en el ejercicio se asomaba por detrás del letrero, ya iba --vj-asoma más arriba) */
+  #phone[data-screen="lesson"] .vj[data-fase="veredicto"]:not([data-juego="chat"]) .vj-fig { transform: translateY(calc(var(--vj-asoma, 0px) - var(--vj-sube, 0px))); }
+  /* el sello cae arriba a la derecha, junto a la cabeza y no sobre la cara; en el chat, bajo el letrero */
+  #phone[data-screen="lesson"] .vj .vj-sobre__centro {
+    left: auto; right: .5rem; top: calc(var(--vj-hud-h) + .35rem); transform: none; max-width: min(48%, 15rem);
+  }
+  #phone[data-screen="lesson"] .vj[data-juego="chat"] .vj-sobre__centro { top: calc(var(--vj-tope) + .2rem); }
+  /* y la franja de escena se abre lo justo para que quepa entero (lesson.js mide su alto:
+     --vj-sello-h); el celular baja un poco y lo demás se desplaza, con el veredicto pegado abajo */
+  #phone[data-screen="lesson"] .vj[data-fase="veredicto"][data-juego="chat"] .vj-escena {
+    min-height: max(9rem, calc(var(--vj-tope) + 3.2rem), calc(var(--vj-tope) + var(--vj-sello-h, 0px) + 1.3rem));
+  }
+  #phone[data-screen="lesson"] .vj .vj-sobre__centro .vj-sello { max-width: 100%; }
+  /* si en una pantalla bajita el sello le pisaría la cara a quien festeja, lesson.js (acomodaSello)
+     lo pone en chico y no más ancho que lo que queda a la derecha de la cara */
+  #phone[data-screen="lesson"] .vj .vj-sobre__centro--chico .vj-sello { padding: .4rem .55rem; border-width: .25rem; }
+  #phone[data-screen="lesson"] .vj .vj-sobre__centro--chico .vj-sello b { font-size: .92rem; letter-spacing: .03em; }
+  #phone[data-screen="lesson"] .vj .vj-sobre__centro--chico .vj-sello span { margin-top: .1rem; font-size: .8rem; }
+  /* «¡Racha ×N!» un instante, arriba a la izquierda, sobre el pelo: el sello va a la derecha y la cara, abajo */
+  #phone[data-screen="lesson"] .vj .vj-racha-pos { left: .5rem; top: calc(var(--vj-hud-h) + .45rem); transform: none; }
+  #phone[data-screen="lesson"] .vj .vj-racha-pos .vj-letrero { font-size: 1.3rem; }
+}
+
+/* lo que vuela al marcador: el +XP y la estampa */
+#phone[data-screen="lesson"] .vj .vj-vuela {
+  position: absolute; left: 0; top: 0; z-index: 30; margin: 0; pointer-events: none;
+  transition: transform .8s cubic-bezier(.5, -.3, .7, 1), opacity .8s ease-in;
+}
+#phone[data-screen="lesson"] .vj .vj-vuela--xp {
+  font-size: 1.5rem; font-weight: 900; color: var(--gold); white-space: nowrap; text-shadow: 0 .15rem 0 rgba(0, 0, 0, .45);
+}
+
+/* ---------- el final (13.3b) ---------- */
+#phone[data-screen="lesson"] .vj .finish.vj-final {
+  min-height: 0; padding: 0; gap: .5rem; justify-content: flex-start; align-items: center; text-align: center;
+}
+#phone[data-screen="lesson"] .vj .vj-final .vj-final__cab { text-align: center; pointer-events: none; top: calc(var(--vj-hud-h) + .45rem); }
+#phone[data-screen="lesson"] .vj .vj-final .vj-final__cab .h1 { margin: 0; max-width: 100%; white-space: normal; font-size: 1.4rem; line-height: 1.15; }
+#phone[data-screen="lesson"] .vj .vj-final .vj-estrellas { margin-top: .1rem; }
+#phone[data-screen="lesson"] .vj .vj-final .lesson-cierre { margin: 0; gap: .15rem; }
+#phone[data-screen="lesson"] .vj .vj-final .lesson-cierre__t { font-size: 1.05rem; line-height: 1.2; }
+#phone[data-screen="lesson"] .vj .vj-final .lesson-cierre__dice { font-size: .95rem; line-height: 1.3; }
+#phone[data-screen="lesson"] .vj .vj-final .lesson-cierre__logro { font-size: .95rem; font-weight: 900; line-height: 1.25; color: var(--vj-ok-tinta); }
+#phone[data-screen="lesson"] .vj .vj-final .vj-final__leccion,
+#phone[data-screen="lesson"] .vj .vj-final .vj-final__k {
+  margin: 0; font-size: .72rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; line-height: 1.25; color: var(--ink-3);
+}
+#phone[data-screen="lesson"] .vj .vj-final__libreta { display: grid; gap: .35rem; justify-items: center; }
+#phone[data-screen="lesson"] .vj .vj-tira { display: flex; justify-content: center; gap: .55rem; flex-wrap: wrap; }
+#phone[data-screen="lesson"] .vj .vj-tira__i {
+  display: grid; justify-items: center; align-content: start; gap: .3rem; width: 4.4rem;
+  font-size: .66rem; font-weight: 900; line-height: 1.15; color: var(--ink-2); overflow-wrap: anywhere;
+}
+#phone[data-screen="lesson"] .vj .vj-tira .vj-estampa { width: 2.7rem; height: 2.7rem; font-size: 1.1rem; }
+#phone[data-screen="lesson"] .vj .vj-tira .vj-estampa.is-sale { animation: jg-estampa .5s var(--spring) backwards; }
+@keyframes jg-estampa { from { transform: rotate(var(--rot, -4deg)) scale(.6); } }
+
+#phone[data-screen="lesson"] .vj .vj-final__xp { display: grid; gap: .3rem; justify-items: center; width: 100%; }
+#phone[data-screen="lesson"] .vj .vj-final .finish__stats { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; width: auto; }
+#phone[data-screen="lesson"] .vj .vj-final .finish__stat {
+  display: inline-flex; align-items: baseline; gap: .35rem; padding: .3rem .75rem; border-radius: 999px;
+  background: var(--vj-carta); border: 2px solid var(--vj-carta-borde); box-shadow: none;
+}
+#phone[data-screen="lesson"] .vj .vj-final .finish__stat:first-child { background: var(--gold-soft); border-color: var(--gold); }
+#phone[data-screen="lesson"] .vj .vj-final .finish__stat span {
+  order: -1; display: inline; padding: 0; border-radius: 0; background: none; font-size: 1.1rem; font-weight: 900; color: var(--ink);
+}
+#phone[data-screen="lesson"] .vj .vj-final .finish__stat b { display: inline; padding: 0; font-size: .7rem; letter-spacing: .06em; color: var(--ink-2); }
+#phone[data-screen="lesson"] .vj .vj-final__desglose { margin: 0; font-size: .8rem; font-weight: 800; line-height: 1.3; color: var(--ink-2); }
+
+#phone[data-screen="lesson"] .vj .vj-mapa {
+  width: 100%; padding: .5rem .7rem .45rem; border-radius: 1rem; text-align: left;
+  background: var(--vj-carta); border: 2px solid var(--vj-carta-borde);
+}
+#phone[data-screen="lesson"] .vj .vj-mapa__pista { position: relative; }
+#phone[data-screen="lesson"] .vj .vj-mapa__ruta { position: relative; display: flex; justify-content: space-between; margin: .45rem 0 .3rem; padding: 0; list-style: none; }
+#phone[data-screen="lesson"] .vj .vj-mapa__ruta::before {
+  content: ''; position: absolute; left: 1rem; right: 1rem; top: 50%; height: .3rem; margin-top: -.15rem; border-radius: 999px; background: var(--vj-carta-borde);
+}
+/* la línea va antes que la lista (hermana, no hija): z-index 1 la pone sobre la pista gris; los nodos, que vienen después con su z-index 1, quedan encima */
+#phone[data-screen="lesson"] .vj .vj-mapa__linea {
+  position: absolute; z-index: 1; left: 1rem; right: 1rem; top: 50%; height: .3rem; margin-top: -.15rem; border-radius: 999px;
+  background: var(--green); transform-origin: left; transform: scaleX(var(--hasta, 0));
+  animation: jg-linea 1s var(--ease-out) .4s backwards;
+}
+@keyframes jg-linea { from { transform: scaleX(var(--desde, 0)); } }
+#phone[data-screen="lesson"] .vj .vj-nodo {
+  position: relative; z-index: 1; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%;
+  font-size: .95rem; line-height: 1; background: var(--bg-2); border: .18rem solid var(--vj-carta-borde); color: var(--ink-2);
+}
+#phone[data-screen="lesson"] .vj .vj-nodo.is-hecho { background: #2e9b44; border-color: #1c6a2c; }
+#phone[data-screen="lesson"] .vj .vj-nodo.is-ahora { background: var(--gold); border-color: #8a6a00; transform: scale(1.15); }
+#phone[data-screen="lesson"] .vj .vj-nodo.is-abre { background: var(--card); border-color: var(--brand); }
+#phone[data-screen="lesson"] .vj .vj-nodo svg { width: .95rem; height: .95rem; }
+#phone[data-screen="lesson"] .vj .vj-mapa__sig { margin: 0; font-size: .84rem; font-weight: 800; color: var(--ink-2); }
+#phone[data-screen="lesson"] .vj .vj-mapa__sig b { color: var(--ink); }
+
+#phone[data-screen="lesson"] .vj .vj-final__racha {
+  display: flex; align-items: center; gap: .6rem; width: 100%; padding: .5rem .8rem; text-align: left;
+  border-radius: 1rem; background: var(--vj-carta); border: 2px solid var(--brand);
+}
+#phone[data-screen="lesson"] .vj .vj-final__racha .flame { font-size: 1.7rem; }
+#phone[data-screen="lesson"] .vj .vj-final__racha-t { font-size: 1rem; font-weight: 900; color: var(--brand); }
+#phone[data-screen="lesson"] .vj .vj-final__racha-p { font-size: .82rem; font-weight: 800; color: var(--ink-2); }
+#phone[data-screen="lesson"] .vj .vj-final .card { width: 100%; background: var(--vj-carta); border-color: var(--vj-carta-borde); }
+
+/* los dos botones del final, siempre a la vista: pegados abajo de lo que se desplaza */
+#phone[data-screen="lesson"] .vj .vj-final__botones {
+  position: sticky; bottom: 0; z-index: 5; width: 100%; margin-top: .2rem; display: flex; gap: .55rem;
+  padding: .55rem 0 calc(.7rem + env(safe-area-inset-bottom, 0px)); background: var(--vj-fondo);
+}
+
+/* lo que sigue debajo se desvanece al llegar a los botones, en vez de quedar cortado de tajo
+   (avisa que hay más: el desglose, el mapa) */
+#phone[data-screen="lesson"] .vj .vj-final__botones::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 1rem;
+  background: linear-gradient(rgba(0, 0, 0, 0), var(--vj-fondo)); pointer-events: none;
+}
+/* teléfono: estrellas un poco más chicas y menos aire, para que la fila del XP ganado quede a la
+   vista sobre los botones en un teléfono típico (390×844) */
+@media (max-width: 699px), (max-aspect-ratio: 999/1000) {
+  #phone[data-screen="lesson"] .vj .finish.vj-final { gap: .4rem; }
+  #phone[data-screen="lesson"] .vj .vj-final .vj-estrella { width: 2.8rem; height: 2.8rem; }
+  #phone[data-screen="lesson"] .vj .vj-final .vj-estrella:nth-child(2) { width: 3.6rem; height: 3.6rem; margin-bottom: .3rem; }
+}
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) {
+  #phone[data-screen="lesson"] .vj .vj-final__botones::before { background: linear-gradient(rgba(0, 0, 0, 0), var(--vj-panel)); }
+}
+#phone[data-screen="lesson"] .vj .vj-final__botones .vj-btn { flex: 1 1 0; min-width: 0; padding-left: .6rem; padding-right: .6rem; font-size: 1.05rem; line-height: 1.15; }
+#phone[data-screen="lesson"] .vj .vj-final__botones .vj-btn--morado { flex-grow: 1.8; }
+
+/* el veredicto y el final en ancho: el sello cae en el pecho del vecino, del
+   lado libre; el título del final cuelga sobre la escena (D:811) */
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) {
+  #phone[data-screen="lesson"] .vj .vj-sobre__centro,
+  #phone[data-screen="lesson"] .vj .vj-racha-pos { left: calc(var(--vj-margen) + env(safe-area-inset-left, 0px) + var(--vj-libre) / 2); }
+  #phone[data-screen="lesson"] .vj .vj-sobre__centro { top: 40%; }
+  #phone[data-screen="lesson"] .vj .lesson-foot.is-ok,
+  #phone[data-screen="lesson"] .vj .lesson-foot.is-ko { margin-top: 0; padding: .8rem 0 0; border: 0; background: none; }
+  #phone[data-screen="lesson"] .vj .vj-veredicto { margin-bottom: .7rem; }
+  /* En el veredicto el ejercicio corregido sigue a la vista (es lo que enseña): la zona guarda un
+     alto mínimo y, si la tarjeta del veredicto no cabe, se desliza dentro del pie con sus botones
+     pegados abajo. Primero cede la zona (se encoge 20 veces más que el pie), hasta su mínimo */
+  #phone[data-screen="lesson"] .vj[data-fase="veredicto"] .vj-zona { min-height: min(11rem, calc(var(--vj-vh, 1vh) * 30)); flex-shrink: 20; }
+  #phone[data-screen="lesson"] .vj .lesson-foot.is-ok,
+  #phone[data-screen="lesson"] .vj .lesson-foot.is-ko { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+  #phone[data-screen="lesson"] .vj .lesson-foot.is-ok .lesson-foot__fila,
+  #phone[data-screen="lesson"] .vj .lesson-foot.is-ko .lesson-foot__fila {
+    position: sticky; bottom: 0; z-index: 1; padding-bottom: .45rem; background: var(--vj-panel);
+  }
+  /* el lado es quien lo contiene: se corre a la izquierda hasta el centro del lado libre */
+  #phone[data-screen="lesson"] .vj .vj-final .vj-final__cab {
+    position: absolute; z-index: 12; top: .2rem; right: auto;
+    left: calc(-1 * (var(--vj-libre) + var(--vj-margen))); width: var(--vj-libre); transform: none;
+  }
+  #phone[data-screen="lesson"] .vj .vj-final .vj-final__cab .h1 { font-size: 1.6rem; }
+  #phone[data-screen="lesson"] .vj .vj-final { gap: .6rem; }
+  /* el relleno de abajo de la zona también lo tapa: lo que se desliza no asoma bajo los botones */
+  #phone[data-screen="lesson"] .vj .vj-final__botones { background: var(--vj-panel); bottom: -.5rem; padding-bottom: .6rem; }
+}
+/* ancho pero bajito (laptop 1366×768): el final se aprieta para que quepa con sus botones */
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) and (max-height: 900px) {
+  #phone[data-screen="lesson"] .vj .vj-final { gap: .4rem; }
+  #phone[data-screen="lesson"] .vj .vj-final .vj-estrella { width: 2.4rem; height: 2.4rem; }
+  #phone[data-screen="lesson"] .vj .vj-final .vj-estrella:nth-child(2) { width: 3rem; height: 3rem; }
+  #phone[data-screen="lesson"] .vj .vj-final__k,
+  #phone[data-screen="lesson"] .vj .vj-final__leccion { display: none; }
+  #phone[data-screen="lesson"] .vj .vj-tira .vj-estampa { width: 2.2rem; height: 2.2rem; }
+  /* la tarjeta del veredicto, más compacta: le deja al ejercicio corregido (lo que enseña) un
+     renglón más a la vista. La letra sigue mayor que en el teléfono (raíz de 21 px) */
+  #phone[data-screen="lesson"] .vj .lesson-foot.is-ok,
+  #phone[data-screen="lesson"] .vj .lesson-foot.is-ko { padding-top: .45rem; }
+  #phone[data-screen="lesson"] .vj .vj-veredicto { gap: .2rem; padding: .5rem .8rem .55rem; margin-bottom: .45rem; }
+  #phone[data-screen="lesson"] .vj .vj-veredicto .vj-veredicto__t { font-size: 1.2rem; }
+  #phone[data-screen="lesson"] .vj .vj-veredicto .lesson-foot__p { font-size: .9rem; line-height: 1.28; }
+}
+/* teléfono acostado: el panel se desliza; el título deja de colgar */
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) and (max-height: 520px) {
+  #phone[data-screen="lesson"] .vj .vj-final .vj-final__cab { position: static; width: auto; }
+  /* «no me convence»: aquí la figura empieza casi en la orilla de arriba y la señal caía sobre el
+     marcador; baja hasta debajo de él, sobre el pelo, sin llegar a la cara (CV-07) */
+  #phone[data-screen="lesson"] .vj .vj-fig__senal { top: 15%; }
+  /* el veredicto, pegado abajo, va sobre fondo de panel: las cartas no se asoman entre sus botones.
+     Si su tarjeta no cabe, se desliza dentro del pie y sus botones quedan pegados abajo, a la vista */
+  #phone[data-screen="lesson"] .vj .lesson-foot.is-ok,
+  #phone[data-screen="lesson"] .vj .lesson-foot.is-ko { background: var(--vj-panel); padding-bottom: 0; }
+  #phone[data-screen="lesson"] .vj .lesson-foot.is-ok .lesson-foot__fila,
+  #phone[data-screen="lesson"] .vj .lesson-foot.is-ko .lesson-foot__fila {
+    position: sticky; bottom: 0; z-index: 1; padding: .4rem 0; background: var(--vj-panel);
+  }
+}
+/* teléfonos bajitos (360×640): todo se aprieta un poco */
+@media (max-width: 699px) and (max-height: 700px) {
+  #phone[data-screen="lesson"] .vj .vj-veredicto { padding: .5rem .7rem .6rem; gap: .28rem; }
+  #phone[data-screen="lesson"] .vj .vj-veredicto .vj-veredicto__t { font-size: 1.2rem; }
+  #phone[data-screen="lesson"] .vj .vj-veredicto .lesson-foot__p { font-size: .88rem; }
+  #phone[data-screen="lesson"] .vj .vj-final { gap: .35rem; }
+  #phone[data-screen="lesson"] .vj .vj-final .vj-final__cab .h1 { font-size: 1.15rem; }
+  #phone[data-screen="lesson"] .vj .vj-final .vj-estrella { width: 2.6rem; height: 2.6rem; }
+  #phone[data-screen="lesson"] .vj .vj-final .vj-estrella:nth-child(2) { width: 3.3rem; height: 3.3rem; }
+  #phone[data-screen="lesson"] .vj .vj-final__k { display: none; }
+  #phone[data-screen="lesson"] .vj .vj-tira .vj-estampa { width: 2.2rem; height: 2.2rem; font-size: .95rem; }
+  #phone[data-screen="lesson"] .vj .vj-mapa { padding: .35rem .6rem; }
+  #phone[data-screen="lesson"] .vj .vj-mapa__ruta { margin: .3rem 0 .2rem; }
+  #phone[data-screen="lesson"] .vj .vj-nodo { width: 1.8rem; height: 1.8rem; font-size: .82rem; }
+  /* el premio a la vista (plan 13.11): con la cara de quien festeja entera arriba, la fila del XP
+     ganado y los aciertos quedaba rebanada bajo los botones. Aquí sube sobre la tira de la libreta
+     (lo demás la sigue en su orden). Solo cambia dónde se ve: el lector lo lee como siempre, y lo
+     que no cabe lo avisa la flechita de «hay más abajo» (vigilaMas) */
+  #phone[data-screen="lesson"] .vj .vj-final > .vj-final__libreta,
+  #phone[data-screen="lesson"] .vj .vj-final > .vj-final__libreta ~ :not(.vj-final__xp) { order: 1; }
+}
+/* más bajito todavía (un iPhone SE dentro de Safari: 548): las estrellas y el aire del final un
+   poco más, para que la fila del premio no quede rebanada por los botones */
+@media (max-width: 699px) and (max-height: 600px) {
+  #phone[data-screen="lesson"] .vj .finish.vj-final { gap: .2rem; }
+  #phone[data-screen="lesson"] .vj .vj-final .vj-estrella { width: 2.2rem; height: 2.2rem; }
+  #phone[data-screen="lesson"] .vj .vj-final .vj-estrella:nth-child(2) { width: 2.8rem; height: 2.8rem; margin-bottom: .2rem; }
+}
+
+/* ==========================================================================
+   LOS 17 TIPOS DENTRO DEL MARCO (plan 13.4, P4)
+
+   Cada ejercicio se juega en la zona (#lesson-body.vj-zona) con su lógica de
+   siempre; aquí solo cambia la ropa:
+     · cartas gordas del kit en quiz, tf, multi, sim y elige: el botón sigue
+       siendo `.opt` (o `.jg-elige__opt`) con sus estados, y aquí se visten
+       con la piel de la carta: is-selected = elegida, is-correct = bien,
+       is-wrong = mal. El código nunca pone is-elegida/is-bien/is-mal;
+     · el chat, dentro del celular del vecino (la piel vj-tel de D:658-686);
+     · el mazo de desliza, como el de D (D:689-713) sobre sus clases jg-;
+     · y los demás, con su interfaz de siempre a la medida de la zona.
+   Nada de esto se ve fuera de la lección: todo cuelga de
+   #phone[data-screen="lesson"] .vj. Medidas: lo que se toca, 44 px o más;
+   una carta, 56 o más con letra de 17.
+   ========================================================================== */
+
+/* lo que se reparte en la zona entra desde como se ve (sin opacidad): con la
+   pestaña oculta o sin movimiento se ve igual. Sustituye al popIn de .stagger */
+#phone[data-screen="lesson"] .vj .stagger > * { animation: jg-reparte .34s var(--spring) both; }
+@keyframes jg-reparte { from { transform: translateY(.7rem) scale(.96); } }
+
+/* ---------- la carta gorda: quiz, tf, multi y sim ---------- */
+#phone[data-screen="lesson"] .vj .vj-cartas { display: grid; gap: .6rem; }
+#phone[data-screen="lesson"] .vj .vj-cartas--lado { grid-template-columns: 1fr 1fr; }
+#phone[data-screen="lesson"] .vj .opt.vj-carta {
+  gap: .75rem; min-height: 3.6rem; padding: .7rem .8rem .7rem .7rem; border-radius: 1.2rem;
+  background: var(--vj-carta); color: var(--ink);
+  border: .18rem solid var(--vj-carta-borde); border-left: .5rem solid var(--c); box-shadow: 0 .38rem 0 var(--vj-carta-borde);
+  font-size: 1.08rem; font-weight: 900; line-height: 1.25;
+}
+#phone[data-screen="lesson"] .vj .opt.vj-carta:active:not(.is-locked) { transform: translateY(.32rem); box-shadow: 0 .06rem 0 var(--vj-carta-borde); }
+#phone[data-screen="lesson"] .vj .opt.vj-carta .vj-carta__letra {
+  width: 2.5rem; height: 2.5rem; border-radius: .8rem; background: var(--c); color: #fff;
+  font-size: 1.25rem; font-weight: 900; box-shadow: 0 .2rem 0 var(--cs);
+}
+#phone[data-screen="lesson"] .vj .opt.vj-carta .vj-carta__t { flex: 1; overflow-wrap: anywhere; }
+/* la ✓ o la ✕ que pone el ejercicio al calificar: grande, del color de la carta */
+#phone[data-screen="lesson"] .vj .opt.vj-carta .opt__mark {
+  position: relative; z-index: 1; font-size: 1.5rem; font-weight: 900; line-height: 1; color: var(--c);
+}
+#phone[data-screen="lesson"] .vj .opt.vj-carta.is-selected {
+  border-color: var(--c); border-left-color: var(--c); color: var(--ink);
+  background: var(--blue-soft);
+  box-shadow: 0 .38rem 0 var(--cs);
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) { #phone[data-screen="lesson"] .vj .opt.vj-carta.is-selected { background: color-mix(in srgb, var(--c) 16%, var(--vj-carta)); } }
+#phone[data-screen="lesson"] .vj .opt.vj-carta.is-correct {
+  --c: var(--green); --cs: var(--green-dark); border-color: var(--green); color: var(--ink);
+  background: var(--green-soft);
+  box-shadow: 0 .38rem 0 var(--green-dark);
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) { #phone[data-screen="lesson"] .vj .opt.vj-carta.is-correct { background: color-mix(in srgb, var(--green) 16%, var(--vj-carta)); } }
+#phone[data-screen="lesson"] .vj .opt.vj-carta.is-wrong {
+  --c: var(--red); --cs: var(--red-dark); border-color: var(--red); color: var(--ink);
+  background: var(--red-soft);
+  box-shadow: 0 .38rem 0 var(--red-dark);
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) { #phone[data-screen="lesson"] .vj .opt.vj-carta.is-wrong { background: color-mix(in srgb, var(--red) 16%, var(--vj-carta)); } }
+#phone[data-screen="lesson"] .vj .opt.vj-carta.is-dim { opacity: .5; }
+/* varias a la vez (multi): el cuadrito es un círculo que se palomea */
+#phone[data-screen="lesson"] .vj .opt.vj-carta--varias .vj-carta__letra { border-radius: 50%; font-size: 1.15rem; }
+/* dos de lado (verdadero o falso): la letra arriba y la palabra grande */
+#phone[data-screen="lesson"] .vj .opt.vj-carta--lado {
+  flex-direction: column; justify-content: center; text-align: center; gap: .35rem;
+  min-height: 5.4rem; padding: .7rem .5rem; font-size: 1.25rem;
+}
+#phone[data-screen="lesson"] .vj .opt.vj-carta--lado .vj-carta__t { flex: none; }
+#phone[data-screen="lesson"] .vj .opt.vj-carta--lado .vj-carta__letra { width: 2.1rem; height: 2.1rem; font-size: 1.05rem; }
+#phone[data-screen="lesson"] .vj .opt.vj-carta--lado .opt__mark { position: absolute; top: .45rem; right: .55rem; font-size: 1.3rem; }
+/* lo que se juzga en verdadero o falso: la frase de rayas (D:652) */
+#phone[data-screen="lesson"] .vj .vj-frase {
+  margin: 0; padding: .6rem .8rem; border-radius: 1rem; background: var(--vj-carta); color: var(--ink);
+  border: 2px dashed var(--vj-carta-borde); font-size: 1.1rem; font-weight: 900; line-height: 1.25; text-align: center;
+}
+
+/* ---------- elige: las mismas cartas, con el circulito en el cuadrito ---------- */
+#phone[data-screen="lesson"] .vj .jg-elige { gap: .6rem; }
+#phone[data-screen="lesson"] .vj .jg-elige__opt.vj-carta {
+  min-height: 3.6rem; padding: .7rem .8rem .7rem .7rem; border-radius: 1.2rem; gap: .75rem;
+  background: var(--vj-carta); color: var(--ink);
+  border: .18rem solid var(--vj-carta-borde); border-left: .5rem solid var(--c); box-shadow: 0 .38rem 0 var(--vj-carta-borde);
+  font-size: 1.08rem; font-weight: 900; line-height: 1.25;
+}
+#phone[data-screen="lesson"] .vj .jg-elige__opt--nose.vj-carta { --c: var(--ink-3); --cs: var(--vj-carta-borde); border-style: dashed; border-left-style: solid; box-shadow: none; }
+#phone[data-screen="lesson"] .vj .jg-elige__opt.vj-carta .jg-elige__punto {
+  width: 2.5rem; height: 2.5rem; border: 0; border-radius: .8rem; background: var(--c); color: #fff;
+  font-size: 1.25rem; box-shadow: 0 .2rem 0 var(--cs);
+}
+#phone[data-screen="lesson"] .vj .jg-elige__opt.vj-carta.is-sel {
+  border-color: var(--c); border-left-color: var(--c); color: var(--ink);
+  background: var(--blue-soft);
+  box-shadow: 0 .38rem 0 var(--cs);
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) { #phone[data-screen="lesson"] .vj .jg-elige__opt.vj-carta.is-sel { background: color-mix(in srgb, var(--c) 16%, var(--vj-carta)); } }
+#phone[data-screen="lesson"] .vj .jg-elige__opt.vj-carta.is-sel .jg-elige__punto { box-shadow: 0 .2rem 0 var(--cs), inset 0 0 0 .7rem var(--c), inset 0 0 0 2rem #fff; }
+#phone[data-screen="lesson"] .vj .jg-elige__opt.vj-carta.is-ok {
+  --c: var(--green); --cs: var(--green-dark); opacity: 1; border-color: var(--green); color: var(--ink);
+  background: var(--green-soft);
+  box-shadow: 0 .38rem 0 var(--green-dark);
+}
+@supports (color: color-mix(in srgb, red 50%, blue)) { #phone[data-screen="lesson"] .vj .jg-elige__opt.vj-carta.is-ok { background: color-mix(in srgb, var(--green) 16%, var(--vj-carta)); } }
+#phone[data-screen="lesson"] .vj .jg-elige__opt.vj-carta.is-ok .jg-elige__punto { background: var(--green-dark); }
+#phone[data-screen="lesson"] .vj .jg-elige__opt.vj-carta.is-dim { opacity: .5; }
+
+/* ---------- chat: el celular del vecino (D:658-686, la piel vj-tel) ----------
+   El chat es la pantalla del celular y el bisel negro es su sombra (así no
+   hace falta otro nodo): lo que pinta chat.js no cambia. La caja de diálogo
+   se esconde en este paso (arriba, [data-juego="chat"]). La plática se
+   desplaza dentro de la pantalla, como en un celular: así el teléfono no
+   crece con cada mensaje y la escena no se queda sin lugar. */
+#phone[data-screen="lesson"] .vj .jg-chat {
+  --vj-tel-fondo: #0f1b26;
+  position: relative; z-index: 8; display: flex; flex-direction: column;
+  margin: .4rem .4rem .9rem; border: 0; border-radius: 1.25rem; overflow: hidden; background: var(--vj-tel-fondo);
+  box-shadow: 0 0 0 .4rem #11141b, 0 .8rem 0 .4rem #05070b, 0 1.1rem 1.8rem .4rem rgba(0, 0, 0, .35);
+}
+html[data-theme="light"] #phone[data-screen="lesson"] .vj .jg-chat { --vj-tel-fondo: #efe7dc; }
+#phone[data-screen="lesson"] .vj .jg-chat__cab {
+  flex: none; gap: .55rem; padding: .4rem .8rem; background: var(--card); border-bottom: 2px solid var(--line);
+}
+#phone[data-screen="lesson"] .vj .jg-chat__cab .pj-avatar { width: 2.3rem; height: 2.3rem; flex: none; }
+#phone[data-screen="lesson"] .vj .jg-chat__quien { flex: 1; }
+#phone[data-screen="lesson"] .vj .jg-chat__nombre { font-size: 1rem; line-height: 1.1; }
+#phone[data-screen="lesson"] .vj .jg-chat__estado { font-size: .78rem; }
+/* la pila al 4 %: solo la de Mau (es suya, biblia del elenco) */
+#phone[data-screen="lesson"] .vj .jg-chat[data-quien="mau"] .jg-chat__cab::after {
+  content: '4%'; flex: none; padding-left: 1.75rem; font-size: .74rem; font-weight: 900; line-height: 1.2; color: var(--red);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 12'%3E%3Crect x='1' y='1' width='18' height='10' rx='2.5' fill='none' stroke='%23ff4b4b' stroke-width='2'/%3E%3Crect x='20' y='4' width='2' height='4' rx='1' fill='%23ff4b4b'/%3E%3Crect x='3' y='3' width='2' height='6' fill='%23ff4b4b'/%3E%3C/svg%3E") left center / 1.4rem .76rem no-repeat;
+}
+#phone[data-screen="lesson"] .vj .jg-chat__hilo {
+  gap: .4rem; padding: .6rem .6rem .5rem; min-height: 5.4rem; max-height: min(16rem, calc(var(--vj-vh, 1vh) * 34)); overflow-y: auto; overscroll-behavior: contain;
+}
+#phone[data-screen="lesson"] .vj .jg-msj {
+  max-width: 86%; padding: .45rem .75rem; border-radius: 1rem; border: 0;
+  font-size: 1rem; font-weight: 800; line-height: 1.28; animation: jg-msj .28s var(--spring);
+}
+@keyframes jg-msj { from { transform: translateY(.5rem) scale(.96); } }
+#phone[data-screen="lesson"] .vj .jg-msj--el { background: var(--card); border-bottom-left-radius: .3rem; }
+#phone[data-screen="lesson"] .vj .jg-msj--yo { background: #c2410c; color: #fff; border-bottom-right-radius: .3rem; }
+#phone[data-screen="lesson"] .vj .jg-msj--yo::after { content: ' ✓✓'; font-size: .78rem; opacity: .8; letter-spacing: -.15em; }
+#phone[data-screen="lesson"] .vj .jg-chat__escribe { flex: none; margin: 0 .6rem .5rem; padding: .6rem .8rem; border: 0; border-radius: 1rem; background: var(--card); }
+#phone[data-screen="lesson"] .vj .jg-chat__escribe[hidden] { display: none; }
+#phone[data-screen="lesson"] .vj .jg-chat__escribe i { width: .45rem; height: .45rem; animation: jg-punto 1s infinite; }
+@keyframes jg-punto { 30% { transform: translateY(-.3rem); } 60% { transform: none; } }
+#phone[data-screen="lesson"] .vj .jg-chat__sello { flex: none; font-size: .86rem; animation: jg-msj .28s var(--spring); }
+/* tus respuestas: cartas del kit dentro del celular (D:684-686) */
+#phone[data-screen="lesson"] .vj .jg-chat__ops { flex: none; gap: .5rem; padding: .55rem; background: var(--card); border-top: 2px solid var(--line); }
+#phone[data-screen="lesson"] .vj .jg-chat__ops:empty { min-height: .9rem; padding: 0; background: var(--vj-tel-fondo); border-top-color: transparent; }
+#phone[data-screen="lesson"] .vj .jg-chat__op {
+  --c: var(--blue); --cs: var(--blue-dark);
+  position: relative; min-height: 3.5rem; padding: .55rem .8rem; border-radius: 1.1rem;
+  background: var(--vj-carta); color: var(--ink);
+  border: .18rem solid var(--vj-carta-borde); border-left: .5rem solid var(--c); box-shadow: 0 .32rem 0 var(--vj-carta-borde);
+  font-size: 1.02rem; font-weight: 900; line-height: 1.25;
+}
+#phone[data-screen="lesson"] .vj .jg-chat__op:nth-child(2) { --c: var(--purple); --cs: var(--purple-dark); }
+#phone[data-screen="lesson"] .vj .jg-chat__op:nth-child(3) { --c: var(--teal); --cs: #0e8a7d; }
+#phone[data-screen="lesson"] .vj .jg-chat__op:active { transform: translateY(.28rem); box-shadow: 0 .04rem 0 var(--vj-carta-borde); }
+/* En el teléfono la plática tiene un alto fijo desde el primer mensaje (lo demás se desplaza
+   adentro): si crecía con cada mensaje, la escena se encogía paso a paso y el vecino aparecía y
+   desaparecía. lesson.js guarda además el alto del celular cuando se van tus opciones */
+@media (max-width: 699px), (max-aspect-ratio: 999/1000) {
+  #phone[data-screen="lesson"] .vj .jg-chat__hilo { height: min(9rem, calc(var(--vj-vh, 1vh) * 17)); min-height: 0; max-height: none; }
+}
+/* el teléfono no se estira en el panel ancho: un celular de verdad */
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) {
+  #phone[data-screen="lesson"] .vj .jg-chat { width: calc(100% - .8rem); max-width: 26rem; align-self: center; }
+  #phone[data-screen="lesson"] .vj .jg-chat__hilo { max-height: min(15rem, calc(var(--vj-vh, 1vh) * 30)); }
+}
+
+/* ---------- desliza: el mazo de D (D:689-713) sobre las clases jg- ---------- */
+#phone[data-screen="lesson"] .vj .jg-reloj { height: .55rem; background: var(--vj-carta-borde); }
+#phone[data-screen="lesson"] .vj .jg-mazo,
+#phone[data-screen="lesson"] .vj .jg-desliza--vecino .jg-mazo { height: clamp(7.6rem, calc(var(--vj-vh, 1vh) * 21), 12.5rem); margin: .1rem .3rem .7rem; }
+#phone[data-screen="lesson"] .vj .jg-carta {
+  gap: .3rem; padding: .8rem 1rem; border-radius: 1.3rem; background: var(--vj-carta); color: var(--ink);
+  border: .2rem solid var(--vj-borde); box-shadow: 0 .38rem 0 var(--vj-borde);
+}
+#phone[data-screen="lesson"] .vj .jg-carta__emo,
+#phone[data-screen="lesson"] .vj .jg-desliza--vecino .jg-carta__emo { font-size: 2.4rem; }
+#phone[data-screen="lesson"] .vj .jg-carta__t,
+#phone[data-screen="lesson"] .vj .jg-desliza--vecino .jg-carta__t { font-size: 1.18rem; font-weight: 900; line-height: 1.22; }
+#phone[data-screen="lesson"] .vj .jg-lados { gap: .55rem; }
+#phone[data-screen="lesson"] .vj .jg-lado {
+  min-height: 3.3rem; padding: .6rem .7rem; border-radius: var(--vj-radio); font-size: 1rem; letter-spacing: .03em; line-height: 1.1;
+}
+/* teléfonos angostos: «OPORTUNIDAD» no cabía y se partía a media palabra. La flecha se achica,
+   el aire y el espaciado de letras se recortan y la letra sigue al ancho (nunca bajo 13 px) */
+@media (max-width: 400px) {
+  #phone[data-screen="lesson"] .vj .jg-lado { gap: .2rem; padding-left: .45rem; padding-right: .45rem; letter-spacing: 0; font-size: max(13px, min(1rem, 4.1vw)); }
+  #phone[data-screen="lesson"] .vj .jg-lado__flecha { font-size: .85rem; }
+}
+/* «OPORTUNIDAD» no se parte en ningún ancho (en 1024×768 el panel deja cada botón en 180 px y
+   salía «OPORTUNID / AD»). La palabra se queda entera y, solo si no cabe, su letra baja lo justo:
+   lo que deja el botón (la mitad de la fila, menos su relleno, la flecha y el hueco) entre lo que
+   mide la palabra (unas 8,1 letras de ancho; 7,8 sin espaciado). Los dos botones miden lo mismo.
+   Sin consultas de contenedor (iOS 15) sigue como estaba: puede partirse, nunca se sale */
+@supports (container-type: inline-size) {
+  #phone[data-screen="lesson"] .vj .jg-lados { container-type: inline-size; }
+  #phone[data-screen="lesson"] .vj .jg-lado { overflow-wrap: normal; font-size: min(1rem, calc((50cqi - 1.7rem - 22px) / 8.3)); }
+}
+/* Con la fila angosta en el arreglo de compu (un teléfono acostado: en 844×390 cada botón queda en
+   145 px) esa cuenta dejaba la letra en 10 a 12 px. Ahí va lo mismo que en los teléfonos angostos
+   de pie: menos aire, sin espaciado y la flecha chica; la letra queda en 12 a 14 px. La regla de
+   ≤400 px de abajo va después y manda en los teléfonos de pie: esos no cambian */
+@supports (container-type: inline-size) {
+  @container (max-width: 314px) {
+    #phone[data-screen="lesson"] .vj .jg-lado { gap: .2rem; padding-left: .45rem; padding-right: .45rem; letter-spacing: 0; font-size: min(1rem, calc((50cqi - 2.15rem) / 8)); }
+    #phone[data-screen="lesson"] .vj .jg-lado__flecha { font-size: .85rem; }
+  }
+}
+@supports (container-type: inline-size) {
+  @media (max-width: 400px) {
+    #phone[data-screen="lesson"] .vj .jg-lado { font-size: min(max(13px, min(1rem, 4.1vw)), calc((50cqi - 2.15rem) / 8)); }
+  }
+}
+#phone[data-screen="lesson"] .vj .jg-lado--izq { box-shadow: 0 .32rem 0 var(--jg-izq-borde); }
+#phone[data-screen="lesson"] .vj .jg-lado--der { box-shadow: 0 .32rem 0 var(--jg-der-borde); }
+#phone[data-screen="lesson"] .vj .jg-lado:active { transform: translateY(.32rem); box-shadow: 0 0 0 transparent; }
+#phone[data-screen="lesson"] .vj .jg-desliza__eco { min-height: 2.6em; margin: 0; font-size: .95rem; }
+#phone[data-screen="lesson"] .vj .jg-desliza__cuenta { font-size: .86rem; }
+#phone[data-screen="lesson"] .vj .jg-desliza__fila { border-radius: .9rem; background: var(--vj-carta); border-color: var(--vj-carta-borde); font-size: .98rem; }
+#phone[data-screen="lesson"] .vj .jg-desliza__fila.is-ok { border-color: var(--green); }
+#phone[data-screen="lesson"] .vj .jg-desliza__fila.is-ko { border-color: var(--red); background: var(--red-soft); }
+
+/* ---------- los de interfaz propia, a la medida de la zona ----------
+   Su forma de jugar no cambia; crecen con la letra del molde (rem) para no
+   quedar chicos junto a las cartas, y toman las superficies del kit. Todo lo
+   que se toca, 48 px o más (filas, fichas, celdas); el mango del
+   deslizador, 44. */
+/* ordenar: las filas numeradas y el banco de fichas */
+#phone[data-screen="lesson"] .vj .order-item {
+  min-height: 3rem; gap: .65rem; padding: .55rem .75rem; border-radius: .95rem;
+  background: var(--vj-carta); border-color: var(--vj-carta-borde); box-shadow: 0 .25rem 0 var(--vj-carta-borde);
+  font-size: 1rem; font-weight: 800; line-height: 1.3; cursor: default;
+}
+#phone[data-screen="lesson"] .vj button.order-item { cursor: pointer; }
+/* el hueco vacío no se toca (es un div): más bajito, para que en 360×640 las
+   opciones asomen debajo de los huecos. El lleno y el corregido no cambian */
+#phone[data-screen="lesson"] .vj div.order-item:not(.is-ok) { min-height: 2.4rem; padding-top: .3rem; padding-bottom: .3rem; box-shadow: none; }
+#phone[data-screen="lesson"] .vj div.order-item:not(.is-ok) .order-item__num { width: 1.6rem; height: 1.6rem; font-size: .9rem; opacity: .75; }
+#phone[data-screen="lesson"] .vj .order-item__num { width: 1.9rem; height: 1.9rem; border-radius: .6rem; font-size: 1rem; background: var(--brand-dark); color: #fff; }
+/* Los huecos que faltan, en un solo renglón de fichas numeradas: cuatro, cinco o seis filas vacías
+   empujaban las opciones fuera de la vista. Lo ya puesto (un botón) y lo corregido van a lo ancho */
+#phone[data-screen="lesson"] .vj .vj-ranuras { flex-direction: row; flex-wrap: wrap; }
+#phone[data-screen="lesson"] .vj .vj-ranuras > .order-item { flex: 1 1 100%; }
+#phone[data-screen="lesson"] .vj .vj-ranuras > div.order-item:not(.is-ok) {
+  flex: 0 0 auto; width: 2.75rem; min-height: 2.75rem; padding: 0; justify-content: center;
+}
+#phone[data-screen="lesson"] .vj .vj-ranuras > div.order-item:not(.is-ok) .grow { display: none; }
+#phone[data-screen="lesson"] .vj .order-item.is-ok { border-color: var(--green); background: var(--green-soft); box-shadow: 0 .25rem 0 var(--green-dark); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { #phone[data-screen="lesson"] .vj .order-item.is-ok { background: color-mix(in srgb, var(--green) 14%, var(--vj-carta)); } }
+#phone[data-screen="lesson"] .vj .order-item.is-ok .order-item__num { background: var(--green-dark); }
+#phone[data-screen="lesson"] .vj .token {
+  min-height: 3rem; padding: .55rem .85rem; border-radius: .95rem;
+  background: var(--vj-carta); border-color: var(--vj-carta-borde); box-shadow: 0 .25rem 0 var(--vj-carta-borde);
+  font-size: 1rem; font-weight: 800; line-height: 1.25; text-align: left;
+}
+#phone[data-screen="lesson"] .vj .token:active { transform: translateY(.25rem); box-shadow: 0 0 0 transparent; }
+#phone[data-screen="lesson"] .vj .sep { font-size: .72rem; letter-spacing: .1em; }
+/* emparejar */
+#phone[data-screen="lesson"] .vj .match-row { gap: .6rem; }
+#phone[data-screen="lesson"] .vj .match-row > .col { gap: .55rem !important; }
+#phone[data-screen="lesson"] .vj .match-cell {
+  min-height: 3rem; padding: .6rem .75rem; border-radius: .95rem;
+  background: var(--vj-carta); border-color: var(--vj-carta-borde); box-shadow: 0 .25rem 0 var(--vj-carta-borde);
+  color: var(--ink); font-size: .98rem; font-weight: 800; line-height: 1.28; overflow-wrap: anywhere;
+}
+#phone[data-screen="lesson"] .vj .match-cell.is-sel { border-color: var(--blue); background: var(--blue-soft); box-shadow: 0 .25rem 0 var(--blue-dark); color: var(--ink); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { #phone[data-screen="lesson"] .vj .match-cell.is-sel { background: color-mix(in srgb, var(--blue) 18%, var(--vj-carta)); } }
+#phone[data-screen="lesson"] .vj .match-cell.is-ok { border-color: var(--green); background: var(--green-soft); box-shadow: 0 .25rem 0 var(--green-dark); color: var(--ink); }
+@supports (color: color-mix(in srgb, red 50%, blue)) { #phone[data-screen="lesson"] .vj .match-cell.is-ok { background: color-mix(in srgb, var(--green) 14%, var(--vj-carta)); } }
+#phone[data-screen="lesson"] .vj .match-cell.is-ko { border-color: var(--red); }
+/* completar: la frase con sus huecos */
+#phone[data-screen="lesson"] .vj .vj-zona .card { background: var(--vj-carta); border-color: var(--vj-carta-borde); border-radius: 1.1rem; }
+#phone[data-screen="lesson"] .vj .lesson-hueco { min-height: 2.75rem; font-size: 1rem; }
+/* la frase de completar: con la letra de la zona (su estilo en línea traía la
+   de la app, más chica que las palabras del banco) */
+#phone[data-screen="lesson"] .vj .vj-relleno { padding: .7rem .8rem; font-size: 1.02rem !important; line-height: 2.5 !important; }
+/* deslizar a un valor: el número grande y el mango de 44 px */
+#phone[data-screen="lesson"] .vj .slider-box { gap: .8rem; padding: 1rem; border-radius: 1.2rem; background: var(--vj-carta); border-color: var(--vj-carta-borde); }
+#phone[data-screen="lesson"] .vj .slider-box__val { font-size: 2.4rem; }
+#phone[data-screen="lesson"] .vj .slider-box__scale { font-size: .78rem; }
+#phone[data-screen="lesson"] .vj .slider-box .small { font-size: .92rem; }
+#phone[data-screen="lesson"] .vj .range { height: 2.75rem; background: transparent; }
+#phone[data-screen="lesson"] .vj .range::-webkit-slider-runnable-track { height: .75rem; border-radius: 999px; background: var(--vj-carta-borde); }
+#phone[data-screen="lesson"] .vj .range::-webkit-slider-thumb { box-sizing: border-box; width: 2.75rem; height: 2.75rem; margin-top: -1rem; }
+#phone[data-screen="lesson"] .vj .range::-moz-range-track { height: .75rem; border-radius: 999px; background: var(--vj-carta-borde); }
+#phone[data-screen="lesson"] .vj .range::-moz-range-thumb { box-sizing: border-box; width: 2.75rem; height: 2.75rem; }
+#phone[data-screen="lesson"] .vj .lesson-paso { width: 2.75rem; height: 2.75rem; min-height: 2.75rem; font-size: 1.5rem; background: var(--vj-carta); border: 2px solid var(--vj-carta-borde); }
+/* escribir: el campo grande, con la letra de la zona */
+#phone[data-screen="lesson"] .vj .textarea { min-height: 6.5rem; padding: .75rem .85rem; border-radius: 1rem; font-size: 1rem; background: var(--vj-carta); border-color: var(--vj-carta-borde); }
+/* el campo de la tarjeta de captura del final (precio, número o frase para Chispa) usa el `.input`
+   de la app, de 15 px: con menos de 16 px iOS agranda la página al enfocarlo y la lección, que no
+   se desplaza, se queda agrandada y cortada. Aquí va a la letra de la zona (1rem: nunca menos de
+   16 px, css/vj-kit.css). El resto de la app no cambia */
+#phone[data-screen="lesson"] .vj .input { font-size: 16px; font-size: max(16px, 1rem); }
+#phone[data-screen="lesson"] .vj .write-count { font-size: .78rem; }
+/* simular: las consecuencias */
+#phone[data-screen="lesson"] .vj .sim-out { background: var(--vj-carta); border-color: var(--vj-carta-borde); border-radius: 1.1rem; }
+#phone[data-screen="lesson"] .vj .sim-bar__label { font-size: .74rem; }
+#phone[data-screen="lesson"] .vj .sim-bar__val { font-size: .9rem; }
+/* encuentra el error: las frases de la publicación */
+#phone[data-screen="lesson"] .vj .jg-frase { min-height: 3rem; font-size: 1rem; border-radius: .9rem; }
+/* arma: las fichas, con la letra de la zona (el renglón crece con ellas) */
+#phone[data-screen="lesson"] .vj .jg-ficha { min-height: 3rem; min-width: 3rem; padding: .5rem .8rem; border-radius: .8rem; font-size: 1rem; }
+#phone[data-screen="lesson"] .vj .jg-arma__renglon { min-height: 7rem; gap: .5rem; background: repeating-linear-gradient(transparent 0 3.35rem, var(--line) 3.35rem 3.5rem); }
+#phone[data-screen="lesson"] .vj .jg-arma__banco { gap: .5rem; margin-top: 1rem; }
+
+/* 360×640 y laptops bajitas: las cartas se aprietan un poco (D:848), nunca bajo 56 px ni letra de 17 */
+@media (max-height: 700px), (min-width: 700px) and (min-aspect-ratio: 1/1) and (max-height: 900px) {
+  #phone[data-screen="lesson"] .vj .vj-cartas,
+  #phone[data-screen="lesson"] .vj .jg-elige { gap: .5rem; }
+  #phone[data-screen="lesson"] .vj .opt.vj-carta,
+  #phone[data-screen="lesson"] .vj .jg-elige__opt.vj-carta { min-height: 3.5rem; padding-top: .45rem; padding-bottom: .45rem; font-size: 1.07rem; }
+  #phone[data-screen="lesson"] .vj .opt.vj-carta .vj-carta__letra,
+  #phone[data-screen="lesson"] .vj .jg-elige__opt.vj-carta .jg-elige__punto { width: 2.2rem; height: 2.2rem; font-size: 1.1rem; }
+  #phone[data-screen="lesson"] .vj .opt.vj-carta--lado { min-height: 4.1rem; }
+  #phone[data-screen="lesson"] .vj .vj-frase { font-size: 1.05rem; padding: .45rem .7rem; }
+}
+/* La compu de 768 de alto (y menos): ahí la letra raíz crece con la ventana
+   (21 px en 1366×768) y lo de interfaz propia no cabía en el panel; las
+   palabras de completar o las opciones de ordenar quedaban debajo del botón.
+   Se aprietan, sin bajar nunca de 44 px lo que se toca (max con px). */
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) and (max-height: 900px) {
+  #phone[data-screen="lesson"] .vj .order-item,
+  #phone[data-screen="lesson"] .vj .token,
+  #phone[data-screen="lesson"] .vj .match-cell,
+  #phone[data-screen="lesson"] .vj .jg-ficha,
+  #phone[data-screen="lesson"] .vj .jg-frase { min-height: max(44px, 2.3rem); padding-top: .35rem; padding-bottom: .35rem; font-size: .95rem; }
+  #phone[data-screen="lesson"] .vj div.order-item:not(.is-ok) { min-height: 1.9rem; padding-top: .15rem; padding-bottom: .15rem; }
+  #phone[data-screen="lesson"] .vj .lesson-hueco { min-height: max(44px, 2.2rem); }
+  #phone[data-screen="lesson"] .vj .vj-relleno { padding: .45rem .7rem; font-size: .98rem !important; line-height: 2.3 !important; }
+  #phone[data-screen="lesson"] .vj .match-row > .col { gap: .4rem !important; }
+  #phone[data-screen="lesson"] .vj .slider-box { gap: .5rem; padding: .7rem; }
+  #phone[data-screen="lesson"] .vj .slider-box__val { font-size: 2rem; }
+  #phone[data-screen="lesson"] .vj .jg-arma__renglon { min-height: 5.6rem; background: repeating-linear-gradient(transparent 0 2.7rem, var(--line) 2.7rem 2.8rem); }
+  #phone[data-screen="lesson"] .vj .jg-arma__banco { margin-top: .6rem; }
+  #phone[data-screen="lesson"] .vj .textarea { min-height: 5rem; }
+  /* las cartas: 56 px y letra de 17 como mínimo, como pide 13.4 */
+  #phone[data-screen="lesson"] .vj .opt.vj-carta,
+  #phone[data-screen="lesson"] .vj .jg-elige__opt.vj-carta { min-height: max(56px, 2.8rem); padding-top: .3rem; padding-bottom: .3rem; font-size: max(17px, .95rem); }
+  #phone[data-screen="lesson"] .vj .opt.vj-carta .vj-carta__letra,
+  #phone[data-screen="lesson"] .vj .jg-elige__opt.vj-carta .jg-elige__punto { width: 1.9rem; height: 1.9rem; font-size: 1rem; }
+  #phone[data-screen="lesson"] .vj .opt.vj-carta--lado { min-height: max(56px, 3.3rem); }
+  /* el quiz de cuatro cartas de dos renglones (1366×768, 1536×864): a la cuarta le faltaban 10 a
+     15 px y su borde de abajo quedaba cortado. Menos aire entre cartas */
+  #phone[data-screen="lesson"] .vj .vj-cartas,
+  #phone[data-screen="lesson"] .vj .jg-elige { gap: .28rem; }
+  /* ordenar de 4 en 1366×768: le faltaban 76 px. Los huecos (no se tocan) más chicos, las fichas a
+     44 px justos, menos aire entre renglones y sin el rótulo «Opciones» (los huecos numerados ya
+     separan lo que falta de lo que se elige) */
+  #phone[data-screen="lesson"] .vj[data-juego="order"] .vj-zona .col.stagger { gap: .4rem; }
+  #phone[data-screen="lesson"] .vj[data-juego="order"] .vj-ranuras { gap: 6px !important; }
+  #phone[data-screen="lesson"] .vj[data-juego="order"] .vj-ranuras > div.order-item:not(.is-ok) { width: 2.15rem; min-height: 2.15rem; }
+  #phone[data-screen="lesson"] .vj[data-juego="order"] .sep { display: none; }
+  #phone[data-screen="lesson"] .vj[data-juego="order"] .row.wrap { gap: 6px !important; }
+  #phone[data-screen="lesson"] .vj[data-juego="order"] .token,
+  #phone[data-screen="lesson"] .vj[data-juego="order"] button.order-item { min-height: 44px; padding-top: .2rem; padding-bottom: .2rem; }
+  /* la publicación de «error» en 1366×768: la cuarta o quinta frase quedaba debajo del botón. La
+     foto de arriba más bajita y las frases a 44 px justos, con menos aire */
+  #phone[data-screen="lesson"] .vj .jg-post__foto { height: 2.2rem; font-size: 1.4rem; }
+  #phone[data-screen="lesson"] .vj .jg-post__frases { gap: .3rem; padding: .45rem; }
+  #phone[data-screen="lesson"] .vj .jg-frase { min-height: 44px; padding-top: .25rem; padding-bottom: .25rem; line-height: 1.25; }
+  /* el número con un ticket de cuatro renglones: la segunda fila del teclado quedaba debajo del
+     botón. La cuenta y el ticket, más juntos (las teclas siguen de 44 px) */
+  #phone[data-screen="lesson"] .vj .jg-num { gap: 6px; }
+  #phone[data-screen="lesson"] .vj .jg-num__cuenta { padding: .25rem .6rem; line-height: 1.6; }
+  #phone[data-screen="lesson"] .vj .jg-num__ticket { margin-top: 4px; padding: .15rem .6rem; gap: 0; line-height: 1.3; }
+  /* el regateo de tres renglones (cifras, banda, barra, escala, termómetro y pista): el tablero con
+     menos aire, como en los teléfonos bajitos; las cifras y los botones no se tocan */
+  #phone[data-screen="lesson"] .vj .jg-regateo { gap: var(--s2); padding: var(--s3); }
+  #phone[data-screen="lesson"] .vj .jg-regateo__escala { margin-top: -4px; }
+}
+/* En la compu el panel mide unos 500 px: caben dos cartas de lado (13.4 pide
+   ≥160 px cada una, y aquí miden 230 o más con letra de 17+). Así cuatro
+   opciones ocupan dos filas y no quedan debajo del botón. Si son nones, la
+   última va a lo ancho. En el teléfono siguen en una columna, y en una
+   compu angosta (1024) también: el panel mide 40vw y ahí el texto de cada
+   carta quedaba de 100 px, partido a media palabra. */
+@media (min-width: 1180px) and (min-aspect-ratio: 1/1) {
+  /* Las cartas del quiz (frases largas) van en una columna: el panel y la letra crecen juntos con la
+     ventana, así que en dos columnas cada carta quedaba de unas 12 letras por renglón y partía
+     palabras con guion («de-manda») en 1366 y en 1920. Las de elegir varias (cortas) siguen en dos. */
+  #phone[data-screen="lesson"] .vj .jg-elige { display: grid; grid-template-columns: 1fr 1fr; }
+  #phone[data-screen="lesson"] .vj .jg-elige > .jg-elige__opt.vj-carta { gap: .5rem; padding-left: .5rem; padding-right: .55rem; }
+  #phone[data-screen="lesson"] .vj .jg-elige > .jg-elige__opt.vj-carta .jg-elige__punto { width: 1.6rem; height: 1.6rem; font-size: .9rem; border-radius: .55rem; }
+  /* nunca se parte una palabra con guion; solo una que no quepa sola en el renglón */
+  #phone[data-screen="lesson"] .vj .jg-elige .jg-elige__t { overflow-wrap: break-word; hyphens: manual; }
+  #phone[data-screen="lesson"] .vj .jg-elige > .jg-elige__opt.vj-carta.is-sel .jg-elige__punto { box-shadow: 0 .2rem 0 var(--cs), inset 0 0 0 .42rem var(--c), inset 0 0 0 2rem #fff; }
+  #phone[data-screen="lesson"] .vj .jg-elige > .vj-carta:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+#phone[data-screen="lesson"] .vj .vj-carta__t { hyphens: manual; }
+
+/* ---------- pisos de letra dentro de la lección (TEL-12 y ANC-11) ----------
+   Etiquetas: nunca bajo .75rem (12 px en el teléfono). Lo que se lee: .94rem
+   (15 px). Los estilos que vienen de la app de antes estaban en px y en el
+   panel ancho (raíz de 21 px) se quedaban chicos junto a las cartas: aquí van
+   en rem, así crecen con el molde. Fuera de la lección no cambia nada. */
+#phone[data-screen="lesson"] .vj .vj-tarea__k,
+#phone[data-screen="lesson"] .vj .vj-nota__tag,
+#phone[data-screen="lesson"] .vj .vj-nota__nueva,
+#phone[data-screen="lesson"] .vj .lesson-aviso,
+#phone[data-screen="lesson"] .vj .speak-btn,
+#phone[data-screen="lesson"] .vj .tiny,
+#phone[data-screen="lesson"] .vj .vj-tira__i,
+#phone[data-screen="lesson"] .vj .vj-final .finish__stat b,
+#phone[data-screen="lesson"] .vj .jg-regateo__num small,
+#phone[data-screen="lesson"] .vj .jg-regateo__escala,
+#phone[data-screen="lesson"] .vj .jg-regateo__pista { font-size: .75rem; }
+#phone[data-screen="lesson"] .vj .why__sum { font-size: .78rem; }
+#phone[data-screen="lesson"] .vj .why__sum::after { font-size: .7rem; }
+#phone[data-screen="lesson"] .vj .why__tag { font-size: .75rem; padding: .05rem .45rem; }
+#phone[data-screen="lesson"] .vj .why__ico { font-size: .9rem; }
+#phone[data-screen="lesson"] .vj .why__t,
+#phone[data-screen="lesson"] .vj .why__p,
+#phone[data-screen="lesson"] .vj li.small,
+#phone[data-screen="lesson"] .vj .jg-num__ticket { font-size: .94rem; }
+#phone[data-screen="lesson"] .vj .jg-desliza__lado { font-size: .82rem; }
+#phone[data-screen="lesson"] .vj .concept-card__tag { font-size: .75rem; padding: .3rem .7rem; }
+#phone[data-screen="lesson"] .vj .concept-card p,
+#phone[data-screen="lesson"] .vj .case-card p { font-size: 1rem; }
+#phone[data-screen="lesson"] .vj .case-card__t { font-size: 1.15rem; }
+#phone[data-screen="lesson"] .vj .case-card__emoji { font-size: 1.9rem; }
+/* las etiquetas tenues del final: más grandes y en --ink-2 (con --ink-3 daban 2.6 a 1 en claro) */
+#phone[data-screen="lesson"] .vj .vj-final .vj-final__leccion,
+#phone[data-screen="lesson"] .vj .vj-final .vj-final__k { font-size: .78rem; color: var(--ink-2); }
+/* la tira del final: con la letra a 12 px «Incomodidad» ya no cabía en 4.4rem y se partía */
+#phone[data-screen="lesson"] .vj .vj-tira__i { width: 5.4rem; overflow-wrap: break-word; }
+/* la idea de la nota se lee: 15 px en el teléfono (en ancho ya va a 1rem) */
+@media (max-width: 699px), (max-aspect-ratio: 999/1000) {
+  #phone[data-screen="lesson"] .vj .vj-obj { font-size: .94rem; }
+}
+/* el altavoz chico del veredicto: el dibujo no crece (cabe en la cabecera), la zona que se toca sí,
+   hasta 44 × 44 o más; el de la tarjeta del concepto, 44 de alto */
+#phone[data-screen="lesson"] .vj .vj-veredicto .speak-btn--sm { position: relative; min-width: 44px; justify-content: center; }
+#phone[data-screen="lesson"] .vj .vj-veredicto .speak-btn--sm::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; margin-top: -22px; }
+#phone[data-screen="lesson"] .vj .speak-btn:not(.speak-btn--sm) { min-height: 44px; }
+
+/* «reducir movimiento»: lo del kit que se mueve aquí, en su último cuadro y quieto */
+@media (prefers-reduced-motion: reduce) {
+  #phone[data-screen="lesson"] .vj .vj-late,
+  #phone[data-screen="lesson"] .vj .vj-entra .vj-titulo-enorme span,
+  #phone[data-screen="lesson"] .vj .vj-entra .vj-nota,
+  #phone[data-screen="lesson"] .vj .vj-camino__hecho,
+  #phone[data-screen="lesson"] .vj .vj-camino__va,
+  #phone[data-screen="lesson"] .vj .vj-veredicto,
+  #phone[data-screen="lesson"] .vj .vj-vuela,
+  #phone[data-screen="lesson"] .vj .vj-tarea,
+  #phone[data-screen="lesson"] .vj .vj-tira .vj-estampa,
+  #phone[data-screen="lesson"] .vj .vj-mapa__linea { animation: none; transition: none; }
+}

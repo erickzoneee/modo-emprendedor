@@ -218,7 +218,7 @@
     /* Todo bien: a tiempo, «¡Perfecto!» y nada regresa. Comprueba de paso
        lo que se ve antes de contestar y cómo queda corregido. */
     acierta: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { ve: '.jg-carta--frente' },
        { ve: '.jg-lado', cuantos: 2 },
        { ve: '#lesson-foot', falta: true },                            // sin pie mientras se juega
@@ -242,7 +242,7 @@
        { pie: 'Continuar' }],
       TF_BIEN,
       [{ ve: '.jg-reloj', falta: true },                               // Vale juega sin reloj
-       { ve: '.lesson-cab .pj-globo', texto: 'mil likes' }],
+       { ve: '.lesson-cab .vj-dice', texto: 'mil likes' }],
       veces(contesta(true), 4),
       [contesta(false),                                                 // una mal: con `pasa: 4` aprueba igual
        'veredicto',
@@ -265,7 +265,7 @@
 
     /* Todo mal, también cuando regresa: cuatro vidas menos y ni una más. */
     falla: junta(
-      [{ pie: 'Empezar' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       veces(contesta(false), 6),
       ['veredicto',
        { ve: '#lesson-foot.is-ko' },
@@ -291,13 +291,13 @@
       ['veredicto', { pie: 'Entendido' }],
       veces(contesta(false), 4),
       ['veredicto', vidas(1), { pie: 'Entendido' }],
-      ['final', { ve: '.finish .h1', texto: '¡Lección completada!' }, vidas(1)]
+      ['final', { ve: '.finish .h1', texto: '¡Encargo cumplido!' }, vidas(1)]
     ),
 
     /* Falla el primero por poco (dos mal: el pie dice cuáles y adónde iban)
        y lo saca cuando regresa. */
     recupera: junta(
-      [{ pie: 'Empezar' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       [contesta(false), contesta(false)],
       veces(contesta(true), 4),
       ['veredicto',
@@ -318,7 +318,7 @@
        vida y al acertar no hay «te sobró». (Pide un --virtual-time-budget
        de 60000 o más.) */
     reloj: junta(
-      [{ pie: 'Empezar' }, contesta(true),
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }, contesta(true),
        { ve: '.jg-reloj[data-estado="corre"]' },
        { espera: 31000 },
        { ve: '.jg-reloj[data-estado="fin"]' },
@@ -343,7 +343,7 @@
        lado ni una flecha mandan la tarjeta (el botón queda debajo del velo,
        pero con el tabulador y el Intro se llegaba a él). */
     pausa: junta(
-      [{ pie: 'Empezar' }, contesta(true),
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }, contesta(true),
        { espera: 1500 },
        { corre: function (w, d, R) { R._queda = relojQueda(d); if (!(R._queda < 1)) return 'el reloj no bajó: ' + R._queda; } },
        { toca: '.lesson-idea-btn' },
@@ -397,14 +397,14 @@
        —con el botón, con la flecha o arrastrando— pregunta, y si se dice
        que no, la partida sigue donde iba. */
     sale: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { ve: '.jg-carta--frente' },
        { si: '.q-head-row .speak-btn',                                  // oír la consigna no es empezar
          haz: [{ toca: '.q-head-row .speak-btn' }, { espera: 200 }] },
        'salir', { espera: 300 },
        { ve: '#modal-layer .modal', falta: true },
        { ve: '#lesson-body', falta: true },
-       'entra', { pie: 'Empezar' },
+       'entra', { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        contesta(true),                                                  // con el botón
        'salir',
        { ve: '#modal-layer .modal', texto: '¿Salir de la lección?' },
@@ -413,12 +413,12 @@
        'salir',
        { toca: '#modal-layer .btn', texto: 'Sí, salir' }, { espera: 500 },
        { ve: '#lesson-body', falta: true },
-       'entra', { pie: 'Empezar' },
+       'entra', { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        flecha(true),                                                    // con la flecha
        'salir',
        { ve: '#modal-layer .modal', texto: '¿Salir de la lección?' },
        { toca: '#modal-layer .btn', texto: 'Sí, salir' }, { espera: 500 },
-       'entra', { pie: 'Empezar' }],
+       'entra', { pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       arrastra(true),                                                   // arrastrando
       ['salir',
        { ve: '#modal-layer .modal', texto: '¿Salir de la lección?' },
@@ -429,7 +429,7 @@
     /* Arrastrando la tarjeta en vez de tocar los botones, con eventos de
        puntero. Un arrastre corto no cuenta y la tarjeta vuelve a su sitio. */
     arrastra: junta(
-      [{ pie: 'Empezar' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       arrastra(true, 40),                                               // corto: no cuenta
       [{ espera: 100 },
        { ve: '.jg-desliza__cuenta', texto: 'Tarjeta 1 de 6' },
@@ -445,7 +445,7 @@
     /* Con las flechas del teclado. (Tab y Enter sobre los botones se
        prueban a mano: un evento de teclado inventado no pulsa un botón.) */
     teclado: junta(
-      [{ pie: 'Empezar' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       veces(flecha(true), 6),
       ['veredicto',
        { ve: '#lesson-foot.is-ok' },
@@ -459,7 +459,7 @@
     /* Con «reducir movimiento» (Edge con --force-prefers-reduced-motion): no
        hay reloj, las tarjetas no vuelan y no hay «te sobró». */
     quieto: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { ve: '.jg-reloj', falta: true },
        contesta(true),
        { ve: '.jg-carta.is-vuela', falta: true },

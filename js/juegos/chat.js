@@ -127,7 +127,11 @@
        tabulador entra en las siguientes en cuanto salen. */
     var ops = el('div', { class: 'jg-chat__ops', role: 'group', tabindex: '-1', 'aria-label': 'Qué le contestas' });
 
+    /* En el molde videojuego la plática se desplaza dentro de la pantalla
+       del celular (css/juegos.css): lo último dicho se baja ahí primero, y
+       luego lo que haga falta afuera. */
     function alFondo(n) {
+      if (hilo.contains(n)) hilo.scrollTop = hilo.scrollHeight;
       try { n.scrollIntoView({ block: 'nearest', behavior: quieto ? 'auto' : 'smooth' }); } catch (e) {}
     }
 
@@ -179,6 +183,10 @@
       esperando = true;
       if (w.Sound && w.Sound.select) w.Sound.select();
       var traiaFoco = ops.contains(w.document.activeElement);
+      /* El celular guarda su alto mientras el vecino escribe: si se encogía al
+         irse tus opciones, la escena de arriba crecía y volvía a encogerse con
+         cada mensaje, y el vecino aparecía y desaparecía. Solo presentación. */
+      if (celular.offsetHeight > (parseFloat(celular.style.minHeight) || 0)) celular.style.minHeight = celular.offsetHeight + 'px';
       vivas = [];
       UI.clear(ops);
       mensaje('yo', o.yo);
@@ -245,6 +253,11 @@
          si el paso no trae el suyo, y si ninguno lo trae, hablan los títulos
          de Chispa. */
       var res = { ok: ok };
+      /* El texto del sello, para que la lección lo use en el sello que cae
+         sobre la escena (plan 13.4, la única ampliación del contrato L): así
+         la escena dice lo mismo que el celular y no «¡Bien!». Solo al ganar:
+         al perder, en la escena habla el «no me convence» del vecino (D). */
+      if (sello && ok) res.sello = sello;
       if (fin) {
         res.propio = true;
         if (fin.explica) res.explain = fin.explica;
@@ -264,12 +277,14 @@
     mensaje('el', paso.abre);
     abreNodo('inicio');
 
+    /* `sin-iconos`: los emojis de un chat son parte de lo que se dice,
+       no iconos de la app que haya que redibujar. */
+    var celular = el('div', { class: 'jg-chat sin-iconos', 'data-quien': paso.quien || '' }, [cab, hilo, escribe, ops]);
+
     return {
       node: el('div', { class: 'col' }, [
         L.cabecera(paso, 'Elige qué contestarle.', { sinPersonaje: true }),
-        /* `sin-iconos`: los emojis de un chat son parte de lo que se dice,
-           no iconos de la app que haya que redibujar. */
-        el('div', { class: 'jg-chat sin-iconos' }, [cab, hilo, escribe, ops])
+        celular
       ]),
       sinBoton: true,
 

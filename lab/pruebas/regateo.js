@@ -111,7 +111,7 @@
   var SUBE_1 = '.jg-regateo__paso[aria-label="Subir 10%"]';
   var BAJA_1 = '.jg-regateo__paso[aria-label="Bajar 10%"]';
   var SUBE_3 = '.jg-regateo__paso[aria-label="Subir $1"]';
-  var VECINO = '.pj-escena--globo svg';
+  var VECINO = '.vj-fig__vecino svg';
 
   function junta() {
     return Array.prototype.concat.apply([], arguments);
@@ -144,19 +144,19 @@
     /* Todo bien: el anticipo en 30%, el verdadero o falso y el descuento en
        $6. «¡Perfecto!» y nada regresa. */
     acierta: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { ve: '#foot-primary', texto: 'Proponer' },                     // nace encendido, con su texto
        { ve: '.jg-regateo__cifra', texto: '0%' },
        { ve: '.jg-regateo__cifra', texto: '$0' },
        cara('reposo'),                                                  // hasta que se mueve, en reposo
-       { ve: '.pj-globo', texto: '¿Cuánto quiere que le deje hoy?' },
+       { ve: '.vj-dice', texto: '¿Cuánto quiere que le deje hoy?' },
        { ve: BAJA_1 + '[aria-disabled="true"]' }],                     // en el tope de abajo
       veces(3, SUBE_1),
       [{ ve: '.jg-regateo__cifra', texto: '30%' },
        { ve: '.jg-regateo__cifra', texto: '$1,800' },
        { ve: '.jg-regateo__banda', texto: 'Señal de verdad' },
        cara('sorpresa'),
-       { ve: '.pj-globo', texto: 'Ni usted ni yo' },
+       { ve: '.vj-dice', texto: 'Ni usted ni yo' },
        { ve: '.jg-regateo__rango[aria-valuetext*="30%"]' },
        { pie: 'Proponer' }, 'veredicto',
        { ve: '#lesson-foot.is-ok' },
@@ -190,7 +190,7 @@
        la primera vuelta se propone en la risa de Don Ramiro; en el repaso,
        en la banda en la que se va. */
     falla: junta(
-      [{ pie: 'Empezar' },
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' },
        { pie: 'Proponer' }, 'veredicto',                                 // 0%: pura palabra, sin mover nada
        { ve: '#lesson-foot.is-ko' },
        cara('fallo'),                                                   // se ríe: le regalaste de más
@@ -228,18 +228,18 @@
        { ve: '.lesson-foot__cita', texto: 'Así no hacemos trato' },
        { ve: '.lesson-foot__p', texto: 'se nos fue el pedido' },
        { pie: 'Entendido' }],
-      ['final', { ve: '.finish .h1', texto: '¡Lección completada!' }]
+      ['final', { ve: '.finish .h1', texto: '¡Encargo cumplido!' }]
     ),
 
     /* Cada banda del anticipo, de ida y de vuelta: el vecino cambia de
        momento al cambiar de banda, y solo entonces, y lo anuncia. */
     bandas: junta(
-      [{ pie: 'Empezar' }, cara('reposo'), marca,
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }, cara('reposo'), marca,
        { toca: BAJA_1 }, sigueMarcado,                                  // en el tope: no se mueve nada
        { ve: '.jg-regateo__cifra', texto: '0%' },
        { toca: SUBE_1 },                                                // 10%: primera banda, se ríe
        cara('fallo'), noSigue,
-       { ve: '.pj-globo', texto: 'Y eso que yo no dije nada' },
+       { ve: '.vj-dice', texto: 'Y eso que yo no dije nada' },
        { ve: '#lesson-anuncio', texto: 'Don Ramiro: Je. Y eso que yo no dije nada.' },
        { ve: '#lesson-anuncio', texto: '10%. Pura palabra. Te deja hoy: $600' },
        marca,
@@ -249,7 +249,7 @@
        { toca: SUBE_1 },                                                // 30%: la buena
        cara('sorpresa'), { ve: '#lesson-anuncio', texto: 'Ni usted ni yo' }],
       veces(3, SUBE_1),                                                 // 60%: demasiado
-      [cara('seva'), { ve: '.pj-globo', texto: 'apenas nos conocemos' },
+      [cara('seva'), { ve: '.vj-dice', texto: 'apenas nos conocemos' },
        { ve: '#lesson-anuncio', texto: 'Casi todo por delante' }],
       veces(4, SUBE_1),                                                 // 100%: el tope
       [{ ve: SUBE_1 + '[aria-disabled="true"]' },
@@ -261,11 +261,11 @@
        { pie: 'Continuar' }],
       VF('Falso', 'Continuar'),
       [{ nota: 'el de precio: el termómetro baja con el descuento' },
-       { toca: SUBE_3 }, cara('seva'), { ve: '.pj-globo', texto: '¿Y por docena?' }],
+       { toca: SUBE_3 }, cara('seva'), { ve: '.vj-dice', texto: '¿Y por docena?' }],
       veces(4, SUBE_3),
       [cara('sorpresa'), { ve: '.jg-regateo__termo-i.jg-tono--ok' }],
       veces(4, SUBE_3),
-      [cara('fallo'), { ve: '.pj-globo', texto: '¡Épale!' }, { ve: '.jg-regateo__termo-i.jg-tono--bad' },
+      [cara('fallo'), { ve: '.vj-dice', texto: '¡Épale!' }, { ve: '.jg-regateo__termo-i.jg-tono--bad' },
        { pie: 'Ofrecer' }, 'veredicto', { ve: '#lesson-foot.is-ko' }, { pie: 'Entendido' },
        { nota: 'regresa el de precio' }, { pie: 'Ofrecer' }, 'veredicto', { pie: 'Entendido' },
        'final']
@@ -274,7 +274,7 @@
     /* Sin ratón: Intro con el foco en el deslizador es «Proponer», y deja el
        foco en «Continuar». */
     teclado: junta(
-      [{ pie: 'Empezar' }],
+      [{ pie: 'Ver el encargo' }, { pie: 'Acepto el encargo' }],
       veces(4, SUBE_1),
       [{ corre: function (w, d) { d.querySelector('.jg-regateo__rango').focus(); } },
        { tecla: 'Enter', en: '.jg-regateo__rango' },
