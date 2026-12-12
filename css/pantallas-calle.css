@@ -1,0 +1,333 @@
+/* ==========================================================================
+   css/pantallas-calle.css — simulador, mentor, liga y tienda.
+   Dueño: P5. Se carga después de css/vj-app.css (el kit) y antes de
+   css/juegos.css (docs/plan-interfaz.md, 3.6 a 3.9).
+
+   Reglas de la casa que se cumplen aquí:
+   · Clases nuevas con prefijo ua- (check-captura). Las viejas que se
+     conservan (.chat-input, .chat-send, .msg, .sim-head, .dial, .shop-item…)
+     se visten con dos clases o con la clase de la pantalla delante, para
+     ganarle a screens.css sin !important.
+   · Medidas en rem; nada de vh. Sin color-mix(), :has() ni consultas de
+     contenedor. Un solo dvh (el alto del panel del mentor en ancho), dentro
+     de @supports y con respaldo en --vj-alto.
+   · Ninguna regla alcanza la lección (todas cuelgan de clases de estas
+     cuatro pantallas o de la hoja de la tienda).
+   · Ancho: la consulta única del kit (UI.CONSULTA_ANCHO), al final.
+   ========================================================================== */
+
+/* ##########################################################################
+   0. CHISPA CON SU CAJA (liga y simulador): la colita apunta a ella
+   ########################################################################## */
+.ua-chispa-caja { display: flex; align-items: flex-start; gap: .7rem; min-width: 0; }
+.ua-chispa-caja > .mascot { flex: none; margin-top: .9rem; }
+.ua-chispa-caja__voz.vj-dialogo {
+  flex: 1 1 auto; min-width: 0; min-height: 0; z-index: auto; margin-top: 1rem;
+  display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; padding: 1rem .95rem .85rem;
+}
+.ua-chispa-caja__voz.vj-dialogo::before { left: -.72rem; top: 1.4rem; transform: rotate(-45deg); }
+.ua-chispa-caja__t { font-size: 1rem; font-weight: 800; line-height: 1.42; }
+.ua-chispa-caja__voz .btn { width: auto; }
+
+
+/* ##########################################################################
+   1. MENTOR (3.9)
+   ########################################################################## */
+.ua-mentor { position: relative; display: flex; flex-direction: column; min-height: 100%; }
+.ua-mentor__chat { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; min-height: 100%; }
+.ua-mentor__panel { display: none; }
+.ua-mentor .chat { gap: 1.1rem; }
+
+/* La burbuja es una caja de diálogo del kit: Chispa a la izquierda, tú a la derecha. */
+.ua-mentor .msg { max-width: 92%; align-items: flex-start; }
+.ua-mentor .msg__av { width: 3.5rem; height: 3.5rem; margin-top: 1rem; }
+.msg .ua-msg__caja {
+  min-height: 0; z-index: auto; margin-top: .95rem; padding: 1rem .95rem .8rem;
+  border-radius: var(--vj-radio); background: var(--vj-caja); color: var(--vj-caja-tinta);
+  border: .2rem solid var(--vj-borde); box-shadow: inset 0 0 0 .2rem var(--vj-caja-luz), 0 .32rem 0 var(--vj-borde);
+  font-size: 1rem; font-weight: 800; line-height: 1.45; white-space: normal;
+}
+.ua-msg__t { white-space: pre-wrap; word-break: break-word; }
+/* la placa no se parte y la caja de «escribiendo» (solo puntos) tiene ancho para ella */
+.msg .ua-msg__caja { min-width: 7.2rem; }
+.ua-msg__placa { white-space: nowrap; }
+.ua-msg__caja > .dots { display: flex; min-height: 1.45em; align-items: center; }
+.msg .ua-msg__caja::before { left: -.72rem; top: 1.25rem; transform: rotate(-45deg); }
+.msg .ua-msg__caja b { color: var(--brand-dark); }
+html[data-theme="dark"] .msg .ua-msg__caja b { color: var(--brand); }
+
+/* lo tuyo: papel, placa «TÚ» azul a la derecha, colita a la derecha */
+.msg--me .ua-msg__caja {
+  --vj-placa: #1f5fbf;
+  background: var(--vj-papel); color: var(--vj-papel-tinta); border-color: var(--vj-papel-borde);
+  box-shadow: 0 .32rem 0 var(--vj-papel-borde);
+}
+.msg--me .ua-msg__caja::before {
+  left: auto; right: -.72rem; background: var(--vj-papel); border-color: var(--vj-papel-borde); transform: rotate(135deg);
+}
+.msg--me .ua-msg__caja .ua-msg__placa { left: auto; right: .9rem; }
+.msg--me .ua-msg__caja b { color: #8a2e05; }
+.msg--me .ua-msg__caja .dots i { background: var(--vj-papel-tinta); }
+
+/* el botón de escuchar y el de ir a un sitio, con su zona de toque completa */
+.ua-mentor .msg .speak-btn { min-width: var(--vj-toque); min-height: var(--vj-toque); }
+.ua-mentor .msg .btn { width: auto; }
+
+/* atajos: fichas grandes */
+.chat-quick .ua-atajo.vj-chip {
+  flex: none; min-height: var(--vj-toque); padding: .4rem .95rem; border-radius: 999px;
+  background: var(--vj-carta); color: var(--ink); border: .16rem solid var(--vj-carta-borde);
+  box-shadow: 0 .22rem 0 var(--vj-carta-borde); font-size: .92rem; font-weight: 900; white-space: nowrap;
+  transition: transform .06s;
+}
+.chat-quick .ua-atajo.vj-chip:active { transform: translateY(.2rem); box-shadow: 0 0 0 var(--vj-carta-borde); }
+
+/* el dock: panel del kit con la caja de escribir y el botón de enviar */
+.ua-mentor .chat-dock {
+  background: var(--vj-panel); border-top: .2rem solid var(--vj-borde); gap: .6rem;
+  padding-top: .65rem; padding-bottom: calc(.65rem + var(--safe-b));
+}
+.ua-mentor .chat-quick { padding-bottom: .3rem; }
+.ua-mentor .chat-input {
+  min-height: 3rem; padding: .7rem 1rem; border-radius: 1.1rem; font-size: 1rem;
+  background: var(--vj-carta); color: var(--ink); border: .16rem solid var(--vj-carta-borde);
+}
+.ua-mentor .chat-input:focus { border-color: var(--brand); }
+.ua-mentor .chat-send {
+  width: 3rem; height: 3rem; border-radius: 1rem; background: #c4420a; color: #fff;
+  border: .16rem solid #8a2e05; box-shadow: 0 .25rem 0 #8a2e05;
+}
+.ua-mentor .chat-send svg { width: 1.3rem; height: 1.3rem; }
+.ua-mentor .chat-send:active { transform: translateY(.25rem); box-shadow: 0 0 0 #8a2e05; }
+
+/* el panel de ancho (solo se ve en la consulta de ancho, ver el final) */
+.ua-mentor__atajos .chat-quick { flex-wrap: wrap; overflow: visible; }
+.ua-mentor__atajos .chat-quick .ua-atajo.vj-chip { white-space: normal; text-align: left; }
+.ua-mentor__panel .ua-tile__ico { font-size: 1.25rem; }
+
+
+/* ##########################################################################
+   2. SIMULADOR (3.8)
+   ########################################################################## */
+.ua-sim__col { display: flex; flex-direction: column; gap: .9rem; min-width: 0; }
+.ua-sim__fase { min-width: 0; }
+
+/* el marcador: panel del kit (antes el degradado desde --ink: casi blanco en oscuro) */
+.ua-sim .sim-head.ua-sim__marcador {
+  border-radius: 1.4rem; padding: .9rem; color: var(--ink);
+  background: var(--vj-panel); border: .2rem solid var(--vj-borde); box-shadow: 0 .4rem 0 var(--vj-borde);
+}
+.ua-sim__datos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .6rem; }
+/* la cifra nunca se parte («$12,00» / «0» se leía mal): va en un renglón y, si el
+   marcador es angosto (teléfono chico o la columna del ancho estrecho), con letra menor */
+.ua-sim__datos .ua-dato__n { font-size: 1.25rem; white-space: nowrap; }
+.ua-sim__caja .ua-dato__n { font-size: 1.3rem; }
+.ua-sim .ua-dato.is-ok .ua-dato__n { color: var(--vj-ok-tinta); }
+.ua-sim .ua-dato.is-ko .ua-dato__n { color: var(--vj-ko-tinta); }
+/* las cuatro cajitas: dos por renglón (respaldo y marcador angosto), las cuatro en fila
+   solo cuando caben enteras; antes repeat(4, 1fr) empujaba EQUIPO fuera del panel */
+.ua-sim .sim-kpis { margin-top: .7rem; gap: .45rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@supports (container-type: inline-size) {
+  .ua-sim .sim-head.ua-sim__marcador { container-type: inline-size; }
+  @container (min-width: 18.5rem) {
+    .ua-sim__datos .ua-dato__n { font-size: 1.5rem; }
+    .ua-sim__caja .ua-dato__n { font-size: 1.6rem; }
+  }
+  @container (min-width: 19.5rem) {
+    .ua-sim .sim-kpis { grid-template-columns: repeat(4, auto); }
+  }
+}
+.ua-sim .sim-kpi {
+  padding: .45rem .3rem; border-radius: .8rem; background: var(--vj-carta);
+  border: .14rem solid var(--vj-carta-borde); color: var(--ink);
+}
+.ua-sim .sim-kpi__l { font-size: .64rem; letter-spacing: .06em; opacity: 1; color: var(--ink-2); }
+.ua-sim .sim-kpi__v { font-size: 1rem; }
+
+/* la gráfica, en su panel */
+.ua-sim__grafica { display: flex; flex-direction: column; gap: .5rem; padding: .8rem; }
+.ua-sim .ua-sim__grafica .sim-chart { height: 6.5rem; margin-top: 0; border-radius: .8rem; background: var(--vj-carta); }
+
+/* los diales: −/+ gordos y la cifra grande */
+.ua-sim .dial.ua-sim__dial {
+  display: flex; flex-direction: column; align-items: stretch; gap: .4rem; padding: .7rem;
+  border-radius: 1.2rem; background: var(--vj-carta); border: .18rem solid var(--vj-carta-borde);
+  box-shadow: 0 .3rem 0 var(--vj-carta-borde);
+}
+.ua-sim__dial-fila { display: flex; align-items: center; gap: .6rem; }
+.ua-sim__dial-btn.vj-btn { min-width: 3.3rem; min-height: 3.3rem; font-size: 1.7rem; line-height: 1; }
+.ua-sim .dial__n { font-size: 2rem; }
+.ua-sim .dial__l { font-size: .72rem; letter-spacing: .08em; color: var(--ink-2); }
+.ua-sim__dial-pista { text-align: center; font-size: .85rem; font-weight: 800; color: var(--ink-2); line-height: 1.3; }
+
+/* la proyección */
+.ua-sim__proyeccion { gap: .4rem; }
+.ua-sim__proyeccion .kv { padding: .5rem 0; border-bottom-color: var(--vj-carta-borde); }
+.ua-sim__proyeccion .kv__k { font-size: .9rem; color: var(--ink-2); }
+.ua-sim__proyeccion .kv__v { font-size: 1rem; }
+.ua-sim__alerta { padding: .6rem .8rem; }
+.ua-sim__reinicia.vj-btn { margin-top: .3rem; min-height: var(--vj-toque); font-size: 1rem; }
+
+/* el evento: noticia con su placa y las salidas como cartas */
+.ua-sim__noticia.vj-dialogo { min-height: 0; z-index: auto; margin-top: .8rem; padding: 1.15rem 1rem 1rem; }
+.ua-sim__noticia.vj-dialogo::before { display: none; }
+.ua-sim__noticia .vj-dialogo__placa { --vj-placa: #b3261e; }
+.ua-sim__noticia-cab { display: flex; align-items: center; gap: .7rem; }
+.ua-sim__noticia-ico { flex: none; font-size: 2.3rem; line-height: 1; }
+.ua-sim__tag { display: block; font-size: .72rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
+.ua-sim__noticia .ua-h { color: inherit; }
+.ua-sim__noticia-t { margin-top: .55rem; font-size: 1.02rem; font-weight: 800; line-height: 1.42; }
+.ua-sim__opciones { gap: .7rem; }
+
+/* el resultado: una carta con las cifras */
+.ua-sim__resultado.vj-carta { flex-direction: column; align-items: stretch; gap: 0; padding: .9rem 1rem .7rem; }
+.ua-sim__resultado.vj-carta:active { transform: none; box-shadow: 0 .38rem 0 var(--vj-carta-borde); }
+.ua-sim__resultado .ua-h { margin-bottom: .35rem; }
+.ua-sim .ua-sim__resultado .sim-result-row {
+  padding: .5rem 0; border-radius: 0; background: transparent; border: 0;
+  border-bottom: .12rem dashed var(--vj-carta-borde); font-size: .95rem;
+}
+.ua-sim .ua-sim__resultado .sim-result-row:last-child { border-bottom: 0; }
+.ua-sim .sim-result-row b { font-size: 1.05rem; }
+.ua-sim .sim-result-row b.is-sube { color: var(--vj-ok-tinta); }
+.ua-sim .sim-result-row b.is-baja { color: var(--vj-ko-tinta); }
+.ua-sim__nota { text-align: center; font-size: .88rem; font-weight: 800; color: var(--ink-2); line-height: 1.4; }
+
+/* el final: fin de partida */
+.ua-sim__fin {
+  display: flex; flex-direction: column; align-items: center; gap: .5rem; text-align: center;
+  padding: 1.2rem 1rem 1.4rem; border-radius: 1.4rem; color: #fff;
+  background: linear-gradient(160deg, #1d2c52, #2f2160); border: .2rem solid var(--vj-borde); box-shadow: 0 .4rem 0 var(--vj-borde);
+}
+.ua-sim__fin.is-gana { background: linear-gradient(160deg, #1d4a3a, #1d2c52); }
+.ua-sim__fin .mascot { --m-size: 7.5rem; }
+.ua-sim__fin-t { font-size: 2.2rem; }
+.ua-sim__fin-p { max-width: 26rem; font-size: 1rem; font-weight: 800; line-height: 1.42; color: #e8eefc; }
+.ua-sim__datos-fin { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .6rem; }
+.ua-sim__datos-fin .ua-dato__n { font-size: 1.3rem; white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
+.ua-sim__lecciones { display: flex; flex-direction: column; gap: .6rem; }
+.ua-sim__lecciones li { position: relative; padding-left: 1.3rem; font-size: .98rem; font-weight: 800; line-height: 1.42; }
+.ua-sim__lecciones li::before {
+  content: ''; position: absolute; left: .1rem; top: .45rem; width: .6rem; height: .6rem; border-radius: .15rem;
+  background: var(--brand); transform: rotate(45deg);
+}
+
+
+/* ##########################################################################
+   3. LIGA (3.6)
+   ########################################################################## */
+.ua-liga__trofeo { display: flex; flex-direction: column; align-items: center; gap: .55rem; text-align: center; }
+.ua-liga__copa { font-size: 4.2rem; line-height: 1; filter: drop-shadow(0 .3rem 0 rgba(0, 0, 0, .22)); }
+.ua-liga__copa .ico, .ua-liga__copa svg { width: 4.6rem; height: 4.6rem; }
+.ua-liga__nombre.vj-letrero { margin-top: -.2rem; }
+.ua-liga__puesto { font-size: 1rem; font-weight: 800; color: var(--ink-2); }
+.ua-liga__cinturon { justify-content: center; gap: .45rem; margin-top: .2rem; }
+.ua-liga__pin.vj-chip {
+  min-height: var(--vj-toque); padding: .3rem .75rem .3rem .45rem; font-size: .85rem; opacity: .7;
+  box-shadow: 0 .2rem 0 var(--vj-carta-borde); transition: transform .06s;
+}
+.ua-liga__pin.vj-chip:active { transform: translateY(.2rem); box-shadow: 0 0 0 var(--vj-carta-borde); }
+.ua-liga__pin.is-on { opacity: 1; background: var(--gold-soft); border-color: var(--gold); color: var(--ink); }
+.ua-liga__pin.is-aqui { border-width: .2rem; background: var(--gold); color: #3a2600; border-color: #3a2600; box-shadow: 0 .25rem 0 #3a2600; }
+.ua-liga__pin-ico { font-size: 1.15rem; line-height: 1; }
+.ua-liga__pin-ico .ico, .ua-liga__pin-ico svg { width: 1.3rem; height: 1.3rem; }
+.ua-liga .ua-chispa-caja { max-width: 44rem; width: 100%; align-self: center; }
+
+.ua-liga__bloque { display: flex; flex-direction: column; gap: .6rem; min-width: 0; }
+.ua-liga__fila .ua-renglon__t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ua-liga__fila .ua-renglon__est { color: #8a5a00; }
+.ua-liga__fila.is-yo { background: #ffe2b8; box-shadow: inset .35rem 0 0 #c4420a; }
+.ua-liga__pos {
+  flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%;
+  font-size: .9rem; font-weight: 900; border: .14rem solid rgba(58, 42, 24, .35);
+}
+.ua-liga__pos.is-p1 { background: #ffc800; color: #4a3500; border-color: #a87f00; }
+.ua-liga__pos.is-p2 { background: #cbd5e1; color: #283445; border-color: #7a8699; }
+.ua-liga__pos.is-p3 { background: #e9a26b; color: #4a2a10; border-color: #a5612e; }
+
+.ua-liga__reto.ua-tile { flex-direction: column; align-items: stretch; gap: .5rem; padding: .7rem .8rem; }
+.ua-liga__reto-fila { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.ua-liga__reto .ua-tile__ico { font-size: 1.3rem; }
+.ua-liga__reto .ua-tile__t > span { display: block; }
+.ua-liga__reto .ua-renglon__est { color: var(--ink-2); }
+.ua-liga__nota { text-align: center; font-size: .85rem; font-weight: 800; color: var(--ink-2); line-height: 1.4; max-width: 40rem; align-self: center; }
+
+
+/* ##########################################################################
+   4. TIENDA (3.7, hoja)
+   ########################################################################## */
+.ua-tienda__cab { display: flex; align-items: center; gap: .7rem; }
+.ua-tienda__intro { flex: 1 1 auto; min-width: 0; font-size: .95rem; font-weight: 800; color: var(--ink-2); line-height: 1.4; }
+.ua-tienda__saldo.vj-ficha { flex: none; background: var(--gold); color: #3a2600; border-color: #3a2600; box-shadow: 0 .2rem 0 #3a2600; font-size: 1.15rem; }
+.ua-tienda__saldo.vj-ficha svg { color: #3a2600; }
+.ua-tienda__lista { display: flex; flex-direction: column; gap: .6rem; }
+.shop-item.ua-tienda__art {
+  display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 4rem; padding: .7rem .8rem; text-align: left;
+  border-radius: 1.1rem; background: var(--vj-carta); color: var(--ink); border: .18rem solid var(--vj-carta-borde);
+  box-shadow: 0 .3rem 0 var(--vj-carta-borde); white-space: normal;
+}
+.shop-item.ua-tienda__art:active:not(:disabled) { transform: translateY(.3rem); box-shadow: 0 0 0 var(--vj-carta-borde); }
+.shop-item.ua-tienda__art:disabled { opacity: .62; cursor: default; }
+.ua-tienda__ico.shop-item__ico {
+  flex: none; width: 2.8rem; height: 2.8rem; border-radius: .8rem; display: grid; place-items: center;
+  background: var(--bg-2); font-size: 1.5rem;
+}
+.ua-tienda__txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .1rem; }
+.ua-tienda__nom { font-size: 1rem; font-weight: 900; line-height: 1.2; }
+.ua-tienda__desc { font-size: .85rem; font-weight: 800; color: var(--ink-2); line-height: 1.3; }
+.ua-tienda__falta { font-size: .82rem; font-weight: 900; color: var(--vj-ko-tinta); }
+.ua-tienda__precio.vj-chip { flex: none; font-size: .95rem; padding: .3rem .65rem; color: var(--ink); }
+
+
+/* ##########################################################################
+   5. ANCHO (la única consulta: UI.CONSULTA_ANCHO)
+   ########################################################################## */
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) and (min-height: 540px) {
+  /* mentor: chat en columna de lectura y el panel a la derecha */
+  .ua-mentor {
+    display: grid; grid-template-columns: minmax(0, 48rem) minmax(15rem, 21rem);
+    justify-content: center; align-items: start; gap: 1.4rem; padding: 0 1.4rem;
+  }
+  .ua-mentor__chat { align-self: stretch; }
+  .ua-mentor .chat { padding: 1.2rem 0 1rem; }
+  .ua-mentor .chat-dock { padding-left: .9rem; padding-right: .9rem; border: .2rem solid var(--vj-borde); border-bottom: 0; border-radius: 1.2rem 1.2rem 0 0; }
+  /* el panel no pasa del alto que se ve: si no cabe, se desplaza él solo (dvh con respaldo de --vj-alto) */
+  .ua-mentor__panel { display: flex; position: sticky; top: 1rem; margin: 1rem 0; max-height: calc(var(--vj-alto, 40rem) - 5.5rem); overflow-y: auto; }
+  .ua-mentor__panel .ua-tiles { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .ua-mentor__panel .ua-tile { min-height: 3.2rem; }
+  .ua-mentor__panel .ua-tile__t { font-size: .82rem; }
+  .ua-mentor__panel .ua-tile__ico { width: 2rem; height: 2rem; font-size: 1.05rem; }
+  /* «Hay más abajo»: pegado al pie del panel mientras quede algo escondido; no ocupa
+     sitio (el margen negativo lo monta sobre lo último) y mentor.js lo apaga con
+     .is-fin al llegar al final o cuando todo cabe */
+  .ua-mentor__panel .ua-mentor__sigue {
+    display: flex; align-items: flex-end; justify-content: center; gap: .35rem; flex: none;
+    position: sticky; bottom: -1.2rem; z-index: 5; margin: -3.7rem -.9rem -1.2rem; padding: 2rem .9rem .9rem;
+    border: 0; border-radius: 0 0 1.2rem 1.2rem; cursor: pointer; font: inherit;
+    font-size: .9rem; font-weight: 900; line-height: 1.2; color: var(--ink-2);
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0), var(--vj-panel) 55%);
+  }
+  .ua-mentor__panel.is-fin .ua-mentor__sigue { display: none; }
+
+  /* simulador: marcador y gráfica a la izquierda, decisión a la derecha */
+  .ua-sim { max-width: 76rem; width: 100%; margin: 0 auto; padding-left: 1.4rem; padding-right: 1.4rem; }
+  .ua-sim__dos { gap: 1.4rem; align-items: start; }
+  .ua-sim__datos-fin { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ua-sim .ua-sim__grafica .sim-chart { height: 9rem; }
+
+  /* liga: tabla y retos lado a lado */
+  .ua-liga { max-width: 76rem; width: 100%; margin: 0 auto; padding-left: 1.4rem; padding-right: 1.4rem; }
+  .ua-liga__dos { gap: 1.4rem; align-items: start; }
+}
+@supports (height: 1dvh) {
+  @media (min-width: 700px) and (min-aspect-ratio: 1/1) and (min-height: 540px) {
+    .ua-mentor__panel { max-height: calc(100dvh - 5.5rem); }
+  }
+}
+
+/* ##########################################################################
+   6. «REDUCIR MOVIMIENTO»
+   ########################################################################## */
+@media (prefers-reduced-motion: reduce) {
+  .chat-quick .ua-atajo.vj-chip, .ua-liga__pin.vj-chip { transition: none; }
+}

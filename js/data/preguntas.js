@@ -114,7 +114,7 @@
       ico: '📍', etiqueta: 'Etapa',
       q: '¿En qué etapa estás?',
       chispa: 'No hay respuesta mala. Solo cambia por dónde empezamos.',
-      para: 'Decide por qué lección empieza tu ruta' },
+      para: 'Decide por qué lección empieza tu calle' },
 
     /* ==============================================================
        FASE 2 — PRONTO. Lo que hace falta para que la ruta apriete.

@@ -6,73 +6,64 @@
 
   var UI = w.UI, el = UI.el, C = w.CONFIG;
 
+  function ico(n) { return (w.IcoCalle && w.IcoCalle.svg) ? w.IcoCalle.svg(n) : ''; }
+
+  /** Un acceso: icono, título, una línea y la flecha. */
+  function acceso(icono, titulo, linea, onClick) {
+    return el('button', { class: 'ua-tile ua-tile--ir', type: 'button',
+      onclick: function () { w.Sound.tap(); onClick(); } }, [
+      el('span', { class: 'ua-tile__ico', 'aria-hidden': 'true', text: icono }),
+      el('span', { class: 'ua-tile__t' }, [titulo, el('small', { text: linea })]),
+      el('span', { class: 'ua-tile__ir', 'aria-hidden': 'true', text: '›' })
+    ]);
+  }
+
   function render() {
     var s = w.Store.state;
     var filled = C.DOSSIER.filter(function (sec) { return !!s.dossier[sec.key]; }).length;
     var pct = (filled / C.DOSSIER.length) * 100;
 
-    var root = el('div', { class: 'screen' });
+    var root = el('div', { class: 'screen ua-p4 ua-expediente' });
 
-    root.appendChild(el('div', { class: 'dossier-hero' }, [
-      el('div', { class: 'row', style: { gap: '12px' } }, [
-        el('div', { class: 'grow' }, [
-          el('div', { class: 'tiny', style: { color: '#fff', opacity: '.85' }, text: 'Mi Negocio' }),
-          el('h1', { text: s.profile.businessName || 'Tu expediente' }),
-          el('p', { text: filled + ' de ' + C.DOSSIER.length + ' secciones completas' })
+    /* La cabecera del negocio: lleva su color (lista cerrada de temas.css). */
+    root.appendChild(el('header', { class: 'ua-negocio' }, [
+      el('div', { class: 'ua-negocio__fila' }, [
+        el('div', { class: 'ua-negocio__txt' }, [
+          el('div', { class: 'ua-negocio__k', text: 'Mi Negocio' }),
+          el('h1', { class: 'ua-negocio__t', text: s.profile.businessName || 'Tu expediente' }),
+          el('p', { class: 'ua-negocio__sub' }, [
+            el('b', { text: filled + ' de ' + C.DOSSIER.length }),
+            ' secciones completas'
+          ])
         ]),
-        el('div', { style: { fontSize: '38px' }, text: filled === C.DOSSIER.length ? '🏆' : '📂' })
+        el('div', { class: 'ua-negocio__ico', 'aria-hidden': 'true', text: filled === C.DOSSIER.length ? '🏆' : '📂' })
       ]),
-      el('div', { style: { marginTop: '14px' } }, [UI.pbar(pct, 'gold')])
+      UI.pbar(pct, 'gold')
     ]));
 
-    root.appendChild(el('div', { class: 'row', style: { gap: '10px', alignItems: 'flex-start' } }, [
-      el('div', { class: 'mascot mascot--sm', html: w.Mascot.svg(filled >= 6 ? 'happy' : 'neutral') }),
-      el('div', { class: 'speech' }, [
-        el('div', { class: 'small', text: filled === 0
-          ? 'Aquí se va guardando tu negocio real. Cada misión que entregas llena una sección. Al final tendrás un plan completo, no un certificado.'
-          : (filled < 6 ? 'Vas construyendo tu plan. Toca cualquier sección para verla, editarla o pedirme una revisión.'
-                        : 'Tu expediente ya tiene forma de negocio de verdad. Puedes exportarlo y usarlo tal cual.') })
-      ])
-    ]));
+    root.appendChild(dice(filled >= 6 ? 'happy' : 'neutral', filled === 0
+      ? 'Aquí se va guardando tu negocio real. Cada misión que entregas llena una sección. Al final tendrás un plan completo, no un certificado.'
+      : (filled < 6 ? 'Vas construyendo tu plan. Toca cualquier sección para verla, editarla o pedirme una revisión.'
+                    : 'Tu expediente ya tiene forma de negocio de verdad. Puedes exportarlo y usarlo tal cual.')));
+
+    var tiles = el('div', { class: 'ua-tiles ua-expediente__accesos' });
 
     // El expediente es el detalle; el perfil del emprendimiento es el contexto
     // que alimenta al resto de la app. Se enlazan en los dos sentidos.
-    root.appendChild(el('button', {
-      class: 'card card--tight', type: 'button',
-      style: { display: 'flex', gap: '10px', alignItems: 'center', textAlign: 'left', width: '100%' },
-      onclick: function () { w.Sound.tap(); UI.Router.go('venture'); }
-    }, [
-      el('span', { style: { fontSize: '22px', flex: 'none' }, text: '🧭' }),
-      el('span', { class: 'grow', style: { minWidth: '0' } }, [
-        el('span', { class: 'small', style: { display: 'block', fontWeight: '900' }, text: 'Mi emprendimiento' }),
-        el('span', { class: 'tiny', style: { display: 'block', textTransform: 'none', letterSpacing: '0' },
-          text: w.Venture.util.shorten(w.Venture.summary(), 110) })
-      ]),
-      el('span', { style: { flex: 'none', fontSize: '18px' }, text: '›' })
-    ]));
+    tiles.appendChild(acceso('🧭', 'Mi emprendimiento', w.Venture.util.shorten(w.Venture.summary(), 110),
+      function () { UI.Router.go('venture'); }));
 
     /* La puerta al material listo. Va delante de compartir y de la Plaza
        porque es lo que más se usa: aquello es para enseñar lo que ya hiciste,
        esto es para hacerlo.
 
-       Solo con Impulso, y `MaterialesScreen.hay()` es la única comprobación
-       —la misma que usa la pantalla— para que no haya dos sitios que puedan
-       decir cosas distintas. A quien no lo tiene no se le pinta una puerta
-       cerrada: la invitación vive en la Ruta, en su sitio. */
+       `MaterialesScreen.hay()` es la única comprobación —la misma que usa la
+       pantalla— para que no haya dos sitios que puedan decir cosas
+       distintas. A quien no lo tiene no se le pinta una puerta cerrada: la
+       invitación vive en la calle, en su sitio. */
     if (w.MaterialesScreen && w.MaterialesScreen.hay()) {
-      root.appendChild(el('button', {
-        class: 'card card--tight', type: 'button',
-        style: { display: 'flex', gap: '10px', alignItems: 'center', textAlign: 'left', width: '100%' },
-        onclick: function () { w.Sound.tap(); UI.Router.go('materiales'); }
-      }, [
-        el('span', { style: { fontSize: '22px', flex: 'none' }, text: '✍️' }),
-        el('span', { class: 'grow', style: { minWidth: '0' } }, [
-          el('span', { class: 'small', style: { display: 'block', fontWeight: '900' }, text: 'Material listo para usar' }),
-          el('span', { class: 'tiny', style: { display: 'block', textTransform: 'none', letterSpacing: '0' },
-            text: 'Tu publicación, tu mensaje de venta, tu cotización' })
-        ]),
-        el('span', { style: { flex: 'none', fontSize: '18px' }, text: '›' })
-      ]));
+      tiles.appendChild(acceso('✍️', 'Material listo para usar', 'Tu publicación, tu mensaje de venta, tu cotización',
+        function () { UI.Router.go('materiales'); }));
     }
 
     /* La puerta permanente a compartir un avance. El ofrecimiento automático
@@ -80,19 +71,8 @@
        siempre. Solo se pinta si de verdad hay algo publicable: una entrada que
        lleva a «todavía no hay datos» es peor que no tenerla. */
     if (w.CompartirAvance && w.CompartirAvance.hayAlgo && w.CompartirAvance.hayAlgo()) {
-      root.appendChild(el('button', {
-        class: 'card card--tight', type: 'button',
-        style: { display: 'flex', gap: '10px', alignItems: 'center', textAlign: 'left', width: '100%' },
-        onclick: function () { w.Sound.tap(); w.CompartirAvance.elegir(); }
-      }, [
-        el('span', { style: { fontSize: '22px', flex: 'none' }, text: '📣' }),
-        el('span', { class: 'grow', style: { minWidth: '0' } }, [
-          el('span', { class: 'small', style: { display: 'block', fontWeight: '900' }, text: 'Compartir un avance' }),
-          el('span', { class: 'tiny', style: { display: 'block', textTransform: 'none', letterSpacing: '0' },
-            text: 'Un visual con lo que ya contaste, listo para publicar' })
-        ]),
-        el('span', { style: { flex: 'none', fontSize: '18px' }, text: '›' })
-      ]));
+      tiles.appendChild(acceso('📣', 'Compartir un avance', 'Un visual con lo que ya contaste, listo para publicar',
+        function () { w.CompartirAvance.elegir(); }));
     }
 
     /* La puerta a la Plaza. Vive aquí y no en la barra de abajo a propósito:
@@ -105,53 +85,59 @@
        huecos, que es justo lo que no queremos que vea primero. */
     if (w.PlazaScreen && w.PlazaScreen.hayAlgo && w.PlazaScreen.hayAlgo()) {
       var puestoAbierto = w.Plaza && w.Plaza.abierta();
-      root.appendChild(el('button', {
-        class: 'card card--tight', type: 'button',
-        style: { display: 'flex', gap: '10px', alignItems: 'center', textAlign: 'left', width: '100%' },
-        onclick: function () { w.Sound.tap(); w.PlazaScreen.open(); }
-      }, [
-        el('span', { style: { fontSize: '22px', flex: 'none' }, text: '🏪' }),
-        el('span', { class: 'grow', style: { minWidth: '0' } }, [
-          el('span', { class: 'small', style: { display: 'block', fontWeight: '900' }, text: 'La Plaza' }),
-          el('span', { class: 'tiny', style: { display: 'block', textTransform: 'none', letterSpacing: '0' },
-            text: puestoAbierto ? 'Tu puesto está guardado. Todavía no lo ve nadie'
-                                : 'Arma tu vitrina con lo que ya contaste' })
-        ]),
-        el('span', { style: { flex: 'none', fontSize: '18px' }, text: '›' })
-      ]));
+      tiles.appendChild(acceso('🏪', 'La Plaza', puestoAbierto ? 'Tu puesto está guardado. Todavía no lo ve nadie'
+                                                              : 'Arma tu vitrina con lo que ya contaste',
+        function () { w.PlazaScreen.open(); }));
     }
+    root.appendChild(tiles);
 
-    var list = el('div', { class: 'col stagger', style: { gap: '10px' } });
-    C.DOSSIER.forEach(function (sec) {
+    /* Las doce secciones, como renglones de libreta. Conservan doss-item e
+       is-filled: de ahí sale el tinte del negocio (temas.css). */
+    root.appendChild(el('h2', { class: 'ua-h', text: 'Tus secciones' }));
+    var list = el('div', { class: 'ua-rejilla ua-expediente__secciones' });
+    C.DOSSIER.forEach(function (sec, i) {
       var data = s.dossier[sec.key];
       var preview = data ? summarize(data) : w.Personalize.dossierHint(sec);
       var item = el('button', {
-        class: 'doss-item' + (data ? ' is-filled' : ''), type: 'button',
+        class: 'doss-item ua-renglon' + (data ? ' is-filled' : ''), type: 'button',
         onclick: function () { w.Sound.tap(); openSection(sec, data); }
       }, [
-        el('span', { class: 'doss-item__ico', text: sec.icon }),
-        el('span', { class: 'grow', style: { minWidth: '0' } }, [
+        el('span', { class: 'vj-estampa ua-renglon__sello' + (data ? '' : ' vj-estampa--vacia'), 'aria-hidden': 'true',
+          style: { '--rot': data ? (i % 2 ? '4deg' : '-4deg') : '0deg' }, text: sec.icon }),
+        el('span', { class: 'ua-renglon__t' }, [
           el('span', { class: 'doss-item__t', text: sec.title }),
-          el('span', { class: 'doss-item__p', text: preview })
+          el('span', { class: 'doss-item__p ua-renglon__p', text: preview })
         ]),
-        el('span', { style: { fontSize: '18px', flex: 'none', color: data ? 'var(--teal)' : 'var(--ink-3)' },
-          text: data ? '✓' : '›' })
+        el('span', { class: 'ua-renglon__est', 'aria-label': data ? 'completa' : 'por llenar', text: data ? '✓' : '›' })
       ]);
       list.appendChild(item);
     });
     root.appendChild(list);
 
-    root.appendChild(el('h2', { class: 'sep', text: 'Exportar' }));
-    root.appendChild(el('div', { class: 'grid-2', style: { gap: '10px' } }, [
-      UI.btn('Copiar plan', { variant: 'ghost', size: 'sm', onClick: function () { UI.copy(buildPlan()); } }),
-      UI.btn('Descargar .txt', { variant: 'ghost', size: 'sm', onClick: function () {
-        UI.download('mi-negocio.txt', buildPlan());
-        UI.toast('Descargado', 'green', '⬇️');
-      } })
+    root.appendChild(el('section', { class: 'vj-panel ua-expediente__exporta', 'aria-labelledby': 'ua-exporta-t' }, [
+      el('h2', { class: 'ua-h', id: 'ua-exporta-t', text: 'Exportar' }),
+      el('div', { class: 'grid-2', style: { gap: '10px' } }, [
+        UI.btn('Copiar plan', { variant: 'ghost', size: 'sm', onClick: function () { UI.copy(buildPlan()); } }),
+        UI.btn('Descargar .txt', { variant: 'ghost', size: 'sm', onClick: function () {
+          UI.download('mi-negocio.txt', buildPlan());
+          UI.toast('Descargado', 'green', '⬇️');
+        } })
+      ]),
+      UI.btn('Ver plan completo', { variant: 'brand', onClick: showPlan })
     ]));
-    root.appendChild(UI.btn('Ver plan completo', { variant: 'brand', onClick: showPlan }));
 
     return root;
+  }
+
+  /** Chispa habla: su cara y su caja de diálogo con la placa. */
+  function dice(animo, texto) {
+    return el('div', { class: 'ua-dice' }, [
+      el('div', { class: 'mascot ua-dice__chispa', 'aria-hidden': 'true', html: w.Mascot.svg(animo) }),
+      el('div', { class: 'vj-dialogo ua-dice__caja' }, [
+        el('span', { class: 'vj-dialogo__placa', text: 'Chispa' }),
+        el('p', { class: 'vj-dialogo__t', text: texto })
+      ])
+    ]);
   }
 
   function summarize(data) {
@@ -195,14 +181,12 @@
         onClick: function () { UI.closeSheet(); editSection(sec, data); }
       }));
     } else {
-      content.push(el('div', { class: 'empty' }, [
-        el('div', { class: 'empty__ico', text: '📝' }),
-        el('div', { class: 'small', text: 'Todavía vacío. Se llena cuando completas la misión correspondiente en la ruta, o puedes escribirlo tú ahora.' })
-      ]));
-      content.push(UI.btn('Escribirlo ahora', {
-        variant: 'brand',
-        onClick: function () { UI.closeSheet(); editSection(sec, null); }
-      }));
+      content.push(UI.vacio('📝', 'Todavía vacía',
+        'Se llena cuando completas su misión en la calle, o puedes escribirla tú ahora.',
+        UI.btn('Escribirlo ahora', {
+          variant: 'brand',
+          onClick: function () { UI.closeSheet(); editSection(sec, null); }
+        })));
     }
 
     UI.sheet(content);
@@ -333,7 +317,7 @@
 
     var p = w.Engine.overallProgress();
     out.push('-----------------------------------');
-    out.push('Progreso en la ruta: ' + p.done + '/' + p.total + ' paradas completadas');
+    out.push('Progreso en la calle: ' + p.done + '/' + p.total + ' paradas completadas');
     out.push('(' + w.LESSONS.length + ' lecciones + ' + C.BOSSES.length + ' retos reales)');
     out.push(UI.num(s.xp) + ' XP · racha de ' + UI.days(s.streak));
     return out.join('\n');

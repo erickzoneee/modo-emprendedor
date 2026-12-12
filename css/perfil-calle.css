@@ -1,0 +1,388 @@
+/* ==========================================================================
+   css/perfil-calle.css — perfil, ajustes, Mi Negocio y Mi emprendimiento.
+   Dueño: P4. Se carga después de css/vj-app.css (el kit) y antes de
+   css/juegos.css (docs/plan-interfaz.md, 3.4, 3.5, 3.10 y 3.11).
+
+   Reglas de la casa: clases nuevas con prefijo ua-; medidas en rem; nada
+   de vh; color-mix(), :has(), dvh y consultas de contenedor solo dentro de
+   @supports con su respaldo. Del color del negocio (--ua-neg*) aquí solo
+   leen .ua-puesto y .ua-negocio (lista cerrada de css/temas.css).
+   ========================================================================== */
+
+/* ---------- ancho de lectura: en compu, nada de media pantalla vacía ---------- */
+.ua-perfil, .ua-p4, .ua-ajustes {
+  width: 100%; margin-left: auto; margin-right: auto;
+}
+.ua-perfil { max-width: 76rem; }
+.ua-p4 { max-width: 72rem; }
+.ua-ajustes { max-width: 84rem; }
+.ua-perfil .ua-tile__t, .ua-p4 .ua-tile__t, .ua-ajustes .ua-tile__t { font-size: var(--ua-t-base); }
+.ua-perfil .ua-tile__t small, .ua-p4 .ua-tile__t small, .ua-ajustes .ua-tile__t small { font-size: .86rem; line-height: 1.35; margin-top: .1rem; }
+.ua-tile__ir { flex: none; font-size: 1.5rem; font-weight: 900; line-height: 1; color: var(--ink-3); }
+.ua-tile__ico { font-size: 1.3rem; line-height: 1; }
+.ua-tile--ir { min-height: 3.6rem; }
+
+/* ##########################################################################
+   PERFIL (3.4)
+   ########################################################################## */
+.ua-perfil__in { display: grid; gap: 1rem; min-width: 0; }
+.ua-perfil__col { display: grid; gap: 1rem; align-content: start; min-width: 0; }
+
+/* ---------- la credencial del barrio ---------- */
+.ua-cred { position: relative; overflow: hidden; padding: 0; }
+.ua-cred__cab {
+  display: flex; align-items: center; gap: .5rem; padding: .45rem .55rem .45rem .9rem;
+  background: #c4420a; color: #fff;
+}
+.ua-cred__k { flex: 1 1 auto; min-width: 0; font-size: .78rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; line-height: 1.2; }
+.ua-cred__ajustes.vj-ficha {
+  gap: .4rem; padding: 0 .9rem; background: rgba(0, 0, 0, .24); color: #fff; border: .14rem solid rgba(255, 255, 255, .5);
+  font-size: var(--ua-t-base);
+}
+.ua-cred__engrane { display: inline-grid; place-items: center; }
+.ua-cred__engrane svg { width: 1.25rem; height: 1.25rem; }
+.ua-cred__cuerpo { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: .9rem; padding: .9rem; align-items: center; }
+.ua-cred__txt { min-width: 0; }
+.ua-cred__nombre { font-size: var(--ua-t-titulo); font-weight: 900; line-height: 1.05; color: var(--ink); overflow-wrap: anywhere; }
+.ua-cred__rango { margin-top: .55rem; }
+/* icono y palabra en un renglón (profile.js los une con un espacio que no se parte);
+   letra y relleno a la medida para que «🧭 EXPLORADOR» quepa aun en la columna más angosta
+   (360 de ancho, o 1024 con la credencial en media pantalla); más grande donde hay sitio */
+.ua-cred__rango .vj-letrero { max-width: 100%; font-size: .82rem; letter-spacing: 0; padding: .25rem .55rem .35rem; white-space: nowrap; }
+@supports (container-type: inline-size) {
+  .ua-cred__txt { container-type: inline-size; }
+  @container (min-width: 10.6rem) {
+    .ua-cred__rango .vj-letrero { font-size: .98rem; padding: .3rem .75rem .4rem; }
+  }
+}
+.ua-cred__neg { margin-top: .55rem; }
+.ua-cred__barra { display: flex; align-items: center; gap: .55rem; margin-top: .7rem; }
+.ua-cred__barra .pbar { flex: 1 1 auto; min-width: 0; }
+.ua-cred__barra b { flex: none; font-size: .9rem; font-weight: 900; color: var(--gold-dark); }
+html[data-theme="dark"] .ua-cred__barra b { color: var(--gold); }
+.ua-cred__falta { margin-top: .35rem; font-size: .88rem; font-weight: 800; line-height: 1.3; color: var(--ink-2); }
+
+/* la foto: Chispa detrás de su mostrador, de noche */
+.ua-foto {
+  position: relative; height: 9.4rem; border-radius: 1rem; overflow: hidden; border: .2rem solid var(--vj-borde);
+  background:
+    radial-gradient(circle at 18% 22%, rgba(255, 255, 255, .9) 0 .08rem, transparent .1rem),
+    radial-gradient(circle at 72% 14%, rgba(255, 255, 255, .8) 0 .07rem, transparent .09rem),
+    radial-gradient(circle at 86% 38%, rgba(255, 255, 255, .7) 0 .06rem, transparent .08rem),
+    radial-gradient(circle at 38% 9%, rgba(255, 255, 255, .7) 0 .06rem, transparent .08rem),
+    linear-gradient(180deg, #0a1230, #1b1f4d 55%, #43305c);
+}
+.ua-foto__puesto {                                 /* el mostrador con su toldo */
+  position: absolute; left: 6%; right: 6%; bottom: 0; height: 30%;
+  background: #7a4b2a; border-top: .3rem solid #a8693a; border-radius: .3rem .3rem 0 0;
+}
+.ua-foto__puesto::before {
+  content: ''; position: absolute; left: -4%; right: -4%; top: -3.2rem; height: .9rem; border-radius: .3rem;
+  background: repeating-linear-gradient(90deg, #f4e4c0 0 .9rem, #c4420a .9rem 1.8rem);
+  box-shadow: 0 .2rem 0 rgba(0, 0, 0, .3);
+}
+.ua-foto__chispa { --m-size: 6.4rem; position: absolute; left: 50%; bottom: .2rem; margin-left: -3.2rem; animation: none; }
+
+/* teléfono angosto (320 a 359): la foto se achica para que el rango y el negocio quepan */
+@media (max-width: 359px) {
+  .ua-cred__cuerpo { grid-template-columns: 5.6rem minmax(0, 1fr); gap: .6rem; padding: .7rem; }
+  .ua-foto { height: 7rem; }
+  .ua-foto__chispa { --m-size: 4.8rem; margin-left: -2.4rem; }
+  .ua-cred__nombre { font-size: var(--ua-t-grande); }
+  .ua-cred__rango .vj-letrero { font-size: .85rem; padding: .3rem .6rem .35rem; }
+}
+.ua-cred__rango .vj-letrero, .ua-cred__neg .chip { max-width: 100%; }
+.ua-cred__neg .chip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* la ficha es una fila (icono + texto): los puntos suspensivos solo salen si el texto mismo puede encoger */
+.ua-cred__neg .chip > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- tu puesto (lleva el color del negocio) ---------- */
+.ua-puesto { display: grid; gap: .7rem; background: var(--ua-neg-soft); border-color: var(--ua-neg-2); }
+.ua-puesto__k { font-size: .8rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
+.ua-puesto__ir {
+  display: grid; gap: .6rem; width: 100%; padding: .75rem .8rem; text-align: left; border-radius: 1rem;
+  background: var(--vj-carta); color: var(--ink); border: .16rem solid var(--vj-carta-borde); box-shadow: 0 .25rem 0 var(--vj-carta-borde);
+  transition: transform .06s;
+}
+.ua-puesto__ir:active { transform: translateY(.25rem); box-shadow: 0 0 0 var(--vj-carta-borde); }
+.ua-puesto__cab { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+.ua-toldito {                                      /* el toldo de su puesto, en chiquito */
+  flex: none; width: 3.2rem; height: 3.2rem; border-radius: .7rem; border: .16rem solid var(--vj-carta-borde);
+  background:
+    linear-gradient(180deg, transparent 0 42%, #7a4b2a 42% 100%),
+    repeating-linear-gradient(90deg, #f4e4c0 0 .55rem, #c4420a .55rem 1.1rem);
+}
+.ua-puesto__t { flex: 1 1 auto; min-width: 0; }
+.ua-puesto__t b { display: block; font-size: var(--ua-t-medio); font-weight: 900; line-height: 1.15; color: var(--ua-neg-s); overflow-wrap: anywhere; }
+html[data-theme="dark"] .ua-puesto__t b { color: var(--ink); }
+.ua-puesto__t small { display: block; margin-top: .2rem; font-size: .9rem; font-weight: 800; line-height: 1.35; color: var(--ink-2); }
+.ua-puesto__flecha { flex: none; font-size: 1.6rem; font-weight: 900; color: var(--ink-3); }
+.ua-puesto__chips .vj-chip { font-size: .86rem; }
+.ua-puesto__falta { font-size: .86rem; font-weight: 800; line-height: 1.35; color: var(--gold-dark); }
+html[data-theme="dark"] .ua-puesto__falta { color: var(--gold); }
+
+/* ---------- tus números ---------- */
+.ua-numeros { display: grid; gap: .8rem; }
+.ua-marcador { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(5.7rem, 1fr)); }
+/* relleno lateral corto: la cifra más ancha ("365 días", "12,450") necesita casi todo el ancho de la cajita */
+.ua-numeros .ua-dato { align-items: center; text-align: center; padding: .6rem .15rem .55rem; }
+.ua-dato__ico { display: grid; place-items: center; height: 1.6rem; }
+.ua-dato__ico svg { width: 1.5rem; height: 1.5rem; }
+.ua-numeros .ua-dato__n { font-size: 1.35rem; }
+.ua-numeros .ua-dato__t { font-size: .68rem; letter-spacing: .05em; line-height: 1.2; }
+@media (min-width: 600px) { .ua-marcador { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ua-dato--racha .ua-dato__ico { color: #ff8a2a; }
+.ua-dato--xp .ua-dato__ico { color: #2bc4b0; }
+.ua-dato--oro .ua-dato__ico { color: var(--gold); }
+.ua-dato--verde .ua-dato__ico { color: var(--green); }
+.ua-dato--morado .ua-dato__ico { color: var(--purple); }
+.ua-marcador__nota b { display: block; font-size: var(--ua-t-base); font-weight: 900; }
+.ua-marcador__nota p { margin-top: .3rem; font-size: .9rem; font-weight: 800; line-height: 1.45; color: var(--ink-2); }
+
+/* ---------- vecinos que ya conoces ---------- */
+.ua-conocidos { display: grid; gap: .7rem; }
+.ua-conocidos__n {
+  display: inline-block; vertical-align: middle; margin-left: .25rem; padding: .15rem .6rem; border-radius: 999px;
+  font-size: .85rem; font-weight: 900; background: var(--vj-carta); color: var(--ink); border: .14rem solid var(--vj-carta-borde);
+}
+.ua-conocidos__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.ua-conocido { display: flex; align-items: center; gap: .75rem; min-height: 3.2rem; }
+.ua-conocido__cara {
+  flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; overflow: hidden;
+  background: var(--vj-carta); border: .16rem solid var(--vj-carta-borde);
+}
+.ua-conocido__cara > * { max-width: 100%; max-height: 100%; }
+.ua-conocido__t { min-width: 0; }
+.ua-conocido__t b { display: block; font-size: var(--ua-t-base); font-weight: 900; line-height: 1.2; }
+.ua-conocido__t small { display: block; font-size: .86rem; font-weight: 800; line-height: 1.3; color: var(--ink-2); }
+.ua-conocido.is-no .ua-conocido__cara { filter: grayscale(1); opacity: .5; }
+.ua-conocido.is-no b { color: var(--ink-2); }
+.ua-conocido.is-pronto { margin-top: .2rem; padding-top: .65rem; border-top: .14rem dashed var(--vj-carta-borde); }
+.ua-conocido.is-pronto .ua-conocido__cara { filter: grayscale(.6); opacity: .7; border-style: dashed; }
+
+/* ---------- la libreta: insignias y niveles ---------- */
+.ua-libreta__tab { font-size: var(--ua-t-base); }
+.ua-libreta__cuerpo { padding: .8rem .8rem .9rem; }
+.ua-insignias__nota {
+  margin-bottom: .8rem; padding: .5rem .7rem; border-radius: .7rem; font-size: .95rem; font-weight: 900; line-height: 1.35;
+  background: rgba(255, 200, 0, .25); color: var(--vj-papel-tinta);
+}
+.ua-insignias { display: grid; gap: .7rem .4rem; grid-template-columns: repeat(auto-fill, minmax(4.8rem, 1fr)); }
+.ua-insignia {
+  display: grid; justify-items: center; align-content: start; gap: .35rem; min-height: var(--vj-toque); padding: .25rem .1rem;
+  border-radius: .7rem; text-align: center; color: var(--vj-papel-tinta);
+  font-size: .74rem; font-weight: 900; line-height: 1.15; transition: transform .06s;
+}
+.ua-insignia:active { transform: scale(.94); }
+.ua-insignia .vj-estampa { width: 3.1rem; height: 3.1rem; font-size: 1.45rem; }
+.ua-insignia .vj-estampa svg { width: 1.3rem; height: 1.3rem; }
+.ua-insignia.is-no { color: rgba(58, 42, 24, .72); }
+.ua-libreta .vj-estampa--vacia { color: rgba(58, 42, 24, .55); border-color: rgba(58, 42, 24, .4); }
+.ua-niveles { display: grid; }
+.ua-nivel .vj-estampa { width: 2.6rem; height: 2.6rem; font-size: 1.2rem; }
+.ua-nivel .ua-renglon__t .pbar { margin-top: .4rem; }
+.ua-nivel .ua-renglon__est { font-size: .95rem; }
+.ua-nivel .ua-renglon__chispa { --m-size: 2.4rem; }
+
+/* ---------- los últimos 28 días ---------- */
+.ua-dias-panel { display: grid; gap: .8rem; }
+.ua-dias { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: .3rem; max-width: 36rem; }
+.ua-dia { aspect-ratio: 1 / 1; min-height: .9rem; border-radius: .35rem; background: var(--line); opacity: .9; }
+.ua-dia.is-si { background: var(--brand); opacity: 1; box-shadow: 0 .14rem 0 var(--brand-dark); }
+.ua-dia.is-hoy { outline: .16rem solid var(--ink); outline-offset: .08rem; }
+
+/* ##########################################################################
+   AJUSTES (3.5): cada grupo es un panel; las filas, de 44 px o más
+   ########################################################################## */
+.ua-ajustes .ajustes { align-items: start; gap: 1rem; }
+.ua-ajustes .ajustes-grupo {
+  gap: .7rem; padding: 1rem; border-radius: 1.4rem;
+  background: var(--vj-panel); color: var(--ink); border: .2rem solid var(--vj-borde); box-shadow: 0 .4rem 0 var(--vj-borde);
+}
+.ua-ajustes .ajustes-grupo__t {
+  padding: 0; font-size: var(--ua-t-grande); font-weight: 900; line-height: 1.15;
+  letter-spacing: 0; text-transform: none; color: var(--ink);
+}
+.ua-ajustes .ajustes-grupo__cuerpo { gap: .7rem; }
+.ua-ajustes .ajustes-fila { min-height: 3.4rem; }
+.ua-ajustes .ajustes-fila__t { font-size: var(--ua-t-medio); }
+.ua-ajustes .ajustes-fila__p { font-size: .92rem; font-weight: 800; }
+.ua-ajustes__pie { grid-column: 1 / -1; padding: .4rem 0 .6rem; }
+
+/* «Respaldo de tu progreso» sobre crema: el título en tinta (daba 2.82 a 1 en claro y
+   4.2 en oscuro) y el aviso en un dorado hondo, solo en claro (el amarillo daba 2.12) */
+:where(body:not([data-pantalla="lesson"])) .ua-ajustes .backup-card .small { color: var(--ink); }
+html:not([data-theme="dark"]) :where(body:not([data-pantalla="lesson"])) .ua-ajustes .backup-card.is-warn .tiny { color: #7a5800; }
+
+/* la velocidad elegida: tinta más honda que la de la ficha del kit (3.92 en claro, 3.36 en oscuro) */
+:where(body:not([data-pantalla="lesson"])) .ua-ajustes .chip--brand { color: #a83c00; }
+html[data-theme="dark"] :where(body:not([data-pantalla="lesson"])) .ua-ajustes .chip--brand { color: #ff9a5c; }
+
+/* el interruptor: la fila entera se toca y el estado se lee */
+.ua-interruptor { display: flex; align-items: center; gap: .8rem; width: 100%; min-height: 3.6rem; text-align: left; }
+.ua-interruptor__txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
+.ua-interruptor__t { font-size: var(--ua-t-medio); font-weight: 900; line-height: 1.25; color: var(--ink); }
+.ua-interruptor__p { font-size: .9rem; font-weight: 800; line-height: 1.35; color: var(--ink-2); }
+.ua-interruptor__estado.vj-ficha {
+  min-width: 5rem; gap: .45rem; padding: 0 .7rem 0 .35rem; justify-content: flex-start;
+  background: var(--line); color: var(--ink-2); border: .16rem solid var(--vj-carta-borde);
+  font-size: var(--ua-t-base); text-transform: uppercase;
+}
+.ua-interruptor__bola { flex: none; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: #fff; box-shadow: 0 .14rem 0 rgba(0, 0, 0, .25); }
+.ua-interruptor.is-si .ua-interruptor__estado.vj-ficha {
+  flex-direction: row-reverse; justify-content: flex-start; padding: 0 .35rem 0 .8rem;
+  background: var(--green-dark); color: #fff; border-color: var(--vj-oks);
+}
+
+/* ##########################################################################
+   MI NEGOCIO Y MI EMPRENDIMIENTO (3.10, 3.11)
+   ########################################################################## */
+
+/* ---------- la cabecera del negocio (lleva su color) ---------- */
+.ua-negocio {
+  display: grid; gap: .7rem; padding: 1rem 1.1rem 1.1rem; border-radius: 1.4rem; color: #fff;
+  background: linear-gradient(140deg, var(--ua-neg), var(--ua-neg-2));
+  box-shadow: 0 .38rem 0 var(--ua-neg-s);
+}
+html[data-theme="dark"] .ua-negocio { box-shadow: 0 .38rem 0 rgba(0, 0, 0, .45); }
+.ua-negocio__fila { display: flex; align-items: center; gap: .8rem; }
+.ua-negocio__txt { flex: 1 1 auto; min-width: 0; }
+.ua-negocio__k { font-size: .8rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; opacity: .92; }
+.ua-negocio__t {
+  margin-top: .15rem; font-size: var(--ua-t-titulo); font-weight: 900; line-height: 1.1; overflow-wrap: anywhere;
+  text-shadow: 0 .12rem 0 rgba(0, 0, 0, .22);
+}
+.ua-negocio__sub { margin-top: .3rem; font-size: var(--ua-t-base); font-weight: 800; line-height: 1.35; }
+.ua-negocio__ico { flex: none; font-size: 2.8rem; line-height: 1; }
+.ua-negocio__pie { font-size: .88rem; font-weight: 800; opacity: .92; }
+
+/* ---------- Chispa dice (su cara y su caja de diálogo) ---------- */
+.ua-dice { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: .9rem; align-items: start; padding-top: 1rem; }
+.ua-dice__chispa { --m-size: 4rem; margin-top: -.4rem; }
+.ua-dice__caja.vj-dialogo { min-height: 0; z-index: 1; }
+.ua-dice__caja.vj-dialogo::before { left: -.8rem; top: 1.2rem; transform: rotate(-45deg); }
+.ua-dice__caja .vj-dialogo__t { font-size: 1.04rem; }
+
+/* ---------- Mi Negocio: accesos y secciones ---------- */
+.ua-expediente__accesos { grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: .6rem; }
+.ua-expediente__secciones { gap: .7rem; }
+.ua-expediente .doss-item.ua-renglon {
+  display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 4.4rem; padding: .7rem .8rem; text-align: left;
+  border-width: .18rem; border-style: solid; border-radius: 1rem;
+  background: var(--vj-papel); color: var(--vj-papel-tinta); box-shadow: 0 .3rem 0 var(--vj-papel-borde);
+  transition: transform .06s;
+}
+.ua-expediente .doss-item.ua-renglon:not(.is-filled) { border-color: var(--vj-papel-borde); }
+.ua-expediente .doss-item.ua-renglon.is-filled { border-left-width: .55rem; }
+.ua-expediente .doss-item.ua-renglon:active { transform: translateY(.25rem); box-shadow: 0 0 0 var(--vj-papel-borde); }
+.ua-expediente .doss-item.ua-renglon .doss-item__t { display: block; font-size: var(--ua-t-base); color: var(--vj-papel-tinta); }
+.ua-expediente .doss-item.ua-renglon .doss-item__p {
+  color: rgba(42, 29, 16, .78); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.ua-renglon__sello.vj-estampa { width: 2.7rem; height: 2.7rem; font-size: 1.3rem; --c: var(--green-dark); }
+.ua-renglon__sello.vj-estampa--vacia { --c: transparent; filter: grayscale(.7); opacity: .75; }
+.ua-expediente .ua-renglon__est { font-size: 1.35rem; color: rgba(58, 42, 24, .55); }
+.ua-expediente .is-filled .ua-renglon__est { color: var(--green-dark); }
+.ua-expediente__exporta { display: grid; gap: .7rem; }
+
+/* ---------- Mi emprendimiento ---------- */
+.ua-empre__notas { display: grid; gap: 1.3rem; padding-top: .6rem; }
+.ua-empre__nota { font-size: .92rem; font-weight: 800; line-height: 1.45; color: var(--ink-2); }
+.ua-nota-ir { display: block; width: 100%; text-align: left; transition: transform .06s; }
+.ua-nota-ir:active { transform: translateY(.2rem); }
+.ua-nota-ir__fila { display: flex; align-items: center; gap: .7rem; margin-top: .35rem; }
+.ua-nota-ir__ico { flex: none; font-size: 1.7rem; line-height: 1; }
+.ua-nota-ir__t { flex: 1 1 auto; min-width: 0; }
+.ua-nota-ir__t .vj-nota__t { display: block; margin-top: 0; }
+.ua-nota-ir__t small { display: block; margin-top: .15rem; font-size: .88rem; font-weight: 800; opacity: .8; }
+.ua-nota-ir__flecha { flex: none; font-size: 1.6rem; font-weight: 900; opacity: .6; }
+.ua-nota__p { margin-top: .35rem; font-size: .92rem; font-weight: 800; line-height: 1.45; opacity: .88; }
+.ua-nota__p--suave { opacity: .7; }
+.ua-nota__chispa { display: flex; align-items: flex-start; gap: .7rem; margin-top: .35rem; }
+/* bajo la etiqueta «DE CHISPA»: la estrellita de Chispa sobresale por arriba y tapaba la «C» */
+.ua-nota--chispa .ua-nota__chispa { margin-top: 1.1rem; }
+.ua-nota__cara { --m-size: 3.2rem; flex: none; }
+.ua-nota__txt { flex: 1 1 auto; min-width: 0; }
+.ua-nota__txt .vj-nota__t { margin-top: 0; }
+.ua-nota__botones { margin-top: .7rem; flex-wrap: wrap; }
+.ua-nota__botones > .btn { width: auto; flex: 1 1 8rem; }
+.ua-nota--morada .vj-nota__tag { background: var(--purple-dark); }
+.ua-nota--morada .vj-nota__t { color: #561c96; }
+.ua-nota--verde .vj-nota__t { color: #1c6a2c; }
+.ua-nota--azul .vj-nota__t { color: #1d4f7a; }
+.ua-nota--chispa .vj-nota__t { color: #8a2e05; }
+
+.ua-empre__dos { margin-top: .4rem; }
+.ua-empre__col { display: grid; gap: .8rem; align-content: start; min-width: 0; }
+.ua-empre__col > .ua-h { margin-top: .4rem; }
+.ua-empre__sabe .ua-renglon { width: 100%; text-align: left; min-height: 3.6rem; }
+.ua-empre__dato .ua-renglon__t { font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; }
+.ua-empre__dato .ua-renglon__p { font-size: var(--ua-t-base); font-weight: 800; letter-spacing: 0; text-transform: none; opacity: 1; }
+.ua-empre__dato:not(.is-lleno) .ua-renglon__p { opacity: .62; font-style: italic; }
+.ua-empre__dato .ua-empre__afinada { font-size: .86rem; color: #0e7a6e; font-style: normal; }
+.ua-empre__dato-ico { flex: none; width: 1.8rem; text-align: center; font-size: 1.3rem; line-height: 1; }
+.ua-empre__sabe .ua-renglon__lapiz.vj-btn {
+  font-size: 1.25rem; pointer-events: none; --vj-b: #fffaf0; --vj-bs: var(--vj-papel-borde); color: var(--vj-papel-tinta); border-color: var(--vj-papel-borde);
+}
+.ua-empre__sabe .ua-renglon:active .ua-renglon__lapiz.vj-btn { transform: translateY(.25rem); box-shadow: 0 0 0 var(--vj-bs); }
+.ua-tile.is-falta .ua-tile__ir { color: var(--gold-dark); }
+html[data-theme="dark"] .ua-tile.is-falta .ua-tile__ir { color: var(--gold); }
+
+.ua-empre__listas { display: grid; gap: 1.3rem; padding-top: .5rem; }
+.ua-empre__lista .vj-nota__lista { gap: .2rem; }
+.ua-empre__lista .ua-renglon { width: 100%; text-align: left; padding-left: .2rem; padding-right: .2rem; }
+.ua-empre__corta { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ua-empre__lista-cab { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.ua-empre__lista-cab .vj-nota__t { margin-top: 0; }
+.ua-empre__anade.vj-btn { width: auto; flex: none; }
+.ua-empre__item { display: flex; align-items: center; gap: .55rem; }
+.ua-empre__marca, .ua-empre__quita {
+  flex: none; display: grid; place-items: center; width: var(--vj-toque); height: var(--vj-toque); border-radius: .75rem;
+  font-size: 1.15rem; background: rgba(255, 255, 255, .55); border: .14rem solid rgba(58, 42, 24, .3);
+}
+.ua-empre__item-t { flex: 1 1 auto; min-width: 0; font-size: .98rem; font-weight: 800; line-height: 1.35; }
+.ua-empre__item.is-hecho .ua-empre__item-t { text-decoration: line-through; opacity: .6; }
+.ua-empre__hechos { list-style: none; margin-left: 0; padding-left: 0; }
+.ua-empre__hechos li { font-size: .95rem; font-weight: 800; line-height: 1.35; }
+.ua-empre__hechos li::before { content: '· '; }
+.ua-empre__avance { display: grid; gap: .7rem; }
+.ua-marcador--cuatro { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ua-empre__cambia { display: grid; gap: .55rem; margin-top: .4rem; }
+.ua-empre__cambia-t { font-size: var(--ua-t-base); font-weight: 900; }
+.ua-empre__cambia > .btn { width: auto; justify-self: start; }
+
+/* ##########################################################################
+   ANCHO: compu y tableta acostada (la única consulta, = UI.CONSULTA_ANCHO)
+   ########################################################################## */
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) and (min-height: 540px) {
+  .ua-perfil__in { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1.2rem; align-items: start; }
+  .ua-perfil__col { gap: 1.2rem; }
+  /* foto y texto lado a lado si caben; en una columna angosta (ventana mediana de compu, de 700 a
+     850 de ancho) el texto baja debajo de la foto en vez de aplastarse en 55 px */
+  .ua-cred__cuerpo { display: flex; flex-wrap: wrap; }
+  .ua-cred__cuerpo > .ua-foto { flex: 1 1 9.6rem; }
+  .ua-cred__cuerpo > .ua-cred__txt { flex: 999 1 8.4rem; }
+  /* los números: cuatro por renglón como mucho, y menos si la tarjeta es angosta (la regla de
+     600 px de arriba forzaba cuatro aunque la tarjeta midiera 250 px y las cifras se encimaban) */
+  .ua-marcador { grid-template-columns: repeat(auto-fill, minmax(max(5.7rem, 25% - .5rem), 1fr)); }
+  .ua-foto { height: 10.6rem; }
+  .ua-foto__chispa { --m-size: 7.2rem; margin-left: -3.6rem; }
+  .ua-cred__nombre { font-size: var(--ua-t-enorme); }
+  .ua-negocio { padding: 1.2rem 1.4rem 1.3rem; }
+  .ua-negocio__t { font-size: var(--ua-t-enorme); }
+  .ua-empre__notas { grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); align-items: start; }
+  /* Ajustes: los grupos fluyen en columnas, como en un periódico (la rejilla alineaba
+     renglones y dejaba un hueco enorme bajo «Tu cuenta»); ningún grupo se parte */
+  .ua-ajustes .ajustes.ua-rejilla { display: block; columns: 20rem 3; column-gap: 1.2rem; }
+  .ua-ajustes .ajustes.ua-rejilla > * {
+    margin-bottom: 1.2rem; break-inside: avoid; -webkit-column-break-inside: avoid; page-break-inside: avoid;
+  }
+  .ua-ajustes .ajustes.ua-rejilla > .ua-ajustes__pie { column-span: all; -webkit-column-span: all; }
+}
+
+/* ##########################################################################
+   «REDUCIR MOVIMIENTO»
+   ########################################################################## */
+@media (prefers-reduced-motion: reduce) {
+  .ua-puesto__ir, .ua-insignia, .ua-nota-ir, .ua-expediente .doss-item.ua-renglon { transition: none; }
+}

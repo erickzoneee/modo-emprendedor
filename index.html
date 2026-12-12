@@ -39,7 +39,7 @@
 <meta property="og:locale" content="es_MX">
 <meta property="og:url" content="https://erickzoneee.github.io/modo-emprendedor/">
 <meta property="og:title" content="Modo Emprendedor — Aprende. Construye. Vende.">
-<meta property="og:description" content="No es un curso: es una misión al día para pasar de una idea a un negocio real. 50 microlecciones, 8 retos del mundo real, simulador de empresa y mentor. La ruta entera es gratis.">
+<meta property="og:description" content="No es un curso: es una misión al día para pasar de una idea a un negocio real. 50 microlecciones, 8 retos del mundo real, simulador de empresa y mentor. Todas las lecciones son gratis.">
 <meta property="og:image" content="https://erickzoneee.github.io/modo-emprendedor/assets/og-image.png">
 <meta property="og:image:secure_url" content="https://erickzoneee.github.io/modo-emprendedor/assets/og-image.png">
 <meta property="og:image:type" content="image/png">
@@ -90,6 +90,18 @@
      juegos.css, que viste la lección encima de ellas con la misma fuerza. -->
 <link rel="stylesheet" href="css/vj-kit.css">
 <link rel="stylesheet" href="css/vj-escena.css">
+<!-- «La calle»: la cara videojuego del resto de la app. vj-app.css es el kit
+     y el cascarón (HUD, pestañas, hojas, avisos) y viste las piezas viejas
+     solo FUERA de la lección, con :where() para no ganarle a plaza.css,
+     puesto.css, impulso.css ni temas.css. Las otras cinco son de cada grupo
+     de pantallas. Van aquí, antes de juegos.css, para que la lección siga
+     ganando con lo suyo (tools/check-juegos.js vigila ese orden). -->
+<link rel="stylesheet" href="css/vj-app.css">
+<link rel="stylesheet" href="css/calle.css">
+<link rel="stylesheet" href="css/mision-calle.css">
+<link rel="stylesheet" href="css/perfil-calle.css">
+<link rel="stylesheet" href="css/pantallas-calle.css">
+<link rel="stylesheet" href="css/rincones-calle.css">
 <!-- La lección cuando se vuelve juego, y los ocho juegos, en una sola hoja.
      Va detrás de components.css, de screens.css y del elenco a propósito:
      varias de sus reglas pisan a una de allí con la misma fuerza y ganan
@@ -208,6 +220,8 @@
      Venture.terms() y funcionan sin conexion. -->
 <script src="js/data/materiales.js"></script>
 <script src="js/data/kb.js"></script>
+<!-- Lo que dice cada vecino en la misión real («La calle»): datos puros. -->
+<script src="js/data/mision-voces.js"></script>
 <!-- El elenco: los cinco vecinos que acompañan las lecciones-juego. Un solo
      nombre en window, Elenco. En este orden: datos.js lo crea, dibujo.js le
      cuelga cómo se pinta una persona, cada vecino se viste con lo suyo y
@@ -285,7 +299,13 @@
 <script src="js/core/plan.js"></script>
 
 <!-- ============ Pantallas ============ -->
+<!-- Los iconos dibujados de «La calle» (window.IcoCalle). Antes de las
+     pantallas, que lo usan al pintarse. -->
+<script src="js/core/ico-calle.js"></script>
 <script src="js/screens/onboarding.js"></script>
+<!-- El dibujo de la calle (filas, fachadas, paradas): justo antes de home.js,
+     que lo usa. -->
+<script src="js/screens/calle-dibujo.js"></script>
 <script src="js/screens/home.js"></script>
 <script src="js/screens/lesson.js"></script>
 <!-- Los ocho juegos de las lecciones. Detrás de lesson.js, que es quien

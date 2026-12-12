@@ -72,12 +72,11 @@
 
   function render(params) {
     params = params || {};
-    var root = el('div', { class: 'screen' });
+    var root = el('div', { class: 'screen ua-imp' });
 
-    root.appendChild(el('div', { class: 'row' }, [
-      UI.backBtn(function () { UI.Router.back('home'); }),
-      el('div', { class: 'grow' })
-    ]));
+    root.appendChild(UI.cabecera((C() && C().nombre) || 'Impulso', {
+      atras: function () { UI.Router.back('home'); }
+    }));
 
     if (!hay()) return pantallaNoHay(root);
     if (w.Impulso.activo()) return pantallaActivo(root);
@@ -91,26 +90,34 @@
      caminos y quedarse en blanco es peor que decir la verdad. */
 
   function pantallaNoHay(root) {
-    root.appendChild(el('div', { class: 'col', style: { alignItems: 'center', gap: '10px', textAlign: 'center' } }, [
-      el('div', { class: 'mascot mascot--lg', html: w.Mascot.svg('think') }),
-      el('h1', { class: 'h2', text: 'Impulso todavía no está abierto' }),
-      el('p', { class: 'p', text: 'Cuando lo esté, te lo cuento. Mientras tanto, la ruta entera es tuya.' })
-    ]));
-    root.appendChild(UI.btn('Volver a la Ruta', { variant: 'brand', onClick: function () { UI.Router.go('home'); } }));
+    // El vacío del kit: el botón y el párrafo a la medida (en la compu el botón
+    // ya no cruza la pantalla entera). Chispa pensando va arriba, como antes.
+    var vacio = UI.vacio(null, 'Impulso todavía no está abierto',
+      'Cuando lo esté, te lo cuento. Mientras tanto, la calle entera es tuya.',
+      UI.btn('Volver a la calle', { variant: 'brand', onClick: function () { UI.Router.go('home'); } }));
+    vacio.classList.add('ua-rincon-vacio');
+    vacio.insertBefore(el('div', { class: 'mascot mascot--lg', html: w.Mascot.svg('think') }), vacio.firstChild);
+    root.appendChild(vacio);
     return root;
   }
 
   /* ------------------------- Ya lo tiene ------------------------- */
 
-  function pantallaActivo(root) {
+  function pantallaActivo(pagina) {
     var hasta = w.Impulso.hasta();
 
-    root.appendChild(el('div', { class: 'col', style: { alignItems: 'center', gap: '12px', textAlign: 'center' } }, [
+    /* En compu: Chispa con su halo a la izquierda; lo demás a la derecha, en
+       el mismo orden de lectura que en teléfono. */
+    var izq = el('div', { class: 'ua-imp-izq' });
+    var root = el('div', { class: 'ua-imp-der' });
+    pagina.appendChild(el('div', { class: 'ua-dos ua-imp-dos' }, [izq, root]));
+
+    izq.appendChild(el('div', { class: 'col', style: { alignItems: 'center', gap: '12px', textAlign: 'center' } }, [
       el('div', { class: 'imp__sello' }, [
         el('span', { class: 'imp__aura' }),
         el('div', { class: 'mascot mascot--md is-happy imp__chispa', html: w.Mascot.svg('happy', { plano: true }) })
       ]),
-      el('h1', { class: 'h2', text: 'Impulso activo' }),
+      el('h2', { class: 'h2', text: 'Impulso activo' }),
       el('p', { class: 'p', text: hasta
         ? 'Se renueva solo el ' + fecha(hasta) + '.'
         : 'Ya lo tienes.' })
@@ -187,24 +194,29 @@
     root.appendChild(el('p', { class: 'imp__cierre',
       text: 'Si cancelas, Impulso sigue hasta el día que ya pagaste.' }));
 
-    return root;
+    return pagina;
   }
 
   /* ------------------------- La oferta ------------------------- */
 
-  function pantallaOferta(root, params) {
+  function pantallaOferta(pagina, params) {
     var c = C();
+    /* En compu: Chispa con su halo y «gratis» a la izquierda; beneficios,
+       precio y botones a la derecha. Mismo orden de lectura que en teléfono. */
+    var izq = el('div', { class: 'ua-imp-izq' });
+    var root = el('div', { class: 'ua-imp-der' });
+    pagina.appendChild(el('div', { class: 'ua-dos ua-imp-dos' }, [izq, root]));
 
-    root.appendChild(el('div', { class: 'col', style: { alignItems: 'center', gap: '12px', textAlign: 'center' } }, [
+    izq.appendChild(el('div', { class: 'col', style: { alignItems: 'center', gap: '12px', textAlign: 'center' } }, [
       el('div', { class: 'imp__sello' }, [
         el('span', { class: 'imp__aura' }),
         el('div', { class: 'mascot mascot--md is-happy imp__chispa', html: w.Mascot.svg('happy', { plano: true }) })
       ]),
-      el('h1', { class: 'h2', style: { margin: '0' }, text: c.nombre })
+      el('h2', { class: 'h2', style: { margin: '0' }, text: c.nombre })
     ]));
 
     /* REGLA 1. Arriba del todo, siempre. */
-    root.appendChild(el('div', { class: 'imp__libre' }, [
+    izq.appendChild(el('div', { class: 'imp__libre' }, [
       el('span', { class: 'imp__libre__ico', text: '🎁' }),
       el('span', { class: 'grow', style: { minWidth: '0' } }, [
         el('span', { class: 'imp__libre__t', text: textoLibre() }),
@@ -212,7 +224,7 @@
       ])
     ]));
 
-    root.appendChild(el('p', { class: 'p', style: { margin: '0', textAlign: 'center' },
+    izq.appendChild(el('p', { class: 'p', style: { margin: '0', textAlign: 'center' },
       text: 'Impulso no te da más camino: te quita las pausas y me deja acompañarte más de cerca.' }));
 
     root.appendChild(lista());
@@ -256,7 +268,7 @@
     root.appendChild(el('p', { class: 'imp__cierre',
       text: 'Sin Impulso llegas al mismo final.\nSolo tardas un poco más.' }));
 
-    return root;
+    return pagina;
   }
 
   /** «Las 50 lecciones y los 8 retos son gratis», con los números de verdad.

@@ -176,11 +176,10 @@
     });
 
     UI.sheet([
-      el('h2', { class: 'h3', text: '¿Qué avance quieres compartir?' }),
       el('div', { class: 'small', text: 'Todos usan lo que ya contaste. No hay nada que rellenar.' }),
       el('div', { class: 'col', style: { gap: '10px' } }, filas),
       UI.btn('Cerrar', { variant: 'flat', onClick: UI.closeSheet })
-    ]);
+    ], { titulo: '¿Qué avance quieres compartir?' });
   }
 
   /** ¿Hay algo publicable ahora mismo? Lo consulta Mi Negocio para no pintar
@@ -214,8 +213,8 @@
       return;
     }
 
-    var lienzo = el('div', { class: 'comparte__lienzo' });
-    var pie = el('div', { class: 'col', style: { gap: '10px' } });
+    var lienzo = el('div', { class: 'comparte__lienzo vj-panel ua-comp-lienzo' });
+    var pie = el('div', { class: 'col ua-comp-pie', style: { gap: '10px' } });
     var btnCompartir, btnDescargar;
 
     /* Cada pintado lleva número. Deslizar deprisa entre estilos lanzaba varios
@@ -246,7 +245,7 @@
       actual = null;
       habilitar(false);
       UI.clear(lienzo);
-      lienzo.appendChild(el('div', { class: 'comparte__cargando', text: 'Preparando…' }));
+      lienzo.appendChild(UI.cargando('Preparando…'));
 
       preparar(prop, estiloActual, formatoActual).then(function (listo) {
         if (mio !== generacion) return;      // llegó tarde: manda el último
@@ -271,13 +270,14 @@
     var estilos = el('div', { class: 'comparte__estilos' });
     prop.estilos.forEach(function (s) {
       var b = el('button', {
-        class: 'comparte__estilo' + (s.id === estiloActual ? ' is-sel' : ''),
-        type: 'button',
+        class: 'comparte__estilo ua-comp-estilo' + (s.id === estiloActual ? ' is-sel' : ''),
+        type: 'button', 'aria-pressed': s.id === estiloActual ? 'true' : 'false',
         style: { background: 'linear-gradient(135deg,' + s.fondo[0] + ',' + s.fondo[1] + ')' },
         onclick: function () {
           estiloActual = s.id;
-          UI.qsa('.comparte__estilo', estilos).forEach(function (n) { n.classList.remove('is-sel'); });
+          UI.qsa('.comparte__estilo', estilos).forEach(function (n) { n.classList.remove('is-sel'); n.setAttribute('aria-pressed', 'false'); });
           b.classList.add('is-sel');
+          b.setAttribute('aria-pressed', 'true');
           w.Sound.select();
           pintar();
         }
@@ -350,16 +350,12 @@
     habilitar(false);
 
     UI.sheet([
-      el('div', { class: 'col', style: { gap: '4px' } }, [
-        el('h2', { class: 'h3', text: prop.logro.titulo }),
-        el('div', { class: 'tiny', style: { textTransform: 'none', letterSpacing: '0' },
-          text: 'Con lo que ya contaste. Puedes compartirlo tal cual.' })
-      ]),
+      el('div', { class: 'tiny', style: { textTransform: 'none', letterSpacing: '0' },
+        text: 'Con lo que ya contaste. Puedes compartirlo tal cual.' }),
       estilos,
       lienzo,
-      formatos,
-      pie
-    ], { onClose: limpiarCache });
+      formatos
+    ], { titulo: prop.logro.titulo, pie: pie, onClose: limpiarCache });
 
     pintar();
   }

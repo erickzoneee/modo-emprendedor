@@ -131,7 +131,10 @@
     return el('div', { class: 'chispa-dice' + (opts.grande ? ' chispa-dice--grande' : '') +
                               (opts.entrada ? ' is-entrando' : '') }, [
       yo,
-      el('div', { class: 'speech chispa-dice__voz' + (opts.tono ? ' speech--' + opts.tono : '') }, cuerpo)
+      el('div', { class: 'speech chispa-dice__voz' + (opts.tono ? ' speech--' + opts.tono : '') }, [
+        // «La calle»: la placa CHISPA de la caja de diálogo (fuera de la lección).
+        enLeccion() ? null : el('span', { class: 'vj-dialogo__placa ua-dice-placa', 'aria-hidden': 'true', text: 'Chispa' })
+      ].concat(cuerpo == null ? [] : (Array.isArray(cuerpo) ? cuerpo : [cuerpo])))
     ]);
   }
 
@@ -157,14 +160,117 @@
   var modalCloser = null;
   var modalQueue = [];
   var modalTimer = null;
+  /* Avisos retenidos («La calle», v1.34.0): mientras la misión enseña su
+     premio, las insignias y los ascensos esperan en la cola aunque la capa
+     esté libre, y salen DESPUÉS, al soltarlos. app.js los suelta al entrar a
+     cualquier pantalla que no sea la misión: nada se queda retenido por error. */
+  var avisosRetenidos = false;
 
   /** Muestra un modal ahora, o lo encola si ya hay uno abierto.
       Sin esto, dos recompensas simultáneas (insignia + ascenso) se pisan. */
   function queueModal(fn) {
     var layer = d.getElementById('modal-layer');
-    if (layer.hidden) fn();
+    if (layer.hidden && !avisosRetenidos) fn();
     else modalQueue.push(fn);
   }
+
+  function retenerAvisos() { avisosRetenidos = true; }
+
+  function soltarAvisos() {
+    if (!avisosRetenidos) return;
+    avisosRetenidos = false;
+    var layer = d.getElementById('modal-layer');
+    if (layer && layer.hidden && modalQueue.length) {
+      var primero = modalQueue.shift();
+      if (primero) primero();
+    }
+  }
+
+  /* ---------------------------- Foco de hojas y ventanas ----------------------------
+
+     Una hoja o una ventana es un diálogo: role="dialog" y aria-modal en la
+     caja, el foco entra al abrir (al ✕, o al título) y vuelve a quien la abrió
+     al cerrar. Dentro de la lección no se mueve el foco: la lección y lo que
+     abre se quedan exactamente como en la v1.33.0. */
+
+  /* Router.current y no el atributo de <body>: la pantalla se pinta ANTES de
+     que onRoute escriba data-pantalla, y chispaDice() se llama al pintar. */
+  function enLeccion() { return Router.current === 'lesson'; }
+
+  function quienAbrio() {
+    var a = d.activeElement;
+    return (a && a !== d.body && a.focus) ? a : null;
+  }
+
+  function enfocar(nodo) {
+    if (!nodo || !nodo.focus) return;
+    try { nodo.focus({ preventScroll: true }); } catch (e) { try { nodo.focus(); } catch (e2) { /* nada */ } }
+  }
+
+  function devolverFoco(nodo) {
+    if (nodo && d.body.contains(nodo)) enfocar(nodo);
+  }
+
+  function marcarDialogo(box) {
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    /* Fuera de la lección, el Tab no se escapa de la hoja o la ventana: del
+       último al primero y al revés. Sin inert a propósito (si fallara, la app
+       se quedaría sin poder tocarse); la lección queda como en la v1.33.0. */
+    if (!enLeccion()) box.addEventListener('keydown', trampaTab);
+  }
+
+  var ENFOCABLES = 'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable="true"]';
+
+  /** Lo que se alcanza con Tab dentro de la caja: visible y no deshabilitado. */
+  function enfocablesDe(box) {
+    var lista = [];
+    var nodos = box.querySelectorAll(ENFOCABLES);
+    for (var i = 0; i < nodos.length; i++) {
+      var n = nodos[i];
+      if (n.disabled || n.getAttribute('tabindex') === '-1' || n.getAttribute('aria-hidden') === 'true') continue;
+      if (n.tagName === 'INPUT' && n.type === 'hidden') continue;
+      if (!n.getClientRects().length) continue;
+      var e = w.getComputedStyle(n);
+      if (e.visibility === 'hidden' || e.display === 'none') continue;
+      lista.push(n);
+    }
+    return lista;
+  }
+
+  function trampaTab(e) {
+    if (e.key !== 'Tab' || e.altKey || e.ctrlKey || e.metaKey) return;
+    var box = e.currentTarget;
+    var lista = enfocablesDe(box);
+    if (!lista.length) { e.preventDefault(); return; }
+    var aqui = d.activeElement;
+    var siguiente = null, anterior = null;
+    // ¿Queda algo enfocable delante (o detrás) de donde está el foco, dentro de la caja?
+    for (var i = 0; i < lista.length; i++) {
+      if (lista[i] === aqui) continue;
+      var pos = aqui.compareDocumentPosition(lista[i]);
+      if ((pos & 4) && !(pos & 16)) { if (!siguiente) siguiente = lista[i]; }      // va después
+      else if ((pos & 2) && !(pos & 8)) { anterior = lista[i]; }                  // va antes
+    }
+    if (e.shiftKey && !anterior) { e.preventDefault(); enfocar(lista[lista.length - 1]); }
+    else if (!e.shiftKey && !siguiente) { e.preventDefault(); enfocar(lista[0]); }
+  }
+
+  /** Lo primero que se enfoca: el ✕, si no el primer título (con tabindex -1). */
+  function focoInicial(box) {
+    var x = box.querySelector('.ua-hoja-cierra');
+    if (x) return x;
+    var t = box.querySelector('h1, h2, h3, h4, .h1, .h2, .h3, .h4');
+    if (t) {
+      if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+      return t;
+    }
+    box.setAttribute('tabindex', '-1');
+    return box;
+  }
+
+  var focoModal = null;
+  var focoHoja = null;
 
   /** ¿Hay un aviso a la vista, o alguno esperando turno en la cola? Para quien
       quiere abrir el suyo sin pisar a nadie: con la capa recién escondida,
@@ -196,12 +302,18 @@
     var scrim = el('div', { class: 'scrim' });
     if (opts.dismissible !== false) scrim.addEventListener('click', closeModal);
     var box = el('div', { class: 'modal' });
+    marcarDialogo(box);
     append(box, content);
     layer.appendChild(scrim);
     layer.appendChild(box);
 
     modalCloser = opts.onClose || null;
     d.addEventListener('keydown', escHandler);
+    if (!enLeccion()) {
+      // Si ya había una ventana, quien la abrió sigue siendo el dueño del foco.
+      if (!focoModal) focoModal = quienAbrio();
+      enfocar(focoInicial(box));
+    }
     return { box: box, close: closeModal };
   }
 
@@ -220,10 +332,14 @@
       clear(layer);
       layer.classList.remove('is-closing');
       if (modalCloser) { var f = modalCloser; modalCloser = null; f(); }
+      // El foco vuelve a quien abrió la ventana (si sigue en la pantalla).
+      var volver = focoModal; focoModal = null;
+      devolverFoco(volver);
       /* El siguiente sale de la cola al pintarse, no antes: mientras espera
          sus 160 ms sigue contando como «en la cola», y modalOcupado() no
-         dice que la capa está libre justo cuando otro está por entrar. */
-      if (modalQueue.length) {
+         dice que la capa está libre justo cuando otro está por entrar.
+         Con los avisos retenidos se quedan en la cola hasta soltarlos. */
+      if (modalQueue.length && !avisosRetenidos) {
         setTimeout(function () {
           var siguiente = modalQueue.shift();
           if (siguiente) siguiente();
@@ -262,12 +378,37 @@
 
     var scrim = el('div', { class: 'scrim' });
     if (opts.dismissible !== false) scrim.addEventListener('click', closeSheet);
-    var box = el('div', { class: 'sheet' }, [el('div', { class: 'sheet__grip' })]);
+
+    /* «La calle» (v1.34.0): arriba, la agarradera, el letrero del título
+       (opts.titulo) y el ✕ de 44 px; abajo, el pie pegado (opts.pie) para el
+       botón principal. Dentro de la lección no se pone nada de esto: sus
+       hojas se ven igual que en la v1.33.0. */
+    var leccion = enLeccion();
+    var conCierra = !leccion && opts.dismissible !== false && opts.cerrar !== false;
+    var cabeza = [el('div', { class: 'sheet__grip' })];
+    if (opts.titulo) cabeza.push(el('h2', { class: 'vj-letrero ua-hoja__titulo', text: opts.titulo }));
+    if (conCierra) {
+      cabeza.push(el('button', {
+        class: 'vj-btn vj-btn--sec vj-btn--icono ua-hoja-cierra', type: 'button', 'aria-label': 'Cerrar',
+        html: (w.IcoCalle && w.IcoCalle.x) ||
+          '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"/></svg>',
+        onclick: function () { if (w.Sound) w.Sound.tap(); closeSheet(); }
+      }));
+    }
+    var box = el('div', { class: 'sheet' + (cabeza.length > 1 ? ' ua-hoja' : '') },
+      cabeza.length > 1 ? [el('div', { class: 'ua-hoja__cabeza' }, cabeza)] : cabeza);
+    marcarDialogo(box);
+    if (opts.titulo) box.setAttribute('aria-label', opts.titulo);
     append(box, content);
+    if (opts.pie) box.appendChild(el('div', { class: 'vj-hoja__pie' }, opts.pie));
     layer.appendChild(scrim);
     layer.appendChild(box);
     sheetCloser = opts.onClose || null;
     d.addEventListener('keydown', sheetEsc);
+    if (!leccion) {
+      if (!focoHoja) focoHoja = quienAbrio();
+      enfocar(focoInicial(box));
+    }
     return { box: box, close: closeSheet };
   }
 
@@ -294,6 +435,9 @@
       clear(layer);
       layer.classList.remove('is-closing');
       if (sheetCloser) { var f = sheetCloser; sheetCloser = null; f(); }
+      // Si el cierre abrió otra hoja o una ventana, el foco ya es suyo.
+      var volver = focoHoja; focoHoja = null;
+      if (layer.hidden && d.getElementById('modal-layer').hidden) devolverFoco(volver);
     }, 280);
   }
 
@@ -523,7 +667,115 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
 
+  /* ---------------------------- «La calle»: piezas compartidas ----------------------------
+
+     Las usa cada pantalla para lo mismo, con el mismo aspecto (css/vj-app.css).
+     Los textos los pone quien llama, en voz de Chispa. */
+
+  /** Un icono: SVG de IcoCalle por nombre, un <svg> ya hecho, o un emoji. */
+  function icono(ico) {
+    if (!ico) return null;
+    if (typeof ico === 'object' && ico.nodeType) return el('span', [ico]);
+    var s = String(ico);
+    if (w.IcoCalle && w.IcoCalle[s] && typeof w.IcoCalle[s] === 'string') return el('span', { html: w.IcoCalle[s] });
+    if (s.charAt(0) === '<') return el('span', { html: s });
+    return el('span', { text: s });
+  }
+
+  /**
+   * Cabecera de pantalla: letrero grande con el nombre, Chispa chiquita a un
+   * lado y el botón de volver cuando toca.
+   * @param titulo  texto del letrero (va en un h1)
+   * @param opts    { sub: texto, atras: ruta (texto) o función, chispa: ánimo de Mascot.svg o true }
+   */
+  function cabecera(titulo, opts) {
+    opts = opts || {};
+    var atras = null;
+    if (opts.atras) {
+      atras = backBtn(typeof opts.atras === 'function' ? opts.atras : function () {
+        Router.go(opts.atras, {}, 'back');
+      });
+      atras.className += ' ua-cabecera__atras';
+    }
+    var chispa = null;
+    if (opts.chispa && w.Mascot) {
+      chispa = el('div', {
+        class: 'mascot ua-cabecera__chispa', 'aria-hidden': 'true',
+        html: w.Mascot.svg(typeof opts.chispa === 'string' ? opts.chispa : 'happy')
+      });
+    }
+    return el('header', { class: 'ua-cabecera' }, [
+      atras,
+      el('div', { class: 'ua-cabecera__txt' }, [
+        el('h1', { class: 'ua-cabecera__t', text: titulo }),
+        opts.sub ? el('p', { class: 'ua-cabecera__sub', text: opts.sub }) : null
+      ]),
+      chispa
+    ]);
+  }
+
+  /** Estado vacío: icono, título, texto y (si hay) un botón. */
+  function vacio(ico, titulo, texto, boton) {
+    var i = icono(ico);
+    if (i) { i.className = 'ua-vacio__ico'; i.setAttribute('aria-hidden', 'true'); }
+    return el('div', { class: 'ua-vacio' }, [
+      i,
+      titulo ? el('h2', { class: 'ua-vacio__t', text: titulo }) : null,
+      texto ? el('p', { class: 'ua-vacio__p', text: texto }) : null,
+      boton || null
+    ]);
+  }
+
+  /** Cargando: Chispa pensando y tres puntos (quietos con «reducir movimiento»). */
+  function cargando(texto) {
+    return el('div', { class: 'ua-cargando', role: 'status' }, [
+      w.Mascot ? el('div', { class: 'mascot is-think ua-cargando__chispa', 'aria-hidden': 'true', html: w.Mascot.svg('think') }) : null,
+      el('p', { class: 'ua-cargando__t', text: texto || 'Déjame pensarlo…' }),
+      el('span', { class: 'ua-cargando__puntos', 'aria-hidden': 'true' }, [el('i'), el('i'), el('i')])
+    ]);
+  }
+
+  /** La tira de «sin conexión». */
+  function sinRed() {
+    var i = icono('info');
+    if (i) { i.className = 'ua-sinred__ico'; i.setAttribute('aria-hidden', 'true'); }
+    return el('div', { class: 'ua-sinred', role: 'status' }, [
+      i, el('span', { text: 'Sin conexión: lo tuyo sigue guardado en este aparato' })
+    ]);
+  }
+
+  /* El ancho: UNA sola consulta, con el mismo texto que css/vj-app.css. */
+  var CONSULTA_ANCHO = '(min-width: 700px) and (min-aspect-ratio: 1/1) and (min-height: 540px)';
+  var mqAncho = null;
+  function consultaAncho() {
+    if (!mqAncho && w.matchMedia) mqAncho = w.matchMedia(CONSULTA_ANCHO);
+    return mqAncho;
+  }
+
+  /** ¿Se ve con la barra a la izquierda (compu, tableta acostada)? */
+  function esAncho() {
+    var m = consultaAncho();
+    return !!(m && m.matches);
+  }
+
+  /** Avisa con fn(esAncho) cuando se cruza la consulta. Devuelve cómo dejar de escuchar. */
+  function alCambiarAncho(fn) {
+    var m = consultaAncho();
+    if (!m || typeof fn !== 'function') return function () {};
+    var f = function () { fn(m.matches); };
+    // Los Safari viejos solo conocen addListener en MediaQueryList: va de respaldo.
+    if (m.addEventListener) m.addEventListener('change', f);
+    else if (m.addListener) m.addListener(f);
+    return function () {
+      if (m.removeEventListener) m.removeEventListener('change', f);
+      else if (m.removeListener) m.removeListener(f);
+    };
+  }
+
   w.UI = {
+    cabecera: cabecera, vacio: vacio, cargando: cargando, sinRed: sinRed,
+    esAncho: esAncho, alCambiarAncho: alCambiarAncho, CONSULTA_ANCHO: CONSULTA_ANCHO,
+    retenerAvisos: retenerAvisos, soltarAvisos: soltarAvisos,
     el: el, append: append, frag: frag, qs: qs, qsa: qsa, clear: clear,
     money: money, num: num, pct: pct, plural: plural, days: days, count: count,
     escapeHTML: escapeHTML, rich: rich, resetScroll: resetScroll,

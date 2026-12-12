@@ -1,0 +1,483 @@
+/* ==========================================================================
+   css/calle.css — «La calle» (pantalla home): la calle que sube, la tarjeta
+   Hoy, el letrero del tablero, la hoja del encargo y el panel de compu.
+   Dueño: P2. Se carga después de css/vj-app.css (el kit) y antes de
+   css/juegos.css. Todo lo de aquí lleva el prefijo ua- (ver
+   docs/plan-interfaz.md, 2 y 3.1).
+
+   Reglas de esta hoja (4.5): nada de `filter` ni `backdrop-filter` en la
+   calle (lo cerrado va con colores planos), sombras duras sin desenfoque,
+   filas de alto fijo en rem (con fachada y sin ella miden igual) y solo
+   animan la parada de hoy, su letrero, Chispa y los focos del crucero del
+   nivel actual. Nada de vh suelto ni color-mix.
+   ========================================================================== */
+
+/* ---------- el marco de la pantalla ---------- */
+#phone[data-screen="home"] { background-color: var(--vj-fondo); background-image: none; }
+#phone[data-screen="home"] #view { overflow: hidden; }
+
+.ua-vista {
+  position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; min-width: 0;
+  color: var(--ink);
+}
+
+/* ---------- la tarjeta Hoy (teléfono): fija arriba, fuera del desplazamiento ---------- */
+.ua-hoy {
+  position: relative; z-index: 12; flex: none;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "cara txt regalo" "ir ir ir";
+  align-items: center; gap: .45rem .6rem;
+  width: calc(100% - 1.2rem); max-width: 36rem; margin: .5rem auto .35rem;
+  padding: .55rem .6rem .6rem; border-radius: 1.1rem;
+  background: var(--vj-caja); color: var(--vj-caja-tinta); text-align: left;
+  border: .2rem solid var(--vj-borde); box-shadow: 0 .3rem 0 var(--vj-borde);
+}
+.ua-toldo {
+  grid-area: cara; position: relative; display: grid; place-items: end center;
+  width: 3.3rem; height: 3.3rem; border-radius: .8rem; overflow: hidden;
+  background: var(--vj-carta); border: .16rem solid var(--lv-s, var(--vj-borde));
+}
+.ua-toldo::before {
+  content: ''; position: absolute; z-index: 2; left: -2px; right: -2px; top: 0; height: 32%;
+  background: repeating-linear-gradient(90deg, var(--lv, var(--brand)) 0 .45rem, #fff4dc .45rem .9rem);
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 87.5% 100%, 75% 70%, 62.5% 100%, 50% 70%, 37.5% 100%, 25% 70%, 12.5% 100%, 0 70%);
+}
+.ua-toldo .pj-avatar { width: 2.7rem; height: 2.7rem; margin-bottom: -.1rem; border-radius: 50%; overflow: hidden; }
+.ua-toldo .pj-avatar svg { width: 100%; height: 100%; display: block; }
+.ua-toldo__chispa { --m-size: 2.5rem; width: 2.5rem; height: 2.5rem; margin-bottom: .05rem; }
+.ua-hoy__txt { grid-area: txt; min-width: 0; }
+.ua-hoy__k { display: block; font-size: .7rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; opacity: .85; }
+.ua-hoy__t { margin: 0; font-size: 1.08rem; font-weight: 900; line-height: 1.15; overflow-wrap: anywhere; }
+.ua-hoy__p { margin: .1rem 0 0; font-size: .82rem; font-weight: 800; opacity: .85; line-height: 1.25;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ua-hoy__ir { grid-area: ir; width: 100%; }
+.ua-hoy__ir-c { display: none; }
+.ua-meta { display: flex; align-items: center; gap: .4rem; margin-top: .3rem; min-width: 0; }
+.ua-meta__barra { position: relative; flex: 1 1 auto; min-width: 2rem; height: .55rem; border-radius: 999px; background: var(--vj-carta-borde); overflow: hidden; }
+.ua-meta__barra i { position: absolute; inset: 0; background: var(--gold); transform-origin: 0 50%; }
+.ua-meta b { flex: none; font-size: .75rem; font-weight: 900; color: var(--vj-xp-tinta); white-space: nowrap; }
+.ua-regalo { grid-area: regalo; position: relative; flex: none; width: var(--vj-toque); min-width: var(--vj-toque); height: var(--vj-toque); padding: 0; justify-content: center; }
+.ua-regalo svg { width: 1.45rem; height: 1.45rem; color: var(--purple); }
+.ua-regalo__n {
+  position: absolute; top: -.35rem; right: -.35rem; min-width: 1.2rem; height: 1.2rem; padding: 0 .2rem; border-radius: 999px;
+  background: var(--red); color: #fff; font-size: .72rem; font-weight: 900; display: grid; place-items: center; border: 2px solid var(--vj-caja);
+}
+
+/* teléfono bajito (o dentro del navegador): se aprieta, nada se quita */
+@media (max-height: 700px) {
+  .ua-hoy {
+    grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "cara txt ir regalo";
+    max-height: 5.5rem; margin-top: .35rem; padding: .35rem .45rem; gap: .45rem;
+  }
+  .ua-hoy__p { display: none; }
+  .ua-toldo { width: 2.7rem; height: 2.7rem; }
+  .ua-toldo .pj-avatar { width: 2.25rem; height: 2.25rem; }
+  .ua-toldo__chispa { --m-size: 2.1rem; width: 2.1rem; height: 2.1rem; }
+  /* el título en dos renglones; «Misión del día» ya lo dicen el botón y la tarjeta */
+  .ua-hoy__t {
+    font-size: .9rem; line-height: 1.12; overflow: hidden; overflow-wrap: break-word;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  }
+  .ua-hoy__k { display: none; }
+  .ua-meta { margin-top: .2rem; }
+  .ua-hoy__ir { width: auto; min-height: var(--vj-toque); padding: .35rem .6rem; font-size: .92rem; text-transform: uppercase; }
+  .ua-hoy__ir-l { display: none; }
+  .ua-hoy__ir-c { display: inline; }
+  .ua-fila { height: 9.8rem; }
+}
+/* teléfono angosto y bajito (320 px): la cara del vecino es adorno y deja su sitio al texto */
+@media (max-width: 359px) and (max-height: 700px) {
+  .ua-hoy { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "txt ir regalo"; }
+  .ua-hoy .ua-toldo { display: none; }
+  .ua-hoy__ir { padding: .3rem .55rem; font-size: .86rem; }
+}
+
+/* ---------- el aviso «el nivel 1 ahora se juega» (una sola vez) ---------- */
+.ua-aviso-juegos {
+  position: relative; flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem;
+  width: calc(100% - 1.2rem); max-width: 36rem; margin: 0 auto .4rem; padding: .55rem 3.4rem .6rem .8rem;
+}
+.ua-aviso-juegos__txt { flex: 1 1 12rem; min-width: 0; }
+.ua-aviso-juegos__t { margin: 0; font-size: .95rem; font-weight: 900; line-height: 1.2; }
+.ua-aviso-juegos__p { margin: .1rem 0 0; font-size: .85rem; font-weight: 800; line-height: 1.3; }
+.ua-aviso-juegos__ir { flex: none; }
+.ua-aviso-juegos__x { position: absolute; top: .3rem; right: .3rem; width: var(--vj-toque); min-width: var(--vj-toque); height: var(--vj-toque); padding: 0; }
+.ua-aviso-juegos__x svg { width: 1.2rem; height: 1.2rem; }
+.ua-panel .ua-aviso-juegos { width: auto; margin: 0; }
+
+/* ---------- el marco de la calle: el cielo quieto detrás y la calle que se desliza ---------- */
+.ua-marco { position: relative; flex: 1 1 auto; min-height: 0; }
+.ua-cielo { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ua-cielo .vj-esc__cielo { position: absolute; inset: 0; }
+.ua-cielo .vj-esc__astro { top: 8%; right: 7%; width: 3.4rem; height: 3.4rem; }
+/* «visible»: el color del negocio tiñe el cielo (lista cerrada de 2.4: solo con intensidad visible) */
+html[data-intensidad="visible"] .ua-cielo::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(60rem 30rem at 50% 105%, rgba(var(--neg-acento-rgb), .22), rgba(0, 0, 0, 0) 70%);
+}
+html[data-personaliza="off"] .ua-cielo::after { display: none; }
+.ua-calle {
+  position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; scroll-behavior: auto;
+  -webkit-overflow-scrolling: touch; overflow-anchor: none;
+}
+@supports (overscroll-behavior: contain) { .ua-calle { overscroll-behavior: contain; } }
+.ua-calle:focus { outline: none; }
+.ua-ruta { position: relative; width: 100%; max-width: 36rem; margin: 0 auto; padding-bottom: .6rem; }
+.ua-calle > :not(.ua-ruta) { width: calc(100% - 1.2rem); max-width: 36rem; margin: .6rem auto 1rem; }
+
+/* ---------- la placa de la calle: una por cuadra, pegada arriba mientras se recorre ---------- */
+.ua-cuadra { position: relative; }
+.ua-placa {
+  position: sticky; top: .35rem; z-index: 20; display: flex; align-items: center; gap: .5rem; margin: 0 .55rem .5rem;
+  padding: .3rem .35rem .3rem .7rem; border-radius: .8rem; background: var(--lv, #2e9b44); color: #fff;
+  border: .2rem solid #fff; outline: .16rem solid var(--lv-s, #1c6a2c); box-shadow: 0 .32rem 0 var(--lv-s, #1c6a2c);
+}
+.ua-placa__t { flex: 1; min-width: 0; margin: 0; text-shadow: 0 .1rem 0 rgba(0, 0, 0, .3); }
+.ua-placa__k { display: block; font-size: .68rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; opacity: .92; }
+.ua-placa__h { display: block; font-size: 1.15rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; line-height: 1.05;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ua-placa__av { flex: none; font-size: 1.05rem; font-weight: 900; padding: .1rem .5rem; border-radius: .5rem; background: rgba(0, 0, 0, .22); }
+.ua-placa__i { flex: none; width: var(--vj-toque); height: var(--vj-toque); border-radius: .7rem; display: grid; place-items: center;
+  background: rgba(255, 255, 255, .2); color: #fff; border: 0; padding: 0; }
+.ua-placa__i svg { width: 1.35rem; height: 1.35rem; }
+/* 320 px: el nombre de la calle más largo («Calle Sistematiza») cabe entero */
+@media (max-width: 359px) {
+  .ua-placa__h { font-size: 1rem; letter-spacing: .02em; }
+}
+/* cuadra cerrada: un velo plano, sin filter */
+.ua-cuadra.is-cerrada .ua-placa::after {
+  content: ''; position: absolute; inset: 0; border-radius: .6rem; background: rgba(28, 32, 46, .38); pointer-events: none;
+}
+
+/* ---------- una fila: dos fachadas, la banqueta con su huella, el muro y la escalinata ---------- */
+.ua-fila, .ua-crucero, .ua-inicio, .ua-meta-final { --ua-banq: 2.3rem; --ua-muro-h: .95rem; --ua-lado: 2.7rem; position: relative; }
+.ua-fila { height: 10.6rem; }
+.ua-fila > *, .ua-crucero > *, .ua-inicio > *, .ua-meta-final > * { position: absolute; }
+.ua-lotes { left: var(--ua-lado); right: var(--ua-lado); top: 1rem; bottom: calc(var(--ua-banq) + var(--ua-muro-h)); display: flex; z-index: 1; }
+.ua-lote { position: relative; flex: 1 1 0; min-width: 0; }
+.ua-lote > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* el lote todavía sin dibujar: una casa plana del mismo tamaño */
+.ua-lote--plano::after {
+  content: ''; position: absolute; left: 14%; right: 14%; top: 22%; bottom: 0; border-top: .45rem solid var(--vj-e-pretil);
+  background: var(--vj-e-k3);
+}
+.ua-lote--k1::after { background: var(--vj-e-k1); } .ua-lote--k2::after { background: var(--vj-e-k2); }
+.ua-lote--k4::after { background: var(--vj-e-k4); } .ua-lote--k5::after { background: var(--vj-e-k5); } .ua-lote--k6::after { background: var(--vj-e-k6); }
+.ua-lote.is-hoy::before {                          /* la luz que sale del local de hoy */
+  content: ''; position: absolute; left: -10%; right: -10%; top: 0; bottom: -1rem; border-radius: 50%;
+  background: radial-gradient(closest-side, var(--ua-luz-hoy), rgba(0, 0, 0, 0));
+}
+/* fila cerrada: un velo plano sobre los locales (sin filter) */
+.ua-fila.is-cerrada .ua-lotes::after {
+  content: ''; position: absolute; inset: 0; background: var(--ua-apagado-s); opacity: .28; pointer-events: none;
+}
+.ua-banqueta {
+  left: 0; right: 0; bottom: var(--ua-muro-h); height: var(--ua-banq); z-index: 3;
+  background: repeating-linear-gradient(90deg, var(--vj-e-banqueta) 0 4.5rem, var(--vj-e-banqueta-2) 4.5rem calc(4.5rem + 3px));
+  border-bottom: .3rem solid var(--vj-e-guarnicion);
+}
+.ua-muro {
+  left: 0; right: 0; bottom: 0; height: var(--ua-muro-h); z-index: 3; background-color: var(--ua-muro);
+  background-image: repeating-linear-gradient(90deg, transparent 0 1.9rem, var(--ua-muro-junta) 1.9rem calc(1.9rem + 2px));
+}
+/* la huella: lo ya recorrido en dorado, el tramo hacia hoy del color del nivel, lo demás apagado */
+.ua-huella {
+  z-index: 4; height: .5rem; bottom: calc(var(--ua-muro-h) + var(--ua-banq) / 2 - .25rem); border-radius: 999px;
+  background: repeating-linear-gradient(90deg, var(--c) 0 .7rem, transparent .7rem 1.1rem);
+}
+.ua-huella.is-hecho, .ua-escalera.is-hecho { --c: var(--gold); }
+.ua-huella.is-va, .ua-escalera.is-va { --c: var(--lv, var(--green)); }
+.ua-huella.is-cerrado, .ua-escalera.is-cerrado { --c: var(--ua-apagado); }
+.ua-huella.is-cerrado, .ua-escalera.is-cerrado i { opacity: .7; }
+.ua-escalera {
+  z-index: 4; width: calc(var(--ua-lado) - .2rem); bottom: calc(var(--ua-muro-h) + var(--ua-banq) / 2);
+  top: calc(-1 * (var(--ua-muro-h) + var(--ua-banq) / 2));
+  background: repeating-linear-gradient(180deg, var(--ua-escalon) 0 .62rem, var(--ua-escalon-borde) .62rem .8rem);
+  border-left: .2rem solid var(--ua-escalon-borde); border-right: .2rem solid var(--ua-escalon-borde);
+}
+.ua-escalera--izq { left: .1rem; } .ua-escalera--der { right: .1rem; }
+.ua-escalera i {                                  /* la huella que sube */
+  position: absolute; left: 50%; top: 0; bottom: 0; width: .45rem; margin-left: -.225rem; border-radius: 999px;
+  background: repeating-linear-gradient(180deg, var(--c) 0 .6rem, transparent .6rem 1rem);
+}
+
+/* ---------- la parada: un letrero redondo en su poste, frente al local ---------- */
+.ua-parada {
+  z-index: 6; bottom: calc(var(--ua-muro-h) + .35rem); width: 4rem; margin-left: -2rem; min-height: var(--vj-toque);
+  display: flex; flex-direction: column; align-items: center; background: none; border: 0; padding: 0; color: inherit; cursor: pointer;
+}
+.ua-parada__poste { width: .42rem; height: .9rem; background: #59606f; border-radius: 0 0 .2rem .2rem; order: 2; }
+.ua-parada__disco {
+  position: relative; display: grid; place-items: center; width: 3.6rem; height: 3.6rem; border-radius: 50%;
+  background: var(--lv, var(--green)); color: #fff; border: .22rem solid #fff; box-shadow: 0 .32rem 0 var(--lv-s, var(--green-dark));
+  font-size: 1.4rem; font-weight: 900; line-height: 1; transition: transform .08s, box-shadow .08s;
+}
+.ua-parada__disco svg { width: 1.6rem; height: 1.6rem; }
+.ua-parada:active .ua-parada__disco { transform: translateY(.3rem); box-shadow: 0 0 0 var(--lv-s, var(--green-dark)); }
+.ua-parada.is-hecho .ua-parada__disco { background: var(--gold); color: #5a3d00; box-shadow: 0 .32rem 0 #a87b00; }
+.ua-parada.is-cerrado .ua-parada__disco { background: var(--ua-apagado); color: rgba(255, 255, 255, .9); border-color: var(--ua-apagado-s); box-shadow: 0 .32rem 0 var(--ua-apagado-s); }
+.ua-parada.is-abierto .ua-parada__disco { background: var(--card); color: var(--lv-s, var(--green-dark)); border-color: var(--lv, var(--green)); }
+/* opcional (antes del punto de partida): disco claro con borde punteado */
+.ua-parada.is-opcional .ua-parada__disco { background: var(--card); color: var(--ink-2); border: .22rem dashed var(--lv, var(--green)); box-shadow: 0 .32rem 0 var(--ua-apagado-s); }
+html[data-theme="dark"] .ua-parada.is-abierto .ua-parada__disco { color: var(--lv, var(--green)); }
+/* hoy: más grande, con su halo que late y el letrero que cuelga */
+.ua-parada.is-hoy { width: 4.8rem; margin-left: -2.4rem; }
+.ua-parada.is-hoy .ua-parada__disco { width: 4.5rem; height: 4.5rem; font-size: 1.7rem; border-width: .28rem; }
+.ua-parada.is-hoy .ua-parada__disco::after, .ua-reto.is-hoy .ua-reto__disco::after {
+  content: ''; position: absolute; inset: -.55rem; border-radius: 50%; border: .3rem solid var(--lv, var(--green)); opacity: .55;
+  animation: ua-halo 1.8s var(--ease-out, ease-out) infinite;
+}
+.ua-reto.is-hoy .ua-reto__disco::after { border-radius: 1.3rem; border-color: var(--purple); }
+@keyframes ua-halo { 0% { transform: scale(.9); opacity: .8; } 100% { transform: scale(1.35); opacity: 0; } }
+.ua-parada__estrellas {
+  display: block; margin-bottom: -.3rem; position: relative; z-index: 1; order: -1;
+  font-size: 1.05rem; line-height: 1; letter-spacing: -.04em; white-space: nowrap; font-family: Arial, sans-serif;
+  text-shadow: 0 1px 0 #6b4d00, 1px 0 0 #6b4d00, -1px 0 0 #6b4d00, 0 -1px 0 #6b4d00;
+}
+.ua-parada__estrellas::before { color: var(--gold); }
+.ua-parada__estrellas::after { color: var(--ua-apagado); }
+.ua-parada__estrellas.is-e0::after { content: '\2605\2605\2605'; }
+.ua-parada__estrellas.is-e1::before { content: '\2605'; } .ua-parada__estrellas.is-e1::after { content: '\2605\2605'; }
+.ua-parada__estrellas.is-e2::before { content: '\2605\2605'; } .ua-parada__estrellas.is-e2::after { content: '\2605'; }
+.ua-parada__estrellas.is-e3::before { content: '\2605\2605\2605'; }
+.ua-parada__etiqueta {
+  position: absolute; left: 50%; top: -1.35rem; transform: translateX(-50%) rotate(-3deg); white-space: nowrap;
+  padding: .12rem .5rem; border-radius: .45rem; font-size: .72rem; font-weight: 900; letter-spacing: .06em; text-transform: uppercase;
+  background: var(--card); color: var(--ink-2); border: .14rem solid var(--vj-borde);
+}
+.ua-parada__mision {
+  position: absolute; right: -.9rem; top: -.6rem; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%;
+  background: var(--purple-dark); color: #fff; border: .16rem solid #fff; box-shadow: 0 .16rem 0 #561c96;
+}
+.ua-parada__mision svg { width: 1rem; height: 1rem; }
+.ua-letrero-hoy {
+  position: absolute; z-index: 7; bottom: calc(var(--ua-muro-h) + 5.9rem); transform: translateX(-50%) rotate(-4deg);
+  white-space: nowrap; padding: .2rem .65rem .26rem; border-radius: .6rem; background: #c4420a; color: #fff;
+  font-size: .95rem; font-weight: 900; letter-spacing: .05em; text-transform: uppercase; box-shadow: 0 .26rem 0 #8a2e05;
+  pointer-events: none; animation: ua-letrero 2.6s ease-in-out infinite;
+}
+@keyframes ua-letrero { 50% { transform: translateX(-50%) rotate(-2deg) translateY(-.2rem); } }
+.ua-letrero-hoy small { font-size: .72em; letter-spacing: .02em; text-transform: none; opacity: .95; }
+.ua-letrero-hoy::after { content: ''; position: absolute; left: 50%; bottom: -.45rem; margin-left: -.35rem; border: .35rem solid transparent; border-top-color: #c4420a; border-bottom: 0; }
+/* en el crucero el letrero va a un lado del disco (arriba está la guirnalda; del otro lado, el tablero) */
+.ua-letrero-hoy--reto { left: calc(50% + 5rem); bottom: calc(var(--ua-muro-h) + var(--ua-banq) + 4.3rem); }
+/* el vecino sale a su puerta (solo en la parada de hoy) */
+.ua-vecino {
+  z-index: 2; bottom: calc(var(--ua-muro-h) + var(--ua-banq) - .2rem); width: 5.6rem; margin-left: -2.8rem; pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 80%, transparent 99%); mask-image: linear-gradient(#000 80%, transparent 99%);
+}
+.ua-vecino .pj-marco { width: 100% !important; }
+.ua-vecino svg { width: 100%; height: auto; display: block; overflow: visible; }
+.ua-vecino .escribe { display: none; }
+/* en la calle el vecino y la cara de la tarjeta Hoy se quedan quietos: solo animan la parada de
+   hoy, su letrero, Chispa y los focos (4.5) */
+.ua-vecino *, .ua-toldo * { animation: none !important; }
+/* Chispa espera junto a la parada de hoy; al entrar llega caminando */
+.ua-chispa { z-index: 7; bottom: calc(var(--ua-muro-h) + .25rem); width: 2.9rem; height: 2.9rem; margin-left: -1.45rem; pointer-events: none; }
+.ua-chispa .mascot { --m-size: 100%; width: 100%; height: 100%; }
+.ua-chispa .mascot svg { width: 100%; height: 100%; display: block; }
+.ua-chispa.is-llega { animation: ua-llega 1.1s var(--ease-out, ease-out); }
+.ua-crucero .ua-chispa { bottom: calc(var(--ua-muro-h) + var(--ua-banq) + .5rem); }
+.ua-chispa--inicio { bottom: calc(var(--ua-muro-h) + var(--ua-banq) - .4rem); width: 3.4rem; height: 3.4rem; margin-left: -1.7rem; }
+@keyframes ua-llega { 0% { transform: translateX(var(--desde, 3rem)); } 100% { transform: none; } }
+
+/* ---------- el letrero del tablero del barrio ---------- */
+.ua-tablero {
+  z-index: 5; top: 1.2rem; width: 7.6rem; margin-left: -3.8rem; min-height: var(--vj-toque);
+  padding: .45rem .5rem .55rem; border-radius: .6rem; text-align: left; cursor: pointer;
+  background: #b9814a; border: .25rem solid #6b4425; box-shadow: 0 .3rem 0 #4a2e18; color: #2a1d10;
+}
+.ua-tablero__k { display: block; font-size: .7rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; color: #fff4dc; }
+.ua-tablero__papel { display: block; margin-top: .25rem; padding: .2rem .3rem; border-radius: .2rem; background: #fff4dc; font-size: .7rem; font-weight: 900; line-height: 1.15; transform: rotate(-2deg); }
+.ua-tablero__papel + .ua-tablero__papel { transform: rotate(2deg); background: #ffe7a8; }
+.ua-tablero__papel b { color: #b42323; }
+.ua-tablero::after { content: ''; position: absolute; left: 50%; bottom: -1.6rem; width: .4rem; height: 1.4rem; margin-left: -.2rem; background: #6b4425; }
+.ua-tablero:active { transform: translateY(.2rem); box-shadow: 0 .1rem 0 #4a2e18; }
+/* sin lote libre: más chico, colgado arriba del otro local */
+.ua-tablero--chico { top: .25rem; width: 6.6rem; margin-left: -3.3rem; padding: .3rem .4rem .4rem; }
+.ua-tablero--chico::after { display: none; }
+.ua-tablero--crucero { top: 3rem; }
+
+/* ---------- el crucero: el Reto real al final de la cuadra ---------- */
+.ua-crucero { height: 13.4rem; }
+.ua-crucero__calle {
+  left: 0; right: 0; bottom: calc(var(--ua-muro-h) + var(--ua-banq)); height: 4.6rem; z-index: 2; background: var(--vj-e-calle);
+  border-top: .3rem solid var(--vj-e-guarnicion);
+}
+.ua-crucero__cebra {
+  left: 50%; width: 8rem; margin-left: -4rem; bottom: calc(var(--ua-muro-h) + var(--ua-banq) + .3rem); height: 4rem; z-index: 2;
+  background: repeating-linear-gradient(90deg, var(--ua-cebra) 0 .7rem, transparent .7rem 1.4rem);
+}
+.ua-crucero__banq { left: 0; right: 0; bottom: calc(var(--ua-muro-h) + var(--ua-banq) + 4.6rem); height: var(--ua-banq); z-index: 2;
+  background: repeating-linear-gradient(90deg, var(--vj-e-banqueta) 0 4.5rem, var(--vj-e-banqueta-2) 4.5rem calc(4.5rem + 3px)); }
+.ua-crucero .ua-muro, .ua-crucero .ua-banqueta { z-index: 2; }
+.ua-huella--cruza {
+  left: calc(50% - .25rem); width: .5rem; bottom: calc(var(--ua-muro-h) + var(--ua-banq) / 2); height: calc(var(--ua-banq) + 4.6rem);
+  background: repeating-linear-gradient(180deg, var(--c) 0 .7rem, transparent .7rem 1.1rem);
+}
+.ua-escalera--alta { bottom: calc(var(--ua-muro-h) + var(--ua-banq) * 1.5 + 4.6rem); }
+.ua-guirnalda { left: 0; right: 0; top: .2rem; height: 2.6rem; z-index: 1; overflow: visible; }
+.ua-guirnalda svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.ua-guirnalda .ua-foco { fill: #7b6a48; }
+.ua-guirnalda .ua-foco.is-prendido { fill: #ffe27a; }
+.ua-guirnalda .ua-foco-luz { fill: rgba(255, 220, 110, .45); opacity: 0; }
+.ua-guirnalda .ua-foco-luz.is-prendido { opacity: 1; }
+/* solo los focos del crucero del nivel que se juega laten */
+.ua-crucero.is-actual .ua-foco-luz.is-prendido { animation: ua-foco 2.4s ease-in-out infinite; }
+@keyframes ua-foco { 50% { opacity: .35; } }
+.ua-crucero.is-cerrada .ua-guirnalda { opacity: .6; }
+.ua-semaforo { z-index: 3; width: 1.3rem; height: 3rem; margin-left: -.65rem; bottom: calc(var(--ua-muro-h) + var(--ua-banq) * 1.5 + 5.6rem);
+  border-radius: .45rem; background: #23262f; border: .14rem solid #11131a; display: grid; justify-items: center; align-content: space-evenly; }
+.ua-semaforo::after { content: ''; position: absolute; left: 50%; top: 100%; width: .32rem; height: 1rem; margin-left: -.16rem; background: #3a3f4c; }
+.ua-semaforo i { width: .72rem; height: .72rem; border-radius: 50%; background: #3b3f48; }
+.ua-semaforo.is-rojo i:nth-child(1) { background: #ff4b4b; box-shadow: 0 0 0 .15rem rgba(255, 75, 75, .35); }
+.ua-semaforo.is-verde i:nth-child(3) { background: #43c95e; box-shadow: 0 0 0 .15rem rgba(67, 201, 94, .35); }
+.ua-reto {
+  z-index: 6; left: 50%; bottom: calc(var(--ua-muro-h) + var(--ua-banq) + .6rem); width: 6.4rem; margin-left: -3.2rem;
+  display: flex; flex-direction: column; align-items: center; gap: .2rem; background: none; border: 0; padding: 0; color: inherit; cursor: pointer;
+}
+.ua-reto__disco {
+  position: relative; display: grid; place-items: center; width: 3.9rem; height: 3.9rem; border-radius: 1rem; transform: rotate(-4deg);
+  background: var(--purple-dark); color: #fff; border: .24rem solid #fff; box-shadow: 0 .34rem 0 #561c96; transition: transform .08s;
+}
+.ua-reto__disco svg { width: 2rem; height: 2rem; }
+.ua-reto:active .ua-reto__disco { transform: rotate(-4deg) translateY(.3rem); }
+.ua-reto__t { padding: .1rem .5rem; border-radius: .45rem; background: rgba(0, 0, 0, .6); color: #fff; font-size: .72rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.ua-reto.is-cerrado .ua-reto__disco { background: var(--ua-apagado); border-color: var(--ua-apagado-s); box-shadow: 0 .34rem 0 var(--ua-apagado-s); }
+.ua-reto.is-hecho .ua-reto__disco { background: var(--gold); color: #5a3d00; box-shadow: 0 .34rem 0 #a87b00; }
+
+/* ---------- abajo tu puesto, arriba tu local ---------- */
+.ua-inicio { height: 9.6rem; }
+.ua-inicio .ua-lotes { left: .5rem; right: var(--ua-lado); }
+/* el toldo del puesto: color del negocio (lista cerrada, 2.4) */
+.ua-toldo-n { fill: var(--ua-neg); }
+.ua-toldo-b { fill: #fff4dc; }
+.ua-toldo-s { stroke: var(--ua-neg-s); }
+html[data-intensidad="sutil"] .ua-toldo-n, html[data-personaliza="off"] .ua-toldo-n { fill: var(--brand); }
+html[data-intensidad="sutil"] .ua-toldo-s, html[data-personaliza="off"] .ua-toldo-s { stroke: var(--brand-dark); }
+.ua-inicio__rotulo {
+  z-index: 6; left: .8rem; bottom: calc(var(--ua-muro-h) + .5rem); max-width: calc(100% - 4.5rem);
+  display: flex; flex-direction: column; align-items: flex-start; min-height: var(--vj-toque); text-align: left; cursor: pointer;
+}
+.ua-inicio__k { font-size: .7rem; letter-spacing: .12em; opacity: .9; }
+.ua-inicio__t { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ua-meta-final { height: 18.5rem; }
+.ua-meta-final .ua-lotes { left: 1rem; right: 1rem; top: 8.2rem; }
+.ua-meta-final__cartel {
+  z-index: 6; left: 50%; top: .6rem; transform: translateX(-50%) rotate(-2deg); width: min(88%, 22rem);
+  display: flex; flex-direction: column; align-items: center; text-align: center; background: none; border: 0; padding: 0; color: inherit; cursor: pointer;
+}
+.ua-meta-final__cartel .vj-letrero--oro { font-size: 1.15rem; }
+.ua-meta-final__p { display: block; margin-top: .6rem; padding: .45rem .65rem; border-radius: .7rem; font-size: .86rem; font-weight: 800; line-height: 1.28;
+  background: var(--vj-caja); color: var(--vj-caja-tinta); border: .14rem solid var(--vj-borde); transform: rotate(2deg); }
+/* la cortina metálica de un local cerrado */
+.ua-cort { fill: var(--ua-cortina); }
+.ua-cort-r { fill: var(--ua-cortina-raya); }
+
+/* ---------- la hoja del encargo (hoja en teléfono, panel en compu) ---------- */
+.ua-encargo { display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; min-width: 0; }
+.ua-mini { position: relative; height: 9.5rem; border-radius: 1.1rem; overflow: hidden; border: .2rem solid var(--vj-borde); }
+.ua-mini .vj-esc__cielo { position: absolute; inset: 0; }
+.ua-mini .vj-esc__astro { width: 2.4rem; height: 2.4rem; top: 10%; right: 6%; }
+.ua-mini__lote { position: absolute; left: -8%; right: -8%; top: .5rem; bottom: 1.6rem; }
+.ua-mini__lote svg { width: 100%; height: 100%; display: block; }
+.ua-mini__piso { position: absolute; left: 0; right: 0; bottom: 0; height: 1.8rem; background: var(--vj-e-banqueta); border-top: .25rem solid var(--vj-e-guarnicion); }
+.ua-mini__vecino { position: absolute; left: 50%; bottom: .2rem; width: 7.4rem; margin-left: -1.2rem;
+  -webkit-mask-image: linear-gradient(#000 84%, transparent 99%); mask-image: linear-gradient(#000 84%, transparent 99%); }
+.ua-mini__vecino .pj-marco { width: 100% !important; }
+.ua-mini__vecino svg { width: 100%; height: auto; display: block; overflow: visible; }
+.ua-mini__chispa { position: absolute; left: 50%; bottom: .2rem; width: 3.6rem; height: 3.6rem; margin-left: -5.4rem; }
+.ua-mini__chispa.is-sola { width: 4.6rem; height: 4.6rem; margin-left: -2.3rem; }
+.ua-mini__chispa .mascot { --m-size: 100%; width: 100%; height: 100%; }
+.ua-mini .vj-rotulo { position: absolute; left: .6rem; top: .6rem; z-index: 2; }
+.ua-encargo__h { margin: 0; font-size: 1.45rem; font-weight: 900; line-height: 1.1; color: var(--ink); }
+.ua-encargo .vj-nota { margin-top: .4rem; }
+.ua-encargo .vj-nota p { color: inherit; }
+.ua-encargo .vj-nota__lista .vj-obj { font-size: .95rem; }
+.ua-encargo__nota { margin: 0; font-size: .95rem; font-weight: 800; color: var(--ink-2); line-height: 1.38; }
+.ua-encargo__nota b { color: var(--ink); }
+.ua-encargo .vj-estrellas { justify-content: flex-start; }
+.ua-encargo .vj-estrella { width: 2.2rem; height: 2.2rem; }
+.ua-encargo .vj-estrella:nth-child(2) { width: 2.7rem; height: 2.7rem; margin-bottom: .2rem; }
+.ua-encargo .vj-chips { justify-content: flex-start; }
+.ua-chip__ico { display: inline-grid; }
+.ua-chip__ico svg { width: 1rem; height: 1rem; }
+.ua-chip--hecha { background: var(--green-soft, var(--vj-carta)); border-color: var(--green); }
+.ua-encargo__fila { display: flex; align-items: center; gap: .7rem; }
+.ua-encargo__icono { flex: none; font-size: 2.2rem; line-height: 1; }
+/* sin energía (no bloquea) y el aviso del reto: papel dorado */
+.ua-sin-energia {
+  display: flex; align-items: center; gap: .6rem; padding: .6rem .75rem; border-radius: .9rem;
+  background: var(--gold-soft); border: .16rem solid var(--gold); color: var(--ink);
+}
+.ua-sin-energia__ico { font-size: 1.5rem; flex: none; }
+.ua-sin-energia b { display: block; font-size: .95rem; font-weight: 900; }
+.ua-sin-energia p { margin: .1rem 0 0; font-size: .88rem; font-weight: 800; line-height: 1.32; color: var(--ink-2); }
+.ua-sin-energia--aviso p { margin: 0; color: var(--gold-dark); }
+html[data-theme="dark"] .ua-sin-energia--aviso p { color: var(--ink); }
+/* la hoja del reto: morada */
+/* la hoja del reto: letrero de oro (vj-letrero--oro, lo pone home.js) y marco morado */
+.ua-hoja--reto { border-top: .3rem solid var(--purple-dark); }
+.ua-hoja--reto .ua-mini { border-color: var(--purple-dark); }
+
+/* ---------- la hoja del nivel ---------- */
+.ua-nivel-hoja { display: grid; gap: .8rem; }
+.ua-nivel-hoja__placa {
+  display: flex; align-items: center; gap: .7rem; padding: .55rem .8rem; border-radius: .9rem;
+  background: var(--lv-s, var(--green-dark)); color: #fff; box-shadow: 0 .3rem 0 rgba(0, 0, 0, .35);
+}
+.ua-nivel-hoja__ico { font-size: 2rem; line-height: 1; }
+.ua-nivel-hoja__k { display: block; font-size: .72rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; opacity: .9; }
+.ua-nivel-hoja__h { display: block; font-size: 1.25rem; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; line-height: 1.1; }
+.ua-nivel-hoja .ua-meta__barra i { background: var(--lv, var(--green)); }
+.ua-nivel-hoja .ua-meta b { color: var(--ink-2); }
+
+/* ---------- la hoja del tablero: los módulos enteros ---------- */
+.ua-tablero-hoja { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; min-width: 0; }
+.ua-tile__t > small { display: block; font-size: .78rem; font-weight: 800; color: var(--ink-2); letter-spacing: .02em; }
+.ua-tile__mas { flex: none; font-size: 1.4rem; font-weight: 900; color: var(--ink-3); }
+.ua-tile__ico svg { color: var(--brand); }
+.ua-tile__ico--oro svg { color: var(--gold-dark, var(--gold)); }
+.ua-tile .ua-meta__barra i { background: var(--blue); }
+.ua-retos { gap: .6rem; }
+.ua-retos .ua-reto-tile { flex: none; width: 13rem; align-items: flex-start; }
+.ua-reto-tile .ua-tile__ico { font-size: 1.25rem; }
+.ua-reto-tile.is-listo { border-color: var(--gold); box-shadow: 0 .25rem 0 var(--gold-dark, var(--gold)); }
+.ua-reto-tile__cobra { display: inline-flex; margin-top: .4rem; }
+.ua-reto-tile.is-listo .ua-meta__barra i { background: var(--gold); }
+/* en la hoja: letra a la escala del kit (13 px o más) y el carrusel arranca
+   en el mismo margen que lo demás (sin esto el imán lo pegaba al borde) */
+.ua-tablero-hoja .ua-tile__t > small, .ua-tablero-hoja .ua-meta b { font-size: var(--ua-t-chico); }
+:where(body:not([data-pantalla="lesson"])) .ua-tablero-hoja .acc__t { font-size: var(--ua-t-base); }
+:where(body:not([data-pantalla="lesson"])) .ua-tablero-hoja .acc__s, :where(body:not([data-pantalla="lesson"])) .ua-tablero-hoja .acc__premio { font-size: var(--ua-t-chico); }
+:where(body:not([data-pantalla="lesson"])) .ua-tablero-hoja .hscroll { scroll-padding-left: var(--s5); scroll-padding-right: var(--s5); }
+
+/* ---------- ANCHO (UI.esAncho()): la calle a la izquierda, el panel a la derecha ---------- */
+.ua-vista--ancho { display: grid; grid-template-columns: minmax(0, 1fr) clamp(20rem, 34vw, 30rem); grid-template-rows: minmax(0, 1fr); }
+.ua-vista--ancho > .ua-marco { grid-column: 1; grid-row: 1; }
+.ua-vista--ancho .ua-ruta { max-width: 38rem; }
+.ua-vista > .ua-panel {
+  grid-column: 2; grid-row: 1; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 0; min-height: 0;
+  padding: 0; border-radius: 0; border: 0; border-left: .2rem solid var(--vj-borde); box-shadow: none;
+}
+.ua-panel__cuerpo { grid-row: 1; display: flex; flex-direction: column; gap: .8rem; min-height: 0; overflow-y: auto; padding: .9rem .9rem 1.2rem;
+  -webkit-overflow-scrolling: touch; }
+/* en la columna que se desplaza, nada se encoge: la baldosa del emprendimiento se aplastaba y su texto se salía */
+.ua-panel__cuerpo > * { flex-shrink: 0; }
+.ua-vista > .ua-panel > .ua-panel__pie {
+  grid-row: 2; position: static; display: flex; flex-direction: column; gap: .5rem; margin: 0;
+  padding: .7rem .9rem max(.9rem, env(safe-area-inset-bottom, 0px)); border-radius: 0;
+}
+.ua-panel .ua-mini { height: 11.5rem; }
+.ua-panel .ua-mini__vecino { width: 9rem; }
+.ua-panel .ua-mini__chispa { width: 4.2rem; height: 4.2rem; margin-left: -6.2rem; }
+.ua-panel .ua-mini__chispa.is-sola { width: 5.4rem; height: 5.4rem; margin-left: -2.7rem; }
+.ua-panel .ua-plan { margin: 0; }
+/* el panel está siempre a la vista: su escena y sus baldosas se quedan quietas (4.5, 15 animaciones o menos) */
+.ua-panel .ua-mini *, .ua-panel__cuerpo .ua-tile * { animation: none !important; }
+
+/* ---------- «reducir movimiento»: cada cosa en su último cuadro ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ua-parada.is-hoy .ua-parada__disco::after, .ua-reto.is-hoy .ua-reto__disco::after,
+  .ua-letrero-hoy, .ua-chispa.is-llega, .ua-crucero.is-actual .ua-foco-luz.is-prendido { animation: none; }
+  .ua-parada__disco, .ua-reto__disco { transition: none; }
+}

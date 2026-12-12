@@ -47,7 +47,7 @@
      quedaría en emoji del sistema al lado de dos ilustraciones. La primera
      versión llevaba 🙌 y 💛, que no están, y la fila se veía descosida. */
   var FILAS = [
-    ['✨',  'Solo la uso para ayudarte', 'Con ella escribo tu ruta y tus desafíos.'],
+    ['✨',  'Solo la uso para ayudarte', 'Con ella armo tu calle y tus desafíos.'],
     ['🤝',  'No se publica',             'Nada sale de aquí hasta que tú lo decidas.'],
     /* La tercera cambió el día que entraron los anuncios, y cambió en vez de
        quedarse. «Emprendo no vive de tus datos. Nunca.» dejó de ser exacta en

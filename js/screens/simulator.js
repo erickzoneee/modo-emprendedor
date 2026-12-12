@@ -84,18 +84,43 @@
       chosenOption = null;
     }
 
-    var root = el('div', { class: 'screen' });
-    root.appendChild(el('h1', { class: 'sr-only',
-      text: 'Simulador de empresa · semana ' + s.week + ' de ' + CFG.weeks }));
+    /* «La calle» (docs/plan-interfaz.md 3.8): cabecera con la semana; en ancho,
+       .ua-dos con el marcador y la gráfica a la izquierda y la decisión a la
+       derecha. En teléfono va todo en una columna, en el mismo orden de hoy. */
+    var root = el('div', { class: 'screen ua-sim' });
+    root.appendChild(UI.cabecera('Simulador', { sub: 'Semana ' + s.week + ' de ' + CFG.weeks }));
+    var izq = el('div', { class: 'ua-sim__col' });
     var ensayo = ensayoStrip();
-    if (ensayo) root.appendChild(ensayo);
-    root.appendChild(header(s));
+    if (ensayo) izq.appendChild(ensayo);
+    izq.appendChild(header(s));
+    if (s.history.length > 1) izq.appendChild(chart(s));
 
-    if (phase === 'plan') root.appendChild(planView(s));
-    else if (phase === 'event') root.appendChild(eventView(s));
-    else if (phase === 'result') root.appendChild(resultView(s));
+    var der = el('div', { class: 'ua-sim__col' });
+    if (phase === 'plan') der.appendChild(planView(s));
+    else if (phase === 'event') der.appendChild(eventView(s));
+    else if (phase === 'result') der.appendChild(resultView(s));
 
+    root.appendChild(el('div', { class: 'ua-dos ua-sim__dos' }, [izq, der]));
     return root;
+  }
+
+  /** Chispa con su caja de diálogo (placa «CHISPA»), la colita hacia ella. */
+  function chispaCaja(mood, texto) {
+    return el('div', { class: 'ua-chispa-caja' }, [
+      el('div', { class: 'mascot mascot--sm', 'aria-hidden': 'true', html: w.Mascot.svg(mood) }),
+      el('div', { class: 'vj-dialogo ua-chispa-caja__voz' }, [
+        el('span', { class: 'vj-dialogo__placa', 'aria-hidden': 'true', text: 'Chispa' }),
+        el('p', { class: 'ua-chispa-caja__t', text: texto })
+      ])
+    ]);
+  }
+
+  /** Una cifra grande con su rótulo (.ua-dato del kit). */
+  function dato(t, n, extra) {
+    return el('div', { class: 'ua-dato' + (extra ? ' ' + extra : '') }, [
+      el('span', { class: 'ua-dato__t', text: t }),
+      el('span', { class: 'ua-dato__n', text: n })
+    ]);
   }
 
   /* ------------------------- Encabezado ------------------------- */
@@ -106,27 +131,24 @@
   function ensayoStrip() {
     if (!w.Personalize.ready()) return null;
     var t = w.Venture.terms();
-    return el('div', { class: 'card card--tight', style: { textAlign: 'left', marginBottom: '10px' } }, [
-      el('div', { class: 'tiny', style: { color: 'var(--brand)' }, text: 'Ensayo para ' + t.negocio }),
-      el('div', { class: 'small', style: { marginTop: '4px' },
+    // La franja del negocio (.ua-aplica, de la lista cerrada del color del negocio).
+    return el('div', { class: 'ua-aplica' }, [
+      el('b', { text: 'Ensayo para ' + t.negocio }),
+      el('p', {
         text: 'Aquí practicas con dinero de mentira las tres decisiones que vas a tomar con ' +
               t.tuProducto + ': qué precio pones, cuánto material compras y cuánto inviertes en llegar a ' +
               t.cliente + '.' })
     ]);
   }
 
+  /* El marcador. Antes su fondo era un degradado desde --ink, que en oscuro es
+     casi blanco: ahora es un panel del kit y la utilidad se pinta con las
+     tintas de acierto y fallo de cada tema (no con verdes y rojos fijos). */
   function header(s) {
-    var box = el('div', { class: 'sim-head' }, [
-      el('div', { class: 'sim-head__row' }, [
-        el('div', [
-          el('div', { class: 'sim-head__week', text: 'Semana ' + s.week + ' de ' + CFG.weeks }),
-          el('div', { class: 'sim-head__cash', text: UI.money(s.cash) })
-        ]),
-        el('div', { style: { textAlign: 'right' } }, [
-          el('div', { class: 'sim-head__week', text: 'Utilidad acumulada' }),
-          el('div', { class: 'h3', style: { color: s.cumProfit >= 0 ? '#6BE08A' : '#FF8A8A' },
-            text: UI.money(s.cumProfit) })
-        ])
+    var box = el('div', { class: 'sim-head ua-sim__marcador' }, [
+      el('div', { class: 'ua-sim__datos' }, [
+        dato('Tu efectivo', UI.money(s.cash), 'ua-sim__caja'),
+        dato('Utilidad acumulada', UI.money(s.cumProfit), s.cumProfit >= 0 ? 'is-ok' : 'is-ko')
       ]),
       el('div', { class: 'sim-kpis' }, [
         kpi('Precio', UI.money(s.price)),
@@ -137,7 +159,6 @@
           : kpi('Equipo', String(s.employees))
       ])
     ]);
-    if (s.history.length > 1) box.appendChild(chart(s));
     return box;
   }
 
@@ -149,9 +170,13 @@
   }
 
   function chart(s) {
-    var cv = el('canvas', { class: 'sim-chart', width: '600', height: '184' });
+    var cv = el('canvas', { class: 'sim-chart', width: '600', height: '184', role: 'img',
+      'aria-label': 'Gráfica de tu efectivo y tu utilidad, semana a semana' });
     setTimeout(function () { drawChart(cv, s.history); }, 40);
-    return cv;
+    return el('div', { class: 'vj-panel ua-sim__grafica' }, [
+      el('h2', { class: 'ua-panel__k', text: 'Tu efectivo, semana a semana' }),
+      cv
+    ]);
   }
 
   function drawChart(cv, hist) {
@@ -172,7 +197,10 @@
       var y = H - pad - ((h.cash - min) / range) * (H - pad * 2);
       if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     });
-    ctx.strokeStyle = '#6BE08A';
+    // El verde de acierto de cada tema (en claro, el oscuro; en oscuro, el brillante).
+    var verde = '';
+    try { verde = getComputedStyle(cv).getPropertyValue('--vj-ok-tinta').trim(); } catch (e) {}
+    ctx.strokeStyle = verde || '#6BE08A';
     ctx.lineWidth = 5;
     ctx.lineJoin = 'round';
     ctx.stroke();
@@ -181,8 +209,10 @@
     ctx.lineTo(W - pad, H - pad);
     ctx.lineTo(pad, H - pad);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(107,224,138,.16)';
+    ctx.globalAlpha = 0.16;
+    ctx.fillStyle = verde || '#6BE08A';
     ctx.fill();
+    ctx.globalAlpha = 1;
 
     // barras de utilidad
     var bw = Math.max(4, (W - pad * 2) / hist.length * 0.34);
@@ -197,8 +227,8 @@
   /* ------------------------- Fase: planificar ------------------------- */
 
   function planView(s) {
-    var wrap = el('div', { class: 'col stagger', style: { gap: '14px' } });
-    var estimate = el('div', { class: 'card card--tight' });
+    var wrap = el('div', { class: 'col stagger ua-sim__fase', style: { gap: '14px' } });
+    var estimate = el('div', { class: 'ua-panel ua-sim__proyeccion' });
 
     function refresh() {
       var dem = demandFor(Object.assign({}, s, { price: plan.price }), plan.ad);
@@ -212,8 +242,8 @@
       var cashOut = plan.buy * s.unitCost + plan.ad + fixed;
 
       UI.clear(estimate);
-      estimate.appendChild(el('div', { class: 'tiny', text: 'Proyección de la semana' }));
-      estimate.appendChild(el('div', { class: 'col', style: { gap: '4px', marginTop: '8px' } }, [
+      estimate.appendChild(el('h2', { class: 'ua-panel__k', text: 'Proyección de la semana' }));
+      estimate.appendChild(el('div', { class: 'col', style: { gap: '0' } }, [
         kv('Demanda estimada', dem + ' u'),
         kv('Podrás vender', possible + ' u' + (dem > possible ? ' (te limita ' + (inv < cap ? 'el inventario' : 'tu capacidad') + ')' : '')),
         kv('Ingreso estimado', UI.money(revenue)),
@@ -221,17 +251,12 @@
         kv('Utilidad estimada', UI.money(profit))
       ]));
       if (s.cash - cashOut < 0) {
-        estimate.appendChild(el('div', { class: 'chip chip--red', style: { marginTop: '8px' },
+        estimate.appendChild(el('div', { class: 'ua-error ua-sim__alerta', role: 'status',
           text: '🚨 Te quedarías sin efectivo' }));
       }
     }
 
-    wrap.appendChild(el('div', { class: 'row', style: { gap: '10px', alignItems: 'flex-start' } }, [
-      el('div', { class: 'mascot mascot--sm', html: w.Mascot.svg('think') }),
-      el('div', { class: 'speech' }, [
-        el('div', { class: 'small', text: tipFor(s) })
-      ])
-    ]));
+    wrap.appendChild(chispaCaja('think', tipFor(s)));
 
     wrap.appendChild(dial({
       label: 'Precio de venta', step: 10,
@@ -276,9 +301,11 @@
       }
     }));
 
-    wrap.appendChild(UI.btn('Reiniciar simulador', {
-      variant: 'flat',
-      onClick: function () {
+    // Al pie y en fantasma: se puede, pero no es lo que se busca hacer.
+    wrap.appendChild(el('button', {
+      class: 'vj-btn vj-btn--fantasma ua-sim__reinicia', type: 'button', text: 'Reiniciar simulador',
+      onclick: function () {
+        w.Sound.tap();
         UI.confirm({ title: '¿Reiniciar?', text: 'Perderás el avance del simulador.', danger: true, ok: 'Reiniciar' })
           .then(function (yes) {
             if (!yes) return;
@@ -300,8 +327,8 @@
   }
 
   function dial(o) {
-    var numEl = el('div', { class: 'dial__n' });
-    var hintEl = el('div', { class: 'tiny', style: { textAlign: 'center' } });
+    var numEl = el('div', { class: 'dial__n', 'aria-live': 'polite' });
+    var hintEl = el('div', { class: 'ua-sim__dial-pista' });
 
     function paint() {
       numEl.textContent = o.fmt();
@@ -315,15 +342,18 @@
       if (o.onChange) o.onChange();
     }
 
-    var box = el('div', { class: 'col', style: { gap: '6px' } }, [
-      el('div', { class: 'dial' }, [
-        el('button', { class: 'dial__btn', type: 'button', text: '−',
+    // −/+ como botones gordos del kit (44 px como mínimo) y la cifra grande en medio.
+    var box = el('div', { class: 'dial ua-sim__dial' }, [
+      el('div', { class: 'ua-sim__dial-fila' }, [
+        el('button', { class: 'vj-btn vj-btn--sec vj-btn--icono ua-sim__dial-btn', type: 'button', text: '−',
+          'aria-label': 'Bajar ' + o.label.toLowerCase(),
           onclick: function () { bump(-o.step); } }),
         el('div', { class: 'dial__val' }, [
           el('div', { class: 'dial__l', text: o.label }),
           numEl
         ]),
-        el('button', { class: 'dial__btn', type: 'button', text: '+',
+        el('button', { class: 'vj-btn vj-btn--sec vj-btn--icono ua-sim__dial-btn', type: 'button', text: '+',
+          'aria-label': 'Subir ' + o.label.toLowerCase(),
           onclick: function () { bump(o.step); } })
       ]),
       hintEl
@@ -338,7 +368,7 @@
     }
     if (s.week === 1) {
       var t = w.Personalize.ready() ? w.Venture.terms() : null;
-      return 'Bienvenido. Decide precio, cuánto material compras y cuánto inviertes en publicidad. ' +
+      return '¡Arrancamos! Decide precio, cuánto material compras y cuánto inviertes en publicidad. ' +
         'Cada decisión afecta ventas, reputación y efectivo' +
         (t ? ' — exactamente como te va a pasar con ' + t.tuProducto + '.' : '.');
     }
@@ -349,30 +379,33 @@
 
   function eventView(s) {
     var ev = pendingEvent;
-    var wrap = el('div', { class: 'col', style: { gap: '14px' } });
+    var wrap = el('div', { class: 'col ua-sim__fase', style: { gap: '14px' } });
 
-    wrap.appendChild(el('div', { class: 'decision-card card-deal' }, [
-      el('div', { class: 'decision-card__tag', text: ev.tag }),
-      el('div', { class: 'row', style: { gap: '12px' } }, [
-        el('span', { style: { fontSize: '32px' }, text: ev.icon }),
+    // La noticia de la semana: caja de diálogo con su placa, como en la lección.
+    wrap.appendChild(el('div', { class: 'vj-dialogo ua-sim__noticia' }, [
+      el('span', { class: 'vj-dialogo__placa', text: 'Noticia' }),
+      el('div', { class: 'ua-sim__noticia-cab' }, [
+        el('span', { class: 'ua-sim__noticia-ico', 'aria-hidden': 'true', text: ev.icon }),
         el('div', [
-          el('h2', { class: 'h3', text: ev.title }),
-          el('p', { class: 'p', style: { marginTop: '6px' }, text: ev.text })
+          el('span', { class: 'ua-sim__tag', text: ev.tag }),
+          el('h2', { class: 'ua-h', text: ev.title })
         ])
-      ])
+      ]),
+      el('p', { class: 'ua-sim__noticia-t', text: ev.text })
     ]));
 
-    var list = el('div', { class: 'col stagger', style: { gap: '10px' } });
+    // Las salidas como cartas de respuesta del kit (con su letra A, B, C).
+    var list = el('div', { class: 'vj-cartas stagger ua-sim__opciones' });
     ev.options.forEach(function (o, i) {
-      var b = el('button', { class: 'opt', type: 'button', onclick: function () {
+      var b = el('button', { class: 'vj-carta ua-sim__opcion', type: 'button', 'aria-pressed': 'false', onclick: function () {
         w.Sound.select();
         chosenOption = i;
-        UI.qsa('.opt', list).forEach(function (n) { n.classList.remove('is-selected'); });
-        b.classList.add('is-selected');
+        UI.qsa('.ua-sim__opcion', list).forEach(function (n) { n.setAttribute('aria-pressed', 'false'); });
+        b.setAttribute('aria-pressed', 'true');
         btn.disabled = false;
       } }, [
-        el('span', { class: 'opt__key', text: String.fromCharCode(65 + i) }),
-        el('span', { class: 'opt__body', text: o.t })
+        el('span', { class: 'vj-carta__letra', 'aria-hidden': 'true', text: String.fromCharCode(65 + i) }),
+        el('span', { class: 'vj-carta__t', text: o.t })
       ]);
       list.appendChild(b);
     });
@@ -467,18 +500,17 @@
 
   function resultView(s) {
     var r = lastResult || {};
-    var wrap = el('div', { class: 'col stagger', style: { gap: '12px' } });
-
-    wrap.appendChild(el('h2', { class: 'sep', text: 'Resultado de la semana ' + s.week }));
+    var wrap = el('div', { class: 'col stagger ua-sim__fase', style: { gap: '12px' } });
 
     if (w.Store.state.sim.lastEventWhy) {
-      wrap.appendChild(el('div', { class: 'row', style: { gap: '10px', alignItems: 'flex-start' } }, [
-        el('div', { class: 'mascot mascot--sm', html: w.Mascot.svg(r.profit >= 0 ? 'happy' : 'think') }),
-        el('div', { class: 'speech' }, [
-          el('div', { class: 'small', text: w.Store.state.sim.lastEventWhy })
-        ])
-      ]));
+      wrap.appendChild(chispaCaja(r.profit >= 0 ? 'happy' : 'think', w.Store.state.sim.lastEventWhy));
     }
+
+    // Las cifras de la semana en una carta: borde verde si ganaste, rojo si no.
+    var carta = el('div', { class: 'vj-carta ua-sim__resultado ' + (r.profit >= 0 ? 'is-bien' : 'is-mal') }, [
+      el('h2', { class: 'ua-h', text: 'Resultado de la semana ' + s.week })
+    ]);
+    wrap.appendChild(carta);
 
     var rows = [
       ['Demanda', r.dem + ' u', null],
@@ -495,22 +527,19 @@
     ].filter(Boolean);
 
     rows.forEach(function (row, i) {
-      wrap.appendChild(el('div', { class: 'sim-result-row', style: { animationDelay: (i * 0.06) + 's' } }, [
+      carta.appendChild(el('div', { class: 'sim-result-row', style: { animationDelay: (i * 0.06) + 's' } }, [
         el('span', { text: row[0] }),
-        el('b', { style: { color: row[2] === 'down' ? 'var(--red)' : (row[2] === 'up' ? 'var(--green-dark)' : 'var(--ink)') },
-          text: row[1] })
+        el('b', { class: row[2] === 'down' ? 'is-baja' : (row[2] === 'up' ? 'is-sube' : ''), text: row[1] })
       ]));
     });
 
     if (r.buyCost) {
-      wrap.appendChild(el('div', { class: 'tiny t-center',
+      wrap.appendChild(el('p', { class: 'ua-sim__nota',
         text: 'Compraste ' + UI.money(r.buyCost) + ' de material: sale de tu efectivo pero no es gasto hasta que lo vendes.' }));
     }
     if (r.lost > 0) {
-      wrap.appendChild(el('div', { class: 'card card--tight', style: { background: 'var(--red-soft)', borderColor: 'var(--red)' } }, [
-        el('div', { class: 'small', style: { color: 'var(--red-dark)', fontWeight: '800' },
-          text: '⚠️ Perdiste ' + UI.count(r.lost, 'venta', 'ventas') + ' por falta de inventario o capacidad. Eso también daña tu reputación.' })
-      ]));
+      wrap.appendChild(el('div', { class: 'ua-error',
+        text: '⚠️ Perdiste ' + UI.count(r.lost, 'venta', 'ventas') + ' por falta de inventario o capacidad. Eso también daña tu reputación.' }));
     }
 
     wrap.appendChild(UI.btn(s.week >= CFG.weeks ? 'Ver resultado final' : 'Siguiente semana', {
@@ -532,7 +561,7 @@
   /* ------------------------- Final ------------------------- */
 
   function endScreen(s) {
-    var root = el('div', { class: 'screen screen--center' });
+    var root = el('div', { class: 'screen ua-sim ua-sim--fin' });
     var equity = s.equity == null ? 100 : s.equity;
     var miParte = Math.round(s.cumProfit * equity / 100);
     var won = miParte >= CFG.goalProfit;
@@ -542,31 +571,44 @@
     if (s.cumProfit > 0) w.Engine.award('sim-profit');
     w.Engine.award('sim-master');
 
-    root.appendChild(el('div', { class: 'mascot mascot--xl ' + (won ? 'is-party' : 'is-think'),
-      html: w.Mascot.svg(won ? 'money' : (survived ? 'happy' : 'sad')) }));
-    root.appendChild(el('h1', { class: 'h1', text: won ? '¡Negocio rentable!' : (survived ? 'Sobreviviste' : 'Cerraste en números rojos') }));
-    root.appendChild(el('p', { class: 'p', style: { maxWidth: '330px' },
-      text: won ? 'Superaste la meta de utilidad acumulada. Estas decisiones son las mismas que tomarás con dinero real.'
-                : (survived ? 'Terminaste con utilidad, aunque por debajo de la meta. Revisa qué semanas te costaron más.'
-                            : 'Perdiste dinero. Es exactamente para esto que existe el simulador: equivocarte aquí es gratis.') }));
-
-    root.appendChild(el('div', { class: 'grid-2', style: { width: '100%', marginTop: '10px' } }, [
-      UI.metric(equity < 100 ? 'Utilidad (tu ' + Math.round(equity) + '%)' : 'Utilidad acumulada',
-                UI.money(miParte), equity < 100 ? 'de ' + UI.money(s.cumProfit) : null),
-      UI.metric('Ingresos totales', UI.money(s.cumRevenue)),
-      UI.metric('Unidades vendidas', String(s.totalSales)),
-      UI.metric('Ventas perdidas', String(s.lostSales)),
-      UI.metric('Efectivo final', UI.money(s.cash)),
-      UI.metric('Reputación final', Math.round(s.reputation) + '%')
+    /* El final como pantalla de fin de partida: el letrero enorme sobre su
+       franja (el título enorme es blanco y necesita fondo propio en claro), las
+       cifras como .ua-dato y lo que enseña la partida en un panel. */
+    var titulo = won ? '¡Negocio rentable!' : (survived ? 'Sobreviviste' : 'Cerraste en números rojos');
+    var izq = el('div', { class: 'ua-sim__col' });
+    var der = el('div', { class: 'ua-sim__col' });
+    izq.appendChild(el('section', { class: 'ua-sim__fin' + (won ? ' is-gana' : '') }, [
+      el('div', { class: 'mascot mascot--xl ' + (won ? 'is-party' : 'is-think'),
+        html: w.Mascot.svg(won ? 'money' : (survived ? 'happy' : 'sad')) }),
+      el('h1', { class: 'vj-titulo-enorme ua-sim__fin-t' }, titulo.split(' ').map(function (p, i, a) {
+        return el('span', { text: p + (i < a.length - 1 ? ' ' : '') });
+      })),
+      el('p', { class: 'ua-sim__fin-p',
+        text: won ? 'Superaste la meta de utilidad acumulada. Estas decisiones son las mismas que tomarás con dinero real.'
+                  : (survived ? 'Terminaste con utilidad, aunque por debajo de la meta. Revisa qué semanas te costaron más.'
+                              : 'Perdiste dinero. Es exactamente para esto que existe el simulador: equivocarte aquí es gratis.') })
     ]));
 
-    root.appendChild(el('div', { class: 'card', style: { width: '100%', textAlign: 'left', marginTop: '12px' } }, [
-      el('div', { class: 'tiny', text: 'Lo que enseña tu partida' }),
-      el('ul', { style: { marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '8px' } },
-        lessonsFrom(s).map(function (t) { return el('li', { class: 'small', text: '· ' + t }); }))
+    izq.appendChild(el('div', { class: 'ua-sim__datos-fin' }, [
+      dato(equity < 100 ? 'Utilidad (tu ' + Math.round(equity) + '%)' : 'Utilidad acumulada', UI.money(miParte),
+           miParte >= 0 ? 'is-ok' : 'is-ko'),
+      dato('Ingresos totales', UI.money(s.cumRevenue)),
+      dato('Unidades vendidas', String(s.totalSales)),
+      dato('Ventas perdidas', String(s.lostSales)),
+      dato('Efectivo final', UI.money(s.cash)),
+      dato('Reputación final', Math.round(s.reputation) + '%')
+    ]));
+    if (equity < 100) izq.appendChild(el('p', { class: 'ua-sim__nota', text: 'Utilidad total del negocio: ' + UI.money(s.cumProfit) + '.' }));
+
+    der.appendChild(el('div', { class: 'ua-panel' }, [
+      el('h2', { class: 'ua-panel__k', text: 'Lo que enseña tu partida' }),
+      el('ul', { class: 'ua-sim__lecciones' },
+        lessonsFrom(s).map(function (t) { return el('li', { text: t }); }))
     ]));
 
-    root.appendChild(el('div', { class: 'col', style: { width: '100%', gap: '10px', marginTop: '14px' } }, [
+    root.appendChild(el('div', { class: 'ua-dos ua-sim__dos' }, [izq, der]));
+
+    der.appendChild(el('div', { class: 'col', style: { width: '100%', gap: '10px' } }, [
       UI.btn('Jugar de nuevo', {
         variant: 'brand', size: 'lg',
         onClick: function () {
@@ -575,7 +617,7 @@
           UI.Router.refresh();
         }
       }),
-      UI.btn('Volver a la ruta', { variant: 'ghost', onClick: function () { UI.Router.go('home'); } })
+      UI.btn('Volver a la calle', { variant: 'ghost', onClick: function () { UI.Router.go('home'); } })
     ]));
 
     return root;

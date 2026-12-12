@@ -101,22 +101,26 @@
 
   function render() {
     var K2 = K();
-    var root = el('div', { class: 'screen' });
+    var pagina = el('div', { class: 'screen ua-dec' });
+    /* Se entra desde la Plaza, así que volver por el historial deja al
+       usuario donde estaba. Si la pila está vacía —tras recargar— cae en la
+       Plaza, que es de donde debería haber venido. */
+    pagina.appendChild(UI.cabecera('Decora tu puesto', {
+      atras: function () { UI.Router.back('plaza'); }
+    }));
 
-    root.appendChild(el('div', { class: 'row', style: { gap: '12px', marginBottom: '2px' } }, [
-      /* Se entra desde la Plaza, así que volver por el historial deja al
-         usuario donde estaba. Si la pila está vacía —tras recargar— cae en la
-         Plaza, que es de donde debería haber venido. */
-      UI.backBtn(function () { UI.Router.back('plaza'); }),
-      el('h1', { class: 'h3', text: 'Decorar mi puesto' })
-    ]));
+    /* En compu: la vista previa fija a la izquierda y las opciones
+       (dec-rejilla) a la derecha. En teléfono, una columna como siempre. */
+    var izq = el('div', { class: 'ua-dec-izq' });
+    var root = el('div', { class: 'ua-dec-der' });
+    pagina.appendChild(el('div', { class: 'ua-dos ua-dec-dos' }, [izq, root]));
 
-    root.appendChild(UI.chispaDice('explicando',
+    izq.appendChild(UI.chispaDice('explicando',
       'Tu puesto se ve como tú quieras. Nada de esto cambia lo que dice: solo cómo se ve.'));
 
     /* ---------------- Vista previa ---------------- */
     var previa = el('div', { class: 'dec-previa' });
-    root.appendChild(previa);
+    izq.appendChild(previa);
     pintarPreview(previa);
 
     /* ---------------- Las cinco ranuras ---------------- */
@@ -149,7 +153,7 @@
       }
     }));
 
-    return root;
+    return pagina;
   }
 
   /* ==================================================================
@@ -213,7 +217,7 @@
       puede haber repintado entera por otra razón entremedias. */
   function refrescarMuestras(previa) {
     var e = PU().actual();
-    var raiz = previa && previa.parentNode;
+    var raiz = previa && ((previa.closest && previa.closest('.ua-dec')) || previa.parentNode);
     if (!raiz) return;
 
     Array.prototype.forEach.call(raiz.querySelectorAll('.dec-m--letrero'), function (m) {

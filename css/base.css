@@ -85,20 +85,32 @@ img, svg { display: block; max-width: 100%; }
   animation: floatGlow 28s var(--ease-in-out) infinite reverse;
 }
 html[data-theme="dark"] .stage__glow { opacity: .3; }
+/* «La calle» (v1.34.0): #phone llena la ventana y estas dos manchas quedarían
+   tapadas, pintando a ciegas. Se apagan aquí; el HTML se queda porque
+   splash.js y ui.js lo nombran. El tinte «visible» del negocio pasó a
+   #phone.con-barras (css/vj-app.css). */
+.stage__glow { display: none; }
 
 /* ------------------------- Teléfono ------------------------- */
 
+/* «La calle» (v1.34.0): se acabó la columna de teléfono centrada. #phone llena
+   siempre la ventana, sin marco, radio ni sombra. Las tres alturas van en
+   este orden: 100vh para quien no sabe más, --vj-alto (lo que de verdad se ve,
+   medido en js/app.js en <html> cuando no hay dvh: iOS 15.0 a 15.3) y 100dvh.
+   La colocación en ancho (barra a la izquierda) vive en css/vj-app.css. */
 .phone {
   position: relative;
-  width: min(var(--phone-w), 100vw);
-  height: min(940px, 100vh);
+  width: 100%;
+  height: 100vh;
+  height: var(--vj-alto, 100vh);
+  height: 100dvh;
   background: var(--bg);
   display: grid;
   grid-template-rows: auto 1fr auto;
   overflow: hidden;
   overflow-anchor: none;
-  box-shadow: var(--sh-pop);
-  border-radius: 34px;
+  box-shadow: none;
+  border-radius: 0;
   isolation: isolate;
 }
 
@@ -107,7 +119,6 @@ html[data-theme="dark"] .stage__glow { opacity: .3; }
 .phone > * { min-width: 0; }
 
 @media (max-width: 520px), (max-height: 700px) {
-  .phone { border-radius: 0; width: 100vw; height: 100dvh; box-shadow: none; }
   .stage { background: var(--bg); }
   .stage__glow { display: none; }
 }

@@ -1,0 +1,352 @@
+/* ==========================================================================
+   css/rincones-calle.css — bienvenida, material, compartir, personalizar, y
+   la cabecera, el revisar y el ancho de plaza, puesto e impulso.
+   Dueño: P6. Se carga después de css/vj-app.css (el kit) y antes de
+   css/juegos.css (docs/plan-interfaz.md, 3.12 a 3.18).
+   ========================================================================== */
+
+/* Reglas de la casa para esta hoja:
+   · Medidas en rem; nada de vh suelto. color-mix(), consultas de contenedor,
+     :has() y dvh solo dentro de @supports, con su respaldo plano antes.
+   · Lo que choca con plaza.css, puesto.css o impulso.css se escribe con
+     :where() para que la hoja propia siga mandando.
+   · El ancho va en UNA consulta, la del cascarón (UI.CONSULTA_ANCHO), al final. */
+
+
+/* ##########################################################################
+   1. BIENVENIDA (onboarding) — la plaza del barrio con Chispa grande
+   ########################################################################## */
+.ua-bienvenida { min-height: 100%; display: flex; flex-direction: column; background: var(--vj-fondo); }
+
+/* La caja de la escena tiene alto propio: .vj-esc es un contenedor de tamaño
+   y sin alto mediría 0 (plan 3.3 y 3.12). */
+.ua-bv-escena { position: relative; flex: none; overflow: hidden; height: 15rem; border-bottom: .2rem solid var(--vj-borde); }
+.ua-bv-paso .ua-bv-escena { height: 8.5rem; }
+.ua-bv-genera .ua-bv-escena { height: 11rem; }
+.ua-bv-escena > .mascot { position: absolute; left: 50%; bottom: .6rem; transform: translateX(-50%); }
+/* iOS 15 (sin consultas de contenedor): figura y piso de tamaño fijo */
+.ua-bv-escena .vj-esc { --vj-s-auto: 11rem; --vj-piso: 1.8rem; }
+.ua-bv-paso .ua-bv-escena .vj-esc { --vj-s-auto: 6.6rem; --vj-piso: 1.4rem; }
+.ua-bv-genera .ua-bv-escena .vj-esc { --vj-s-auto: 8.6rem; }
+@supports (container-type: size) {
+  .ua-bv-escena .vj-esc {
+    --vj-s-auto: min(100cqw, calc((100cqh - var(--vj-alza, 0px)) / .83));
+    --vj-piso: clamp(1.3rem, 9cqh, 3.4rem);
+  }
+}
+
+.ua-bv-lado {
+  display: flex; flex-direction: column; gap: .9rem; width: 100%; max-width: 34rem; margin: 0 auto;
+  padding: 1rem 1.1rem max(2rem, env(safe-area-inset-bottom, 0px));
+}
+.ua-bv-splash .ua-bv-lado { align-items: center; text-align: center; }
+.ua-bv-portada { display: flex; flex-direction: column; align-items: center; gap: .7rem; margin-top: -1.9rem; position: relative; z-index: 9; }
+.ua-bv-logo.vj-letrero { font-size: var(--ua-t-titulo); white-space: normal; transform: rotate(-3deg); }
+.ua-bv-tag { font-size: var(--ua-t-medio); font-weight: 900; color: var(--ink); letter-spacing: .02em; }
+.ua-bv-tag b { color: var(--brand); }
+.ua-bv-promesa { max-width: 24rem; font-size: var(--ua-t-medio); font-weight: 800; line-height: 1.4; color: var(--ink); }
+.ua-bv-promesa b { color: var(--brand); }
+.ua-bv-botones { display: grid; gap: .6rem; width: 100%; max-width: 24rem; }
+.ua-bv-nota { max-width: 26rem; font-size: var(--ua-t-chico); font-weight: 800; line-height: 1.5; color: var(--ink-2); }
+.ua-bv-cifras { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
+.ua-bv-cifra.vj-ficha { flex-direction: column; gap: 0; min-height: 3.6rem; padding: .3rem .9rem; border-radius: 1rem; line-height: 1.1; }
+.ua-bv-cifra b { font-size: var(--ua-t-grande); color: var(--brand); }
+.ua-bv-cifra small { font-size: .75rem; }
+
+/* arriba de cada paso: volver y las casillas de avance */
+.ua-bv-head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; min-height: var(--vj-toque); }
+.ua-bv-head__hueco { width: var(--vj-toque); }
+.ua-bv-avance.vj-ficha { padding: 0 .7rem; }
+.ua-bv-avance .vj-casilla { width: 1.6rem; height: 1.6rem; font-size: .8rem; }
+.ua-bv-avance .vj-casilla.ua-bv-casilla--hoy { opacity: 1; border-style: solid; color: var(--brand); }
+
+/* la caja de diálogo de Chispa: su colita apunta a la plaza, arriba */
+.ua-bv-dialogo.vj-dialogo { margin-top: .6rem; --vj-cola: 50%; }
+.ua-bv-q { font-size: var(--ua-t-grande); font-weight: 900; line-height: 1.2; color: var(--ink); }
+.ua-bv-para { font-size: var(--ua-t-base); font-weight: 800; line-height: 1.45; color: var(--ink-2); }
+
+/* Las formas de contestar las pinta js/core/captura.js con sus propias
+   clases (y css/captura.css). Aquí solo se visten desde el padre, sin clases
+   nuevas: tarjetas y respuestas rápidas como fichas gordas de juego, y el
+   micrófono grande, redondo y con su sombra dura. */
+.ua-bienvenida .cap__chip {
+  border: .18rem solid var(--vj-carta-borde); border-radius: 999px; background: var(--vj-carta); color: var(--ink);
+  box-shadow: 0 .3rem 0 var(--vj-carta-borde); font-weight: 900; min-height: var(--vj-toque);
+}
+.ua-bienvenida .cap__chip.is-selected { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-dark); box-shadow: 0 .3rem 0 var(--brand-dark); }
+.ua-bienvenida .voz__btn {
+  width: 7.5rem; height: 7.5rem; border: .22rem solid var(--vj-borde);
+  box-shadow: 0 .45rem 0 var(--brand-dark), 0 0 0 .45rem var(--brand-soft);
+}
+.ua-bienvenida .voz__btn.is-on { box-shadow: 0 .45rem 0 var(--red-dark), 0 0 0 .45rem var(--red-soft); }
+.ua-bienvenida .voz__btn:active { transform: translateY(.3rem); box-shadow: 0 .15rem 0 var(--brand-dark); }
+.ua-bienvenida .voz__estado { font-weight: 900; }
+.ua-bienvenida .mic { width: var(--vj-toque); height: var(--vj-toque); border: .18rem solid var(--vj-carta-borde); background: var(--vj-carta); box-shadow: 0 .25rem 0 var(--vj-carta-borde); }
+.ua-bienvenida .cap__otra { font-weight: 900; color: var(--ink-2); text-decoration: underline; text-underline-offset: .2em; }
+.ua-bienvenida .cap__pie { display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem .6rem; }
+
+/* «Esto entendí» y el nombre */
+.ua-bv-campo { margin-top: .4rem; }
+
+/* generando: la lista que se va sellando y el «Déjame pensarlo» */
+.ua-bv-titulo.vj-letrero { align-self: center; font-size: var(--ua-t-grande); white-space: normal; text-align: center; transform: rotate(-3deg); margin: -1.6rem 0 .4rem; position: relative; z-index: 9; }
+.ua-bv-lista.route-anim { gap: .55rem; }
+.ua-bv-lista .route-line {
+  border: .18rem solid var(--vj-carta-borde); border-radius: 1rem; background: var(--vj-carta); color: var(--ink);
+  box-shadow: 0 .25rem 0 var(--vj-carta-borde); font-weight: 900; font-size: var(--ua-t-base); padding: .6rem .8rem;
+}
+.ua-bv-lista .route-line.is-done { border-color: var(--green-dark); background: var(--green-soft); color: var(--green-dark); box-shadow: 0 .25rem 0 var(--green-dark); }
+.ua-bv-final { justify-self: center; align-self: center; text-align: center; }
+.ua-bv-resumen { font-size: var(--ua-t-base); font-weight: 800; line-height: 1.45; color: var(--ink); }
+
+/* teléfono bajo (iPhone SE, 320×568): la plaza se encoge */
+@media (max-height: 640px) {
+  .ua-bv-escena { height: 10rem; }
+  .ua-bv-paso .ua-bv-escena { height: 5.5rem; }
+  .ua-bv-genera .ua-bv-escena { height: 7rem; }
+  .ua-bv-escena .vj-esc { --vj-s-auto: 7.5rem; }
+  .ua-bv-paso .ua-bv-escena .vj-esc { --vj-s-auto: 4.4rem; --vj-piso: 1rem; }
+}
+
+
+/* ##########################################################################
+   2. PERSONALIZAR — vista previa, intensidad, muestrario y accesorios
+   Dentro de .neg-swatch y .neg-preview se usa var(--neg-acento*) DIRECTO:
+   cada uno lleva su propio data-negocio y así cada punto sale de su color
+   (plan 2.4). Nunca --ua-neg aquí.
+   ########################################################################## */
+.ua-per__dos { display: flex; flex-direction: column; gap: 1rem; }
+.ua-per__vista, .ua-per__ajustes { display: flex; flex-direction: column; gap: .9rem; min-width: 0; }
+.ua-per__intro { font-weight: 800; color: var(--ink-2); }
+
+.ua-per .neg-preview {
+  border: .2rem solid var(--vj-borde); border-radius: 1.4rem; background: var(--vj-panel);
+  box-shadow: 0 .4rem 0 var(--vj-borde); padding: 1rem;
+}
+.ua-per .neg-preview__hero {
+  border-radius: 1rem; border: .18rem solid var(--neg-acento-dark); box-shadow: 0 .3rem 0 var(--neg-acento-dark);
+  background: linear-gradient(140deg, var(--neg-acento), var(--neg-acento-2));
+}
+.ua-per .neg-preview__hero h3 { font-size: var(--ua-t-grande); text-transform: uppercase; letter-spacing: .02em; }
+.ua-per .neg-preview__hero p { font-size: var(--ua-t-chico); font-weight: 900; }
+
+/* el muestrario: fichas grandes, una por color */
+.ua-per__muestras { display: grid; gap: .6rem; }
+.ua-per .neg-swatch {
+  gap: .8rem; min-height: 4rem; padding: .7rem .9rem; border-radius: 1.1rem;
+  background: var(--vj-carta); border: .18rem solid var(--vj-carta-borde); box-shadow: 0 .3rem 0 var(--vj-carta-borde);
+  transition: transform .08s;
+}
+.ua-per .neg-swatch:active { transform: translateY(.25rem); box-shadow: 0 .05rem 0 var(--vj-carta-borde); }
+.ua-per .neg-swatch.is-selected {
+  border-color: var(--neg-acento); background: var(--neg-acento-soft); box-shadow: 0 .3rem 0 var(--neg-acento-dark);
+}
+.ua-per .neg-swatch__dot {
+  width: 2.6rem; height: 2.6rem; border: .18rem solid var(--neg-acento-dark);
+  background: linear-gradient(140deg, var(--neg-acento), var(--neg-acento-2));
+  box-shadow: inset 0 0 0 .18rem rgba(255, 255, 255, .35), 0 .18rem 0 var(--neg-acento-dark);
+}
+.ua-per .neg-swatch.is-selected .neg-swatch__dot::after {
+  content: '\2713'; display: grid; place-items: center; width: 100%; height: 100%;
+  color: #fff; font-size: 1.2rem; font-weight: 900; text-shadow: 0 .1rem 0 rgba(0, 0, 0, .35);
+}
+.ua-per .neg-swatch__t { font-size: var(--ua-t-base); }
+.ua-per .neg-swatch__s { font-size: var(--ua-t-chico); color: var(--ink-2); }
+
+/* accesorios: fichas de 44 px; la elegida con el borde del negocio */
+.ua-per__acc .chip { min-height: var(--vj-toque); padding: 0 1rem; font-size: .95rem; cursor: pointer; }
+.ua-per__acc .chip[aria-pressed="true"] { border-color: var(--neg-acento); box-shadow: 0 .25rem 0 var(--neg-acento-dark); }
+.ua-per__interruptor.chip { min-height: var(--vj-toque); padding: 0 1rem; }
+.ua-per .neg-aplica .small { color: var(--ink); }
+
+/* ##########################################################################
+   3. LA PLAZA — cabecera, revisar la vitrina y la charla
+   plaza.css (con sus --pz-* y su cortafuegos de --neg-*) se carga DESPUÉS de
+   esta hoja y no se toca: lo de aquí va con :where() para que, si choca,
+   siga mandando plaza.css.
+   ########################################################################## */
+.ua-pz-izq, .ua-pz-der { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.ua-pz-dialogo.vj-dialogo { margin-top: .8rem; }
+.ua-pz-plaza .ua-cabecera { position: relative; z-index: 3; }
+.ua-pz-mio { display: flex; flex-direction: column; min-width: 0; }
+/* Chispa se apoya en tu puesto (margen negativo en línea): sin hueco entre los dos */
+.ua-pz-mio > .puesto + * { margin-top: 1rem; }
+
+/* cada línea editable, como renglón de libreta con su lápiz de 44 px */
+:where(.ua-pz-revisar) .vit-fila.ua-renglon { align-items: center; gap: .7rem; min-height: 3.4rem; cursor: pointer; }
+:where(.ua-pz-revisar) .vit-fila__et { font-size: .75rem; }
+:where(.ua-pz-revisar) .vit-fila__val { font-size: var(--ua-t-base); }
+:where(.ua-pz-revisar) .vit-fila__lapiz.ua-renglon__lapiz { border-radius: .8rem; font-size: 1.1rem; }
+:where(.ua-pz-revisar) .vit-fila:active .ua-renglon__lapiz { transform: translateY(.2rem); }
+:where(.ua-pz-revisar) .ua-pz-lista { padding-left: 1rem; padding-right: 1rem; }
+
+/* la charla: en teléfono, la plaza de fondo no se pinta */
+.ua-pz-charla { position: relative; }
+.ua-pz-fondo { display: none; }
+
+/* ##########################################################################
+   4. IMPULSO — cabecera y vestido heredado. impulso.css (sus reglas de
+   honestidad: «gratis» arriba, sin prisa, sin cuenta atrás) no se toca.
+   ########################################################################## */
+.ua-imp-izq, .ua-imp-der { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+/* «todavía no» (Impulso y Material listo): el vacío del kit, a la medida de una
+   tarjeta y centrado; en la compu ya no es un campo enorme con un botón de 1190 px */
+.ua-vacio.ua-rincon-vacio { width: 100%; max-width: 34rem; margin: .6rem auto 0; padding-top: 2.2rem; }
+.ua-rincon-vacio > .mascot { margin-bottom: .2rem; }
+
+/* ##########################################################################
+   5. MATERIAL LISTO — cartas para elegir, el texto en su carta y la nota de
+   Chispa cuando falta un dato
+   ########################################################################## */
+.ua-mat .ua-cabecera .imp-sel { flex: none; margin-left: auto; }
+/* teléfono: las cartas en una fila que se desliza (en compu, rejilla: §9) */
+.ua-mat-cartas.ua-rejilla {
+  display: grid; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(12rem, 72%);
+  overflow-x: auto; padding: .2rem .1rem .6rem; scroll-snap-type: x mandatory;
+}
+.ua-mat-elige.vj-carta {
+  display: flex; align-items: center; gap: .7rem; min-height: 4.2rem; padding: .7rem .9rem; text-align: left;
+  scroll-snap-align: start; cursor: pointer;
+}
+.ua-mat-elige__ico { flex: none; font-size: 1.6rem; line-height: 1; }
+.ua-mat-elige__t { display: flex; flex-direction: column; gap: .1rem; min-width: 0; }
+.ua-mat-elige__t b { font-size: var(--ua-t-base); font-weight: 900; line-height: 1.2; }
+.ua-mat-elige__t small { font-size: var(--ua-t-chico); font-weight: 800; color: var(--ink-2); line-height: 1.3; }
+/* lo que todavía no está listo se ve, apagado y diciendo que falta algo */
+.ua-mat-elige.is-falta { border-style: dashed; box-shadow: none; }
+.ua-mat-elige.is-falta .ua-mat-elige__ico { opacity: .55; }
+
+/* el texto, en su carta: se lee, no se toca */
+.ua-mat-carta.vj-carta { display: block; cursor: default; }
+.ua-mat-carta.vj-carta:active { transform: none; box-shadow: 0 .38rem 0 var(--vj-carta-borde); }
+.ua-mat-carta__k { font-weight: 900; color: var(--ink-2); }
+.ua-mat .imp-mat { font-size: var(--ua-t-base); line-height: 1.5; }
+.ua-mat-falta { margin-top: .6rem; display: flex; flex-direction: column; gap: .7rem; }
+.ua-mat-falta .tiny { color: inherit; opacity: .85; }
+/* los títulos largos (Material listo para usar) no ocupan media pantalla en teléfono */
+.ua-mat .ua-cabecera__t { font-size: var(--ua-t-grande); }
+
+/* ##########################################################################
+   6. DECORA TU PUESTO — puesto.css (cada pieza con su regla) no se toca
+   ########################################################################## */
+.ua-dec-izq, .ua-dec-der { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+
+/* Rótulos chicos de la Plaza y de Decora tu puesto: de 10-11 px a la letra chica del
+   kit (13 px) y los grises en --ink-2 (daban 3.03 a 1). plaza.css y puesto.css se
+   cargan DESPUÉS de esta hoja: por eso cada regla lleva la clase de la pantalla. */
+:where(body:not([data-pantalla="lesson"])) .ua-pz-revisar .vit-fila__et,
+:where(body:not([data-pantalla="lesson"])) .ua-pz-plaza .vit-fila__et { font-size: var(--ua-t-chico); letter-spacing: .04em; color: var(--ink-2); }
+:where(body:not([data-pantalla="lesson"])) .ua-pz-revisar .puesto__sector,
+:where(body:not([data-pantalla="lesson"])) .ua-pz-plaza .puesto__sector,
+:where(body:not([data-pantalla="lesson"])) .ua-dec .puesto__sector { font-size: var(--ua-t-chico); letter-spacing: .04em; }
+:where(body:not([data-pantalla="lesson"])) .ua-pz-revisar .puesto__mio,
+:where(body:not([data-pantalla="lesson"])) .ua-pz-plaza .puesto__mio,
+:where(body:not([data-pantalla="lesson"])) .ua-dec .puesto__mio { font-size: var(--ua-t-chico); letter-spacing: .04em; color: #a83c00; }
+/* la etiqueta «Tu puesto» creció: el toldo le guarda más sitio para no pisar el rótulo */
+:where(body:not([data-pantalla="lesson"])) .ua-pz-revisar .puesto--tuyo .puesto__toldo,
+:where(body:not([data-pantalla="lesson"])) .ua-pz-plaza .puesto--tuyo .puesto__toldo,
+:where(body:not([data-pantalla="lesson"])) .ua-dec .puesto--tuyo .puesto__toldo { padding-right: 7.2rem; }
+:where(body:not([data-pantalla="lesson"])) .ua-dec .dec-op__n { font-size: var(--ua-t-chico); }
+:where(body:not([data-pantalla="lesson"])) .ua-dec .dec-op.is-on .dec-op__n { color: #a83c00; }
+html[data-theme="dark"] :where(body:not([data-pantalla="lesson"])) .ua-dec .dec-op.is-on .dec-op__n { color: #ff9a5c; }
+
+
+/* ##########################################################################
+   7. COMPARTE (hoja) — estilos como fichas, la vista previa en su panel
+   ########################################################################## */
+:where(body:not([data-pantalla="lesson"])) .ua-comp-estilo {
+  min-height: var(--vj-toque); border-radius: 999px; border: .2rem solid var(--vj-borde);
+  box-shadow: 0 .3rem 0 var(--vj-borde); font-weight: 900; transition: transform .08s;
+}
+:where(body:not([data-pantalla="lesson"])) .ua-comp-estilo:active { transform: translateY(.25rem); box-shadow: 0 .05rem 0 var(--vj-borde); }
+:where(body:not([data-pantalla="lesson"])) .ua-comp-estilo.is-sel { border-color: var(--brand); box-shadow: 0 .3rem 0 var(--brand-dark), 0 0 0 .2rem var(--brand-soft); }
+:where(body:not([data-pantalla="lesson"])) .ua-comp-lienzo.vj-panel { padding: .6rem; }
+/* el pie de la hoja: «Compartir» a todo lo ancho y, debajo, «Descargar» y «Cerrar» lado a lado;
+   con los tres botones apilados (de 52 px) el pie se comía la vista previa, sobre todo en la compu */
+.ua-comp-pie { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.ua-comp-pie > :first-child { grid-column: 1 / -1; }
+.ua-comp-lienzo .ua-cargando { min-height: 12rem; justify-content: center; }
+
+/* ##########################################################################
+   8. «REDUCIR MOVIMIENTO» — sin hundidos ni entradas animadas en lo de aquí
+   ########################################################################## */
+@media (prefers-reduced-motion: reduce) {
+  .ua-per .neg-swatch, :where(body:not([data-pantalla="lesson"])) .ua-comp-estilo { transition: none; }
+  .ua-bv-lista .route-line { animation: none; }
+  .ua-mat-cartas.ua-rejilla { scroll-behavior: auto; }
+}
+
+/* ##########################################################################
+   9. ANCHO (compu, tableta acostada) — la consulta del cascarón, una sola
+   ########################################################################## */
+@media (min-width: 700px) and (min-aspect-ratio: 1/1) and (min-height: 540px) {
+  /* bienvenida: la plaza a la izquierda a toda altura; a la derecha, la caja */
+  .ua-bienvenida { flex-direction: row; height: 100%; min-height: 0; }
+  .ua-bv-escena, .ua-bv-paso .ua-bv-escena, .ua-bv-genera .ua-bv-escena {
+    flex: 1 1 auto; height: 100%; border-bottom: 0; border-right: .2rem solid var(--vj-borde);
+  }
+  .ua-bv-escena .vj-esc, .ua-bv-paso .ua-bv-escena .vj-esc, .ua-bv-genera .ua-bv-escena .vj-esc { --vj-s-auto: 18rem; --vj-piso: 3rem; }
+  @supports (container-type: size) {
+    .ua-bv-escena .vj-esc, .ua-bv-paso .ua-bv-escena .vj-esc, .ua-bv-genera .ua-bv-escena .vj-esc {
+      --vj-s-auto: min(70cqw, calc(100cqh * .6)); --vj-piso: clamp(2rem, 8cqh, 4rem);
+    }
+  }
+  .ua-bv-lado {
+    flex: none; width: clamp(24rem, 40%, 34rem); max-width: none; margin: 0; overflow-y: auto;
+    justify-content: safe center; padding: 1.4rem 1.6rem;
+  }
+  .ua-bv-paso .ua-bv-lado { justify-content: flex-start; }
+  .ua-bv-portada, .ua-bv-titulo.vj-letrero { margin-top: 0; }
+  .ua-bv-dialogo.vj-dialogo { --vj-cola: 1.4rem; }
+
+  /* personalizar: la vista previa fija a la izquierda, los ajustes a la derecha */
+  .ua-per { max-width: 72rem; width: 100%; margin: 0 auto; }
+  .ua-per__dos { display: grid; grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); gap: 1.6rem; align-items: start; }
+  .ua-per__vista { position: sticky; top: 0; }
+  .ua-per__muestras { grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); }
+
+  /* plaza — revisar: Chispa y el puesto fijos a la izquierda, la lista a la derecha (40rem máx.) */
+  .ua-pz-revisar { width: 100%; max-width: 72rem; margin: 0 auto; }
+  .ua-pz-dos.ua-dos { grid-template-columns: minmax(0, 26rem) minmax(0, 40rem); justify-content: center; align-items: start; gap: 2rem; }
+  .ua-pz-izq { position: sticky; top: 0; }
+
+  /* plaza — la plaza: tu puesto fijo a la izquierda, lo demás corre a la derecha */
+  .ua-pz-plaza .plaza__cont {
+    display: grid; grid-template-columns: minmax(0, 26rem) minmax(0, 40rem); justify-content: center;
+    column-gap: 2rem; row-gap: 0; align-items: start;
+  }
+  .ua-pz-plaza .plaza__cont > * { grid-column: 2; margin-bottom: 1rem; }
+  .ua-pz-plaza .plaza__cont > .ua-cabecera { grid-column: 1 / -1; }
+  .ua-pz-plaza .plaza__cont > .ua-pz-mio { grid-column: 1; grid-row: 2 / span 40; position: sticky; top: 1rem; }
+  .ua-pz-plaza .plaza__cont > .camino--baja, .ua-pz-plaza .plaza__cont > .camino--largo, .ua-pz-plaza .plaza__cont > .grow { display: none; }
+
+  /* plaza — la charla: columna de lectura de 48rem con la plaza de fondo a los lados */
+  .ua-pz-charla { height: 100%; overflow: hidden; }
+  .ua-pz-fondo { display: block; position: absolute; inset: 0; z-index: 0; isolation: isolate; }
+  .ua-pz-fondo .vj-fig { display: none; }
+  .ua-pz-fondo .vj-esc { --vj-s-auto: 16rem; }
+  .ua-pz-col.screen {
+    position: relative; z-index: 1; width: 100%; max-width: 48rem; height: 100%; margin: 0 auto; overflow-y: auto;
+    background: var(--vj-fondo); border-left: .2rem solid var(--vj-borde); border-right: .2rem solid var(--vj-borde);
+  }
+
+  /* impulso: Chispa con su halo y «gratis» a la izquierda; beneficios, precio y botones a la derecha */
+  .ua-imp { width: 100%; max-width: 66rem; margin: 0 auto; }
+  .ua-imp-dos.ua-dos { grid-template-columns: minmax(0, 26rem) minmax(0, 34rem); justify-content: center; align-items: start; gap: 2.4rem; }
+  .ua-imp-izq { position: sticky; top: 0; padding-top: 1rem; }
+
+  /* materiales: todas las cartas a la vista, en rejilla */
+  .ua-mat { width: 100%; max-width: 64rem; margin: 0 auto; }
+  .ua-mat-cartas.ua-rejilla { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); overflow: visible; }
+
+  .ua-mat > .btn { align-self: center; width: 100%; max-width: 26rem; }
+  .ua-imp-izq .imp__sello { transform: scale(1.5); margin: 2rem 0 2.2rem; }
+  .ua-mat .ua-cabecera__t { font-size: var(--ua-t-titulo); }
+
+  /* decora tu puesto: la vista previa fija a la izquierda, la rejilla de opciones a la derecha */
+  .ua-dec { width: 100%; max-width: 70rem; margin: 0 auto; }
+  .ua-dec-dos.ua-dos { grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); align-items: start; gap: 2rem; }
+  .ua-dec-izq { position: sticky; top: 0; }
+  .ua-dec .dec-rejilla { grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); }
+}
+/* fin del ancho */

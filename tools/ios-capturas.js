@@ -76,6 +76,8 @@ const PERFIL = `
     s.profile.name = 'Ana'; s.profile.idea = 'Velas aromáticas hechas a mano con cera de soya';
     s.onboarded = true; s.xp = 640; s.coins = 340; s.streak = 12; s.bestStreak = 12;
     s.xpToday = 30; s.xpTodayDay = Store.today(); s.lastDay = Store.today();
+    // El aviso «El nivel 1 ahora se juega» es para quien ya usaba la app: en la tienda tapa la calle.
+    s.settings.juegosAvisado = true;
     ['n1-01','n1-02','n1-03','n1-04','n1-05','n1-06','n1-07'].forEach(function (id, i) {
       s.lessons[id] = { done: true, score: 100, stars: i % 3 === 0 ? 2 : 3, at: Date.now() - (7 - i) * 864e5, attempts: 1 };
     });

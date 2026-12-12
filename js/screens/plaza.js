@@ -387,18 +387,24 @@
 
   function pantallaRevisar(p) {
     var P2 = P();
-    var root = el('div', { class: 'screen' });
+    var pagina = el('div', { class: 'screen ua-pz ua-pz-revisar' });
 
-    root.appendChild(el('div', { class: 'row', style: { gap: '12px' } }, [
-      UI.backBtn(function () { UI.Router.back('business'); }),
-      el('h1', { class: 'h3', text: P2.abierta() ? 'Mi vitrina' : 'Esto es lo que verían' })
-    ]));
+    pagina.appendChild(UI.cabecera('La Plaza', {
+      sub: P2.abierta() ? 'Mi vitrina' : 'Esto es lo que verían',
+      atras: function () { UI.Router.back('business'); }
+    }));
 
-    root.appendChild(UI.chispaDice('explicando',
-      'Lo armé con lo que ya me contaste. Cámbialo hasta que suene a ti.'));
+    /* En compu, dos columnas: Chispa y el puesto fijos a la izquierda; las
+       líneas y los botones a la derecha. En teléfono, el mismo orden de
+       siempre, en una columna. */
+    var izq = el('div', { class: 'ua-pz-izq' });
+    var root = el('div', { class: 'ua-pz-der' });
+    pagina.appendChild(el('div', { class: 'ua-dos ua-pz-dos' }, [izq, root]));
+
+    izq.appendChild(dialogoChispa('Lo armé con lo que ya me contaste. Cámbialo hasta que suene a ti.'));
 
     var v = p.vitrina;
-    if (v) root.appendChild(puesto(v, { mio: true }));
+    if (v) izq.appendChild(puesto(v, { mio: true }));
 
     /* Las líneas, una por una. Se tocan para corregirlas: es la misma forma
        que ya tiene Mi Emprendimiento, así que no hay nada nuevo que aprender.
@@ -407,12 +413,12 @@
        arriba. Sí, se repiten — y aun así van: la promesa dice «lo ves entero
        antes, y lo puedes cambiar», y sin estas dos filas el nombre del
        negocio y lo que hace eran justo lo único que no se podía tocar. */
-    var lista = el('div', { class: 'card card--tight', style: { paddingTop: '6px', paddingBottom: '6px' } });
+    var lista = el('div', { class: 'card card--tight ua-pz-lista', style: { paddingTop: '6px', paddingBottom: '6px' } });
     P2.EDITABLES.forEach(function (k) {
       lista.appendChild(filaEditable(k, v ? v[k] : ''));
     });
-    lista.appendChild(el('div', { class: 'vit-fila' }, [
-      el('span', { class: 'grow', style: { minWidth: '0' } }, [
+    lista.appendChild(el('div', { class: 'vit-fila ua-renglon' }, [
+      el('span', { class: 'grow ua-renglon__t', style: { minWidth: '0' } }, [
         el('span', { class: 'vit-fila__et', text: P2.ETIQUETAS.etapa }),
         el('div', { class: 'vit-fila__val', text: P2.etapaCorta(v) || 'Sin definir' })
       ])
@@ -476,7 +482,15 @@
       }));
     }
 
-    return root;
+    return pagina;
+  }
+
+  /** Chispa habla en su caja de diálogo de la calle, con su placa. */
+  function dialogoChispa(texto) {
+    return el('section', { class: 'vj-dialogo ua-pz-dialogo', 'data-quien': 'chispa' }, [
+      el('span', { class: 'vj-dialogo__placa', 'aria-hidden': 'true', text: 'Chispa' }),
+      el('p', { class: 'vj-dialogo__t', text: texto })
+    ]);
   }
 
   function juntar(lista) {
@@ -487,15 +501,15 @@
 
   function filaEditable(clave, valor) {
     var P2 = P();
-    return el('button', { class: 'vit-fila', type: 'button', onclick: function () { editar(clave); } }, [
-      el('span', { class: 'grow', style: { minWidth: '0' } }, [
+    return el('button', { class: 'vit-fila ua-renglon', type: 'button', onclick: function () { editar(clave); } }, [
+      el('span', { class: 'grow ua-renglon__t', style: { minWidth: '0' } }, [
         el('span', { class: 'vit-fila__et', text: P2.ETIQUETAS[clave] }),
         el('div', {
           class: 'vit-fila__val' + (valor ? '' : ' is-falta'),
           text: valor || 'Todavía no lo has escrito'
         })
       ]),
-      el('span', { class: 'vit-fila__lapiz', text: '✍️' })
+      el('span', { class: 'vit-fila__lapiz vj-btn vj-btn--sec vj-btn--icono ua-renglon__lapiz', 'aria-hidden': 'true', text: '✍️' })
     ]);
   }
 
@@ -707,10 +721,19 @@
 
     traerVecinos();
 
-    var root = el('div', { class: 'screen plaza' });
+    var root = el('div', { class: 'screen plaza ua-pz-plaza' });
     montarMundo(root);
 
     var cont = el('div', { class: 'plaza__cont' });
+    cont.appendChild(UI.cabecera('La Plaza', {
+      sub: 'Tu puesto y quién anda cerca',
+      atras: function () { UI.Router.back('business'); }
+    }));
+
+    /* Tu puesto, lo que lo acompaña y los sitios libres van juntos: en
+       teléfono, en el mismo lugar de siempre; en compu, fijos a la izquierda
+       mientras la lista corre a la derecha. */
+    var mio = el('div', { class: 'ua-pz-mio' });
 
     /* Las recomendaciones, si las hay. Se calculan aquí y no antes porque
        dependen de la vitrina aprobada, que puede haber cambiado. */
@@ -768,19 +791,20 @@
       /* El camino que sale de la plaza. Apagado, porque no lleva a nadie
          todavía: lo único que hace es llevar tu puesto a donde ya estás. */
       cont.appendChild(el('div', { class: 'camino camino--largo', style: { marginBottom: '-2px' } }));
-      cont.appendChild(el('div', {
+      mio.appendChild(el('div', {
         class: 'mascot mascot--md',
         style: { margin: '0 auto -14px', position: 'relative', zIndex: '3' },
         html: w.Mascot.svg('neutral', { etiqueta: 'Chispa en tu puesto' })
       }));
     }
 
-    if (v) cont.appendChild(puesto(v, { mio: true, aura: !recs.length }));
+    if (v) mio.appendChild(puesto(v, { mio: true, aura: !recs.length }));
 
     /* El sitio que hay al lado del tuyo. Va justo debajo del puesto y no al
        final de la pantalla: una plaza es tu puesto Y lo que tiene alrededor,
        y ponerlo detrás de todo lo demás lo convertiría en un pie de página. */
-    if (v) cont.appendChild(sitiosLibres());
+    if (v) mio.appendChild(sitiosLibres());
+    cont.appendChild(mio);
 
     /* Los que ya saludó. Van en su propia sección, debajo de tu puesto, y no
        mezclados con las recomendaciones: los huecos de arriba son para gente
@@ -1102,14 +1126,25 @@
   }
 
   function pantallaCharla() {
-    var root = el('div', { class: 'screen' });
+    var root = el('div', { class: 'screen ua-pz ua-pz-col' });
     var c = charlaActual;
 
+    /* En compu la charla es una columna de lectura centrada y a los lados se
+       ve la plaza del barrio de fondo. En teléfono la plaza no se pinta. */
+    var esc = null;
+    try { esc = (w.Barrio && w.Barrio.escena) ? w.Barrio.escena('plaza', { cara: 'happy' }) : null; }
+    catch (e) { esc = null; }
+    var pagina = el('div', { class: 'ua-pz-charla' }, [
+      esc ? el('div', { class: 'ua-pz-fondo vj-escena', 'aria-hidden': 'true' }, [esc.node]) : null,
+      root
+    ]);
+
     if (!c) {
+      root.appendChild(UI.cabecera('La Plaza', { atras: function () { UI.Router.go('plaza', {}, 'back'); } }));
       root.appendChild(UI.chispaDice('explicando', 'Esa conversación ya no está.'));
       root.appendChild(UI.btn('Volver a la Plaza', { variant: 'brand',
         onClick: function () { UI.Router.go('plaza', {}, 'back'); } }));
-      return root;
+      return pagina;
     }
 
     /* «Más opciones» va en la cabecera y no al final del hilo, que es donde
@@ -1118,19 +1153,21 @@
        poder pararlo. Arriba se ve siempre, también mientras carga o si la
        conversación ya está cerrada: denunciar u ocultar sigue teniendo
        sentido entonces. */
-    root.appendChild(el('div', { class: 'row pz-cabecera', style: { gap: '12px' } }, [
-      UI.backBtn(function () { UI.Router.go('plaza', {}, 'back'); }),
-      el('h1', { class: 'h3 pz-cabecera__t', text: c.otro.negocio || c.otro.producto || 'Conversación' }),
-      c.otro.id ? botonMas(c.otro, c.id) : null
-    ]));
+    var cab = UI.cabecera('La Plaza', {
+      sub: c.otro.negocio || c.otro.producto || 'Conversación',
+      atras: function () { UI.Router.go('plaza', {}, 'back'); }
+    });
+    cab.className += ' pz-cabecera';
+    if (c.otro.id) cab.appendChild(botonMas(c.otro, c.id));
+    root.appendChild(cab);
 
     if (c.cargando) {
       root.appendChild(UI.chispaDice('pensando', 'Abriendo la conversación…'));
-      return root;
+      return pagina;
     }
     if (c.fallo) {
       root.appendChild(UI.chispaDice('acompanando', c.fallo));
-      return root;
+      return pagina;
     }
 
     root.appendChild(UI.chispaDice('explicando',
@@ -1153,7 +1190,7 @@
       root.appendChild(el('div', { class: 'tiny t-center',
         style: { textTransform: 'none', letterSpacing: '0' },
         text: 'Esta conversación está cerrada.' }));
-      return root;
+      return pagina;
     }
 
     var caja = el('textarea', { class: 'textarea', rows: '3', maxlength: '1200',
@@ -1171,7 +1208,7 @@
       });
     } }));
 
-    return root;
+    return pagina;
   }
 
   /* ------------------------- Más opciones -------------------------

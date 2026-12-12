@@ -293,27 +293,39 @@ momento y no se guarda; de Impulso solo se guarda cuántas preguntas van.
 
 ### Notas para el revisor (en inglés)
 
-Cambia el correo y el código por los que pusiste en el paso 1.
+El correo y el código del revisor no se escriben aquí: van en «Información de inicio de sesión» de la versión, en App Store Connect, y cada versión nueva los hereda.
 
-Estas notas son para la 1.0.1 en adelante. La 1.0, mandada a revisión el 27 de octubre de 2026, todavía tenía los ajustes al final del Perfil, sin «Más opciones» en La Plaza. Cada vez que una versión cambie un camino, se reescriben aquí antes de mandarla.
+Estas notas son las de la 1.0.3 (la interfaz «La calle»). Cada vez que una versión cambie un camino, se reescriben aquí antes de mandarla. Historia: la 1.0 (27 de octubre de 2026) tenía los ajustes al final del Perfil; la 1.0.1 los subió a la primera fila y agregó «Más opciones» en La Plaza; la 1.0.2 volvió juego el nivel 1; la 1.0.3 cambió la interfaz entera y dejó «Ajustes» como botón en la credencial del Perfil.
 
 ```
 Emprendo is a free business-learning app in Spanish. All lessons, challenges, the simulator and the mentor ("Chispa") work without an account and offline. On first launch, tap "Registrar mi idea" and answer four short questions.
 
-OPTIONAL ACCOUNT — only for "La Plaza", a space where small businesses show a market stall. To sign in: Negocio tab > "La Plaza" > "Ver mi vitrina" > "Así está bien" > "Entrar con mi correo".
-Email: REVISION_EMAIL_HERE
-Code: REVISION_CODE_HERE
-(No email is sent to this address; its code is fixed for review.)
+NEW IN 1.0.3: a visual and navigation update only. The whole app now has a game-like look, and the lesson map is now "La calle" (the street), the first tab: each level is a street with stops. Lessons keep the same content in a game-like layout (the Level 1 mini-games with fictional neighbors arrived in 1.0.2). Everything is still scripted and works offline. No new permissions, and no changes to in-app purchases, the subscription, accounts or La Plaza. Bottom tabs: Calle, Simulador, Mentor, Negocio, Perfil. "Ajustes" (settings) is now a button at the top right of the profile card in the Perfil tab.
 
-ACCOUNT DELETION: Perfil tab > "Ajustes" (first row, at the top) > "Tu cuenta" > "Borrar mi cuenta". The "Tu cuenta" group is always the first one in Ajustes; "Borrar mi cuenta" appears there once signed in.
+OPTIONAL ACCOUNT — only for "La Plaza", a space where small businesses show a market stall. To sign in: Negocio tab > "La Plaza" > "Ver mi vitrina" > "Así está bien" > "Entrar con mi correo". Use the email and the 6-digit code from the Sign-in Information above (the code goes where the app asks for it; no email is sent to this address, its code is fixed for review).
 
-USER-GENERATED CONTENT: La Plaza is for adults 18+, and this is stated before signing in. Every stall, every incoming approach and every conversation has a "⋯ Más opciones" button with two separate actions: "Denunciar este puesto" (report, with a reason and a confirmation) and "Bloquear a …" (block). Only text approved by its owner is published; contact details cannot be published, and free text between two people is only delivered after both accept.
+ACCOUNT DELETION: Perfil tab > "Ajustes" > "Tu cuenta" > "Borrar mi cuenta". The "Tu cuenta" group is always the first one in Ajustes; "Borrar mi cuenta" appears there once signed in.
+
+USER-GENERATED CONTENT: La Plaza is for adults 18+, and this is stated before signing in. Every stall, every incoming approach and every conversation has a "⋯ Más opciones" button with separate actions: "Denunciar este puesto" (report, with a reason and a confirmation) and "Bloquear a …" (block). Only text approved by its owner is published; contact details cannot be published, and free text between two people is only delivered after both accept.
 
 IN-APP PURCHASE: "Emprendo Impulso", monthly auto-renewable subscription (life.emprendo.app.impulso.mensual). Perfil tab > "Ajustes" > "Suscripción" > "Emprendo Impulso". No account is required to buy. "Ya lo tenía: recuperarlo" restores purchases; "Gestionar o cancelar" opens Apple's subscription management.
 
-MICROPHONE / SPEECH RECOGNITION: optional, to dictate answers to Chispa instead of typing.
+MICROPHONE / SPEECH RECOGNITION: optional. Used to dictate text instead of typing (answers to Chispa and written answers) and in one "say it out loud" exercise (Level 1, lesson 4, "Encontrar a tu cliente ideal"). That exercise can always be skipped with "No puedo hablar ahora" at no cost, and without microphone permission it offers "Ya la dije en voz alta" instead.
 
 All app code ships inside the bundle; nothing executable is downloaded.
+```
+
+### Novedades de la versión 1.0.3 (en voz de Chispa)
+
+```
+¡Chispas! Emprendo estrena cara nueva: ahora toda la app se siente como un videojuego.
+
+• Tu camino ahora es La calle: cada nivel es una calle del barrio, con sus paradas y una tarjeta que te dice qué toca hoy.
+• Las lecciones se juegan en el barrio. Mismo contenido, mucho más juego.
+• En los retos reales, la gente del barrio te cuenta qué necesita.
+• Tu perfil ahora es tu credencial del barrio, con tus números y los vecinos que ya conoces.
+
+Tu avance sigue donde lo dejaste. ¿Nos vemos en la calle?
 ```
 
 ---

@@ -8,7 +8,7 @@
 
   function open() {
     var s = w.Store.state;
-    var list = el('div', { class: 'col', style: { gap: '10px' } });
+    var list = el('div', { class: 'ua-tienda__lista' });
 
     C.SHOP.forEach(function (item) {
       var afford = s.coins >= item.price;
@@ -22,31 +22,42 @@
       if (item.id === 'freeze' && s.freezes >= (item.max || 3)) extra = 'Máximo alcanzado (' + s.freezes + ')';
       if (item.id === 'double' && s.boostUntil && Date.now() < s.boostUntil) extra = 'Activo ahora';
       var blocked = !!extra || !afford;
+      /* «La calle»: el texto sigue siendo `extra || item.desc`; solo cuando
+         no hay otra razón y no alcanzan las monedas se añade cuánto falta. */
+      var falta = (!extra && !afford) ? 'Te faltan ' + UI.num(item.price - s.coins) + ' 🪙' : '';
 
       var btn = el('button', {
-        class: 'shop-item', type: 'button', disabled: blocked ? true : null,
+        class: 'shop-item vj-ficha--boton ua-tienda__art', type: 'button', disabled: blocked ? true : null,
         onclick: function () { buy(item, btn); }
       }, [
-        el('span', { class: 'shop-item__ico', text: item.icon }),
-        el('span', { class: 'grow' }, [
-          el('span', { class: 'small', style: { fontWeight: '900', display: 'block' }, text: item.name }),
-          el('span', { class: 'tiny', style: { display: 'block' }, text: extra || item.desc })
+        el('span', { class: 'shop-item__ico ua-tienda__ico', 'aria-hidden': 'true', text: item.icon }),
+        el('span', { class: 'ua-tienda__txt' }, [
+          el('span', { class: 'ua-tienda__nom', text: item.name }),
+          el('span', { class: 'ua-tienda__desc', text: extra || item.desc }),
+          falta ? el('span', { class: 'ua-tienda__falta', text: falta }) : null
         ]),
-        el('span', { class: 'shop-item__price' }, [
-          el('span', { text: '🪙' }), el('span', { text: String(item.price) })
+        el('span', { class: 'vj-chip vj-chip--oro ua-tienda__precio' }, [
+          el('span', { 'aria-hidden': 'true', text: '🪙' }), el('span', { text: String(item.price) }),
+          el('span', { class: 'vj-oculto', text: ' monedas' })
         ])
       ]);
       list.appendChild(btn);
     });
 
-    UI.sheet([
-      el('div', { class: 'row between' }, [
-        el('h2', { class: 'h3', text: '🛒 Tienda' }),
-        el('div', { class: 'chip chip--gold', text: '🪙 ' + UI.num(s.coins) })
-      ]),
-      el('div', { class: 'small', text: 'Ganas monedas completando lecciones, misiones y retos semanales.' }),
-      list
+    // El saldo como la ficha de monedas del marcador.
+    var saldo = el('div', { class: 'vj-ficha ua-ficha ua-ficha--monedas ua-tienda__saldo' }, [
+      el('span', { 'aria-hidden': 'true', html: (w.IcoCalle && w.IcoCalle.svg('moneda')) || '🪙' }),
+      el('b', { class: 'ua-ficha__n', text: UI.num(s.coins) }),
+      el('span', { class: 'vj-oculto', text: ' monedas' })
     ]);
+
+    UI.sheet([
+      el('div', { class: 'ua-tienda__cab' }, [
+        el('p', { class: 'ua-tienda__intro', text: 'Ganas monedas completando lecciones, misiones y retos semanales.' }),
+        saldo
+      ]),
+      list
+    ], { titulo: 'La tienda' });
   }
 
   function buy(item, node) {

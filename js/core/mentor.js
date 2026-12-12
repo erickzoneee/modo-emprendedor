@@ -550,10 +550,10 @@
       var dm = w.Engine.dailyMission();
       var hoy = w.Personalize ? w.Personalize.recommendation() : null;
       var txt = dm
-        ? 'Tu siguiente paso en la ruta es **' + dm.title + '**.\n\n' +
+        ? 'Tu siguiente paso en la calle es **' + dm.title + '**.\n\n' +
           (hoy ? 'Y si solo tienes 10 minutos hoy: **' + hoy + '**\n\n' : '') +
           'Todo lo demás puede esperar.'
-        : (hoy || 'Ya completaste la ruta. Hoy toca ejecutar tu plan de 90 días: revisa tu indicador y haz las tres acciones de la semana.');
+        : (hoy || 'Ya terminaste la calle. Hoy toca ejecutar tu plan de 90 días: revisa tu indicador y haz las tres acciones de la semana.');
       answer = answer.replace(/__MISSION__/g, txt);
     }
     return answer;

@@ -7,130 +7,145 @@
 
   var UI = w.UI, el = UI.el, C = w.CONFIG;
 
+  /* La pestaña de la libreta que se ve (insignias o niveles). Vive en el
+     módulo y no en render(): el perfil se repinta solo (REPINTABLE en app.js,
+     al cambiar de ancho o de Impulso) y sin esto volvería siempre a la
+     primera. */
+  var pestanaLibreta = 'insignias';
+
+  function ico(n) { return (w.IcoCalle && w.IcoCalle.svg) ? w.IcoCalle.svg(n) : ''; }
+
   function render() {
     var s = w.Store.state;
     var rank = C.rankFor(s.xp);
     var prog = w.Engine.overallProgress();
 
-    var root = el('div', { class: 'screen' });
+    var root = el('div', { class: 'screen ua-perfil' });
+    var dentro = el('div', { class: 'ua-perfil__in' });
+    var col1 = el('div', { class: 'ua-perfil__col' });
+    var col2 = el('div', { class: 'ua-perfil__col' });
 
-    /* --------- La puerta a los Ajustes ---------
-       Arriba del todo, antes que la cabecera. Antes los ajustes eran un
-       subtítulo al fondo de este Perfil, a más de cuatro pantallas de
-       desplazamiento, y quien buscaba el modo oscuro o su cuenta tenía que
-       adivinar que estaban ahí abajo. */
-    root.appendChild(entradaAjustes());
+    /* --------- La credencial del barrio ---------
+       Lleva arriba la puerta a los Ajustes, con su nombre escrito. Antes los
+       ajustes eran un subtítulo al fondo de este Perfil, a más de cuatro
+       pantallas de desplazamiento, y quien buscaba el modo oscuro o su cuenta
+       tenía que adivinar que estaban ahí abajo. */
+    col1.appendChild(credencial(s, rank));
 
-    /* --------- Cabecera --------- */
-    root.appendChild(el('div', { class: 'profile-hero' }, [
-      el('div', { class: 'avatar' }, [
-        el('div', { class: 'mascot mascot--lg', style: { '--m-size': '86px' }, html: w.Mascot.svg('happy') }),
-        el('div', { class: 'avatar__lvl', text: 'Nv ' + rank.level })
-      ]),
-      el('h1', { class: 'h2', text: s.profile.name || 'Emprendedor' }),
-      el('div', { class: 'row', style: { gap: '8px' } }, [
-        UI.chip(rank.name, 'gold', rank.icon),
-        s.profile.businessName ? UI.chip(s.profile.businessName, 'teal', '🏪') : null
-      ]),
-      el('div', { class: 'col', style: { width: '100%', gap: '6px', marginTop: '8px' } }, [
-        UI.pbar(rank.progress, 'gold'),
-        el('div', { class: 'tiny t-center',
-          text: rank.next ? (UI.num(rank.next.min - s.xp) + ' XP para ' + rank.next.name)
-                          : 'Rango máximo alcanzado' })
+    /* --------- Tu puesto (Mi emprendimiento) ---------
+       Es lo primero después de la credencial a propósito: el perfil de la
+       idea es lo que personaliza el resto de la app, no un ajuste
+       secundario. */
+    col1.appendChild(el('section', { class: 'vj-panel ua-puesto', 'aria-labelledby': 'ua-puesto-t' }, [
+      el('h2', { class: 'ua-puesto__k', id: 'ua-puesto-t', text: 'Tu puesto' }),
+      ventureCard(),
+      personalizarCard()
+    ]));
+
+    /* --------- Vecinos que ya conoces --------- */
+    col1.appendChild(conocidos(s));
+
+    /* --------- Tus números ---------
+       Qué significan exactamente esas cifras va debajo: sin eso, "50
+       lecciones", "8 retos" y "58 misiones" parecen tres números que no
+       cuadran. */
+    /* de 100 minutos en adelante el tiempo se cuenta en horas («3.4 h»): «204 min» ya topaba con
+       el borde de su cajita y «1204 min» no cabe en ninguna */
+    var mins = Math.round(s.stats.minutes) || 0;
+    var tiempo = mins < 100 ? mins + ' min' : (Math.round(mins / 6) / 10) + ' h';
+    var mar = el('div', { class: 'ua-marcador' }, [
+      dato('fuego', 'ua-dato--racha', UI.days(s.streak), 'Racha actual'),
+      dato('estrella', 'ua-dato--oro', UI.days(s.bestStreak), 'Mejor racha'),
+      dato('brujula', 'ua-dato--xp', UI.num(s.xp), 'XP total'),
+      dato('moneda', 'ua-dato--oro', UI.num(s.coins), 'Monedas'),
+      dato('libreta', 'ua-dato--verde', s.stats.lessons + '/' + w.LESSONS.length, 'Lecciones'),
+      dato('diana', 'ua-dato--morado', s.stats.missions + '/' + C.BOSSES.length, 'Retos reales'),
+      dato('calle', 'ua-dato--verde', Math.round(prog.pct) + '%', 'Progreso calle'),
+      dato('reloj', 'ua-dato--xp', tiempo, 'Tiempo invertido')
+    ]);
+    col2.appendChild(el('section', { class: 'vj-panel ua-numeros', 'aria-labelledby': 'ua-numeros-t' }, [
+      el('h2', { class: 'ua-h', id: 'ua-numeros-t', text: 'Tus números' }),
+      mar,
+      el('div', { class: 'ua-marcador__nota' }, [
+        el('b', { text: 'La calle tiene ' + prog.total + ' paradas' }),
+        el('p', { text: w.LESSONS.length + ' lecciones + ' + C.BOSSES.length + ' retos reales = ' + prog.total + '. ' +
+              'Además, cada lección termina con una misión que aplicas a tu propio negocio; los retos reales son los ' +
+              'que se hacen fuera de la app y desbloquean el siguiente nivel.' })
       ])
     ]));
 
-    /* --------- Mi emprendimiento ---------
-       Es lo primero después de la cabecera a propósito: el perfil de la idea es
-       lo que personaliza el resto de la app, no un ajuste secundario. */
-    root.appendChild(el('h2', { class: 'sep', text: 'Mi emprendimiento' }));
-    root.appendChild(ventureCard());
-    root.appendChild(personalizarCard());
-
-    /* --------- Estadísticas --------- */
-    root.appendChild(el('h2', { class: 'sep', text: 'Tus números' }));
-    root.appendChild(el('div', { class: 'grid-2' }, [
-      UI.metric('Racha actual', UI.days(s.streak)),
-      UI.metric('Mejor racha', UI.days(s.bestStreak)),
-      UI.metric('XP total', UI.num(s.xp)),
-      UI.metric('Monedas', UI.num(s.coins)),
-      UI.metric('Lecciones', s.stats.lessons + '/' + w.LESSONS.length),
-      UI.metric('Retos reales', s.stats.missions + '/' + C.BOSSES.length),
-      UI.metric('Progreso ruta', Math.round(prog.pct) + '%'),
-      UI.metric('Tiempo invertido', Math.round(s.stats.minutes) + ' min')
-    ]));
-
-    // Qué significan exactamente esas cifras: sin esto, "50 lecciones",
-    // "8 retos" y "58 misiones" parecen tres números que no cuadran.
-    root.appendChild(el('div', { class: 'card card--tight', style: { textAlign: 'left' } }, [
-      el('div', { class: 'small', style: { fontWeight: '900' },
-        text: 'La ruta tiene ' + prog.total + ' paradas' }),
-      el('div', { class: 'tiny', style: { marginTop: '6px', textTransform: 'none', letterSpacing: '0', lineHeight: '1.6' },
-        text: w.LESSONS.length + ' lecciones + ' + C.BOSSES.length + ' retos reales = ' + prog.total + '. ' +
-              'Además, cada lección termina con una misión que aplicas a tu propio negocio; los retos reales son los ' +
-              'que se hacen fuera de la app y desbloquean el siguiente nivel.' })
-    ]));
+    /* --------- La libreta: insignias y niveles --------- */
+    col2.appendChild(libreta(s));
 
     /* --------- Calendario de racha --------- */
-    root.appendChild(el('h2', { class: 'sep', text: 'Últimos 28 días' }));
-    root.appendChild(streakGrid(s));
-
-    /* --------- Insignias --------- */
-    root.appendChild(el('div', { class: 'row between', style: { marginTop: '8px' } }, [
-      el('h2', { class: 'sep grow', text: 'Insignias (' + s.badges.length + '/' + C.BADGES.length + ')' })
+    col2.appendChild(el('section', { class: 'vj-panel ua-dias-panel', 'aria-labelledby': 'ua-dias-t' }, [
+      el('h2', { class: 'ua-h', id: 'ua-dias-t', text: 'Últimos 28 días' }),
+      streakGrid(s)
     ]));
-    var grid = el('div', { class: 'grid-4', style: { gap: '14px 8px' } });
-    C.BADGES.forEach(function (b) {
-      var owned = s.badges.indexOf(b.id) >= 0;
-      var node = el('button', { class: 'badge' + (owned ? '' : ' is-locked'), type: 'button', onclick: function () {
-        w.Sound.tap();
-        UI.sheet([
-          el('div', { class: 'badge__disc', style: { margin: '0 auto', width: '92px', height: '92px', fontSize: '42px' },
-            text: owned ? b.icon : '🔒' }),
-          el('div', { class: 'h3 t-center', text: b.name }),
-          el('p', { class: 'p t-center', text: b.desc }),
-          UI.chip(owned ? 'Desbloqueada' : 'Bloqueada', owned ? 'green' : null, owned ? '✅' : '🔒'),
-          UI.btn('Cerrar', { variant: 'ghost', onClick: UI.closeSheet })
-        ]);
-      } }, [
-        el('div', { class: 'badge__disc', text: owned ? b.icon : '🔒' }),
-        el('div', { class: 'badge__name', text: b.name })
-      ]);
-      grid.appendChild(node);
-    });
-    root.appendChild(grid);
 
-    /* --------- Progreso por nivel --------- */
-    root.appendChild(el('h2', { class: 'sep', text: 'Niveles' }));
-    var levels = el('div', { class: 'col', style: { gap: '10px' } });
-    C.LEVELS.forEach(function (lv) {
-      var p = w.Engine.levelProgress(lv.n);
-      levels.appendChild(el('div', { class: 'card card--tight' }, [
-        el('div', { class: 'row', style: { gap: '10px' } }, [
-          el('span', { style: { fontSize: '22px' }, text: lv.icon }),
-          el('div', { class: 'grow' }, [
-            el('div', { class: 'small', style: { fontWeight: '900' }, text: lv.title }),
-            el('div', { class: 'tiny', text: lv.outcome })
-          ]),
-          el('span', { class: 'small', style: { fontWeight: '900', color: lv.color }, text: p.done + '/' + p.total })
-        ]),
-        el('div', { style: { marginTop: '8px' } }, [UI.pbar(p.pct, null)])
-      ]));
-    });
-    root.appendChild(levels);
-
+    dentro.appendChild(col1);
+    dentro.appendChild(col2);
+    root.appendChild(dentro);
     return root;
   }
 
-  /** La fila que lleva a los Ajustes. Un toque, sin bajar nada. */
+  /** La credencial: Chispa en su puesto, tu nombre, tu rango y su barra. */
+  function credencial(s, rank) {
+    /* Sin nombre, el dato guardado es el de fábrica («Emprendedor», en masculino):
+       aquí no se le dice así a nadie. Va el nombre del negocio (y entonces su
+       ficha de abajo sobra) o «Tu credencial». El dato guardado no se toca. */
+    var propio = s.profile.name && s.profile.name !== 'Emprendedor' ? s.profile.name : '';
+    var negocio = s.profile.businessName || '';
+    var nombre = propio || negocio || 'Tu credencial';
+    var fichaNegocio = negocio && propio ? negocio : '';
+    var falta = rank.next
+      ? 'Rango ' + rank.level + ' de 10 · te faltan ' + UI.num(rank.next.min - s.xp) + ' XP para ' + rank.next.name
+      : 'Rango máximo alcanzado';
+    return el('section', { class: 'vj-panel ua-cred', 'aria-label': 'Tu credencial' }, [
+      el('div', { class: 'ua-cred__cab' }, [
+        el('span', { class: 'ua-cred__k', text: 'Credencial del barrio' }),
+        entradaAjustes()
+      ]),
+      el('div', { class: 'ua-cred__cuerpo' }, [
+        el('div', { class: 'ua-foto', 'aria-hidden': 'true' }, [
+          el('div', { class: 'ua-foto__puesto' }),
+          el('div', { class: 'mascot ua-foto__chispa', html: w.Mascot.svg('happy') })
+        ]),
+        el('div', { class: 'ua-cred__txt' }, [
+          el('h1', { class: 'ua-cred__nombre', text: nombre }),
+          el('div', { class: 'ua-cred__rango' }, [
+            // espacio que no se parte: el icono va siempre en el renglón de la palabra
+            el('span', { class: 'vj-letrero vj-letrero--oro', text: rank.icon + ' ' + rank.name })
+          ]),
+          fichaNegocio ? el('div', { class: 'ua-cred__neg' }, [UI.chip(fichaNegocio, 'teal', '🏪')]) : null,
+          el('div', { class: 'ua-cred__barra' }, [
+            UI.pbar(rank.progress, 'gold'),
+            el('b', { text: UI.num(s.xp) + ' XP' })
+          ]),
+          el('p', { class: 'ua-cred__falta', text: falta })
+        ])
+      ])
+    ]);
+  }
+
+  /** La puerta a los Ajustes: con su nombre escrito, no solo el engrane, y
+      una zona de toque completa. */
   function entradaAjustes() {
     return el('button', {
-      class: 'card card--tight ajustes-entrada', type: 'button',
+      class: 'vj-ficha vj-ficha--boton ua-cred__ajustes', type: 'button',
       onclick: function () { w.Sound.tap(); UI.Router.go('ajustes'); }
     }, [
-      el('span', { class: 'ajustes-fila__ico', 'aria-hidden': 'true', text: '⚙️' }),
-      el('span', { class: 'ajustes-fila__t', text: 'Ajustes' }),
-      el('span', { class: 'ajustes-fila__ir', 'aria-hidden': 'true', text: '›' })
+      el('span', { class: 'ua-cred__engrane', 'aria-hidden': 'true', html: ico('engrane') || '⚙' }),
+      el('span', { text: 'Ajustes' })
+    ]);
+  }
+
+  /** Una cifra del marcador con su icono. */
+  function dato(icono, tono, valor, rotulo) {
+    return el('div', { class: 'ua-dato ' + tono }, [
+      el('span', { class: 'ua-dato__ico', 'aria-hidden': 'true', html: ico(icono) }),
+      el('b', { class: 'ua-dato__n', text: valor }),
+      el('span', { class: 'ua-dato__t', text: rotulo })
     ]);
   }
 
@@ -139,31 +154,28 @@
     var comp = w.Venture.completeness();
     var dec = w.Venture.decisions().length;
 
-    var card = el('button', {
-      class: 'card' + (comp.esenciales.length ? '' : ' card--tight'), type: 'button',
-      style: { textAlign: 'left', width: '100%', display: 'block' },
+    return el('button', {
+      class: 'ua-puesto__ir', type: 'button',
       onclick: function () { w.Sound.tap(); UI.Router.go('venture'); }
     }, [
-      el('div', { class: 'row', style: { gap: '10px', alignItems: 'flex-start' } }, [
-        el('span', { style: { fontSize: '24px', flex: 'none' }, text: '🧭' }),
-        el('div', { class: 'grow', style: { minWidth: '0' } }, [
-          el('div', { class: 'small', style: { fontWeight: '900' }, text: t.negocio }),
-          el('div', { class: 'tiny', style: { textTransform: 'none', letterSpacing: '0', lineHeight: '1.5' },
-            text: w.Venture.util.shorten(w.Venture.summary(), 130) })
+      el('span', { class: 'ua-puesto__cab' }, [
+        el('span', { class: 'ua-toldito', 'aria-hidden': 'true' }),
+        el('span', { class: 'ua-puesto__t' }, [
+          el('b', { text: t.negocio }),
+          el('small', { text: w.Venture.util.shorten(w.Venture.summary(), 130) })
         ]),
-        el('span', { style: { flex: 'none', fontSize: '18px' }, text: '›' })
+        el('span', { class: 'ua-puesto__flecha', 'aria-hidden': 'true', text: '›' })
       ]),
-      el('div', { class: 'row wrap', style: { gap: '8px', marginTop: '12px' } }, [
-        UI.chip('Perfil ' + comp.pct + '%', comp.pct >= 80 ? 'green' : 'gold', '🧩'),
-        UI.chip(UI.count(dec, 'decisión', 'decisiones'), 'teal', '✅'),
-        UI.chip(t.etapaCorta, 'blue', '📍')
+      el('span', { class: 'vj-chips ua-puesto__chips' }, [
+        el('span', { class: 'vj-chip' + (comp.pct >= 80 ? ' ua-chip--neg' : ' vj-chip--oro'), text: '🧩 Perfil ' + comp.pct + '%' }),
+        el('span', { class: 'vj-chip', text: '✅ ' + UI.count(dec, 'decisión', 'decisiones') }),
+        el('span', { class: 'vj-chip', text: '📍 ' + t.etapaCorta })
       ]),
       comp.esenciales.length
-        ? el('div', { class: 'tiny', style: { marginTop: '10px', color: 'var(--gold-dark)', textTransform: 'none', letterSpacing: '0' },
+        ? el('span', { class: 'ua-puesto__falta',
             text: '⚠️ Faltan ' + comp.esenciales.length + ' datos. Sin ellos, los desafíos y las recomendaciones son menos precisos.' })
         : null
     ]);
-    return card;
   }
 
   /** Acceso directo a la apariencia. Va aquí arriba, junto al perfil del que
@@ -173,73 +185,240 @@
     var P = w.Persona;
     var a = P ? P.actual() : null;
     return el('button', {
-      class: 'card card--tight', type: 'button',
-      style: { textAlign: 'left', width: '100%', display: 'flex', gap: '10px', alignItems: 'center' },
+      class: 'ua-tile ua-tile--ir', type: 'button',
       onclick: function () { w.Sound.tap(); UI.Router.go('personaliza'); }
     }, [
-      el('span', { style: { fontSize: '22px', flex: 'none' }, text: '🎨' }),
-      el('span', { class: 'grow', style: { minWidth: '0' } }, [
-        el('span', { class: 'small', style: { display: 'block', fontWeight: '900' },
-          text: 'Personalizar mi experiencia' }),
-        el('span', { class: 'tiny', style: { display: 'block', textTransform: 'none', letterSpacing: '0' },
+      el('span', { class: 'ua-tile__ico', 'aria-hidden': 'true', text: '🎨' }),
+      el('span', { class: 'ua-tile__t' }, [
+        'Personalizar mi experiencia',
+        el('small', {
           text: a && P.activa()
             ? a.tema.emoji + ' ' + a.tema.title + ' · intensidad ' + a.intensidad
             : 'Apagada — la app se ve en su apariencia original' })
       ]),
-      el('span', { style: { flex: 'none', fontSize: '18px' }, text: '›' })
+      el('span', { class: 'ua-tile__ir', 'aria-hidden': 'true', text: '›' })
     ]);
   }
 
+  /* --------- Vecinos que ya conoces ---------
+     El total cuenta solo a los vecinos que dan alguna lección (los que salen
+     en intro.con de window.LESSONS). Los demás del elenco todavía no tienen
+     parada: van aparte, sin candado ni conteo y sin prometer fecha. */
+  function conocidos(s) {
+    var E = w.Elenco;
+    var porVecino = {}, orden = [];
+    // El número de cada parada dentro de su nivel, como lo cuenta la calle.
+    var num = {}, cuenta = {};
+    w.Engine.pathState().forEach(function (x) {
+      var lv = x.node.level;
+      cuenta[lv] = (cuenta[lv] || 0) + 1;
+      num[x.node.id] = { nivel: lv, n: cuenta[lv] };
+    });
+    w.LESSONS.forEach(function (l) {
+      var v = l.intro && l.intro.con;
+      if (!v || (E && !E.existe(v))) return;
+      if (!porVecino[v]) { porVecino[v] = []; orden.push(v); }
+      if (s.lessons[l.id] && s.lessons[l.id].done && num[l.id]) porVecino[v].push(num[l.id]);
+    });
+    var ya = orden.filter(function (v) { return porVecino[v].length > 0; }).length;
+    var pronto = (E ? E.ids() : []).filter(function (v) { return orden.indexOf(v) < 0; });
+
+    var lista = el('ul', { class: 'ua-conocidos__lista' });
+    orden.forEach(function (v) {
+      var hechas = porVecino[v];
+      lista.appendChild(el('li', { class: 'ua-conocido' + (hechas.length ? '' : ' is-no') }, [
+        cara(v),
+        el('span', { class: 'ua-conocido__t' }, [
+          el('b', { text: nombreDe(v) }),
+          el('small', { text: hechas.length ? paradasTexto(hechas) : 'Te espera en la calle' })
+        ])
+      ]));
+    });
+    pronto.forEach(function (v) {
+      lista.appendChild(el('li', { class: 'ua-conocido is-pronto' }, [
+        cara(v),
+        el('span', { class: 'ua-conocido__t' }, [
+          el('b', { text: nombreDe(v) }),
+          el('small', { text: 'Lo conocerás más adelante en la calle' })
+        ])
+      ]));
+    });
+
+    return el('section', { class: 'vj-panel ua-conocidos', 'aria-labelledby': 'ua-conocidos-t' }, [
+      el('h2', { class: 'ua-h', id: 'ua-conocidos-t' }, [
+        'Vecinos que ya conoces ',
+        el('span', { class: 'ua-conocidos__n', text: ya + ' de ' + orden.length })
+      ]),
+      lista
+    ]);
+  }
+
+  function nombreDe(v) { return (w.Elenco && w.Elenco.nombre(v)) || v; }
+
+  function cara(v) {
+    var c = el('span', { class: 'ua-conocido__cara', 'aria-hidden': 'true' });
+    try { if (w.Elenco && w.Elenco.nodo) c.appendChild(w.Elenco.nodo(v, 'reposo', 'avatar')); } catch (e) { /* sin cara, el nombre basta */ }
+    return c;
+  }
+
+  /** «Parada 2» · «Paradas 1 y 5» · con el nivel cuando hay más de uno. */
+  function paradasTexto(hechas) {
+    var niveles = {}, ords = [];
+    hechas.forEach(function (h) {
+      if (!niveles[h.nivel]) { niveles[h.nivel] = []; ords.push(h.nivel); }
+      niveles[h.nivel].push(h.n);
+    });
+    function junta(ns) {
+      ns = ns.slice().sort(function (a, b) { return a - b; });
+      if (ns.length === 1) return 'parada ' + ns[0];
+      return 'paradas ' + ns.slice(0, -1).join(', ') + ' y ' + ns[ns.length - 1];
+    }
+    var partes = ords.map(function (lv) { return junta(niveles[lv]) + (ords.length > 1 ? ' (nivel ' + lv + ')' : ''); });
+    var txt = partes.join(' · ');
+    return txt.charAt(0).toUpperCase() + txt.slice(1) + (ords.length === 1 ? ' · nivel ' + ords[0] : '');
+  }
+
+  /* --------- La libreta: dos pestañas --------- */
+  function libreta(s) {
+    var lib = el('section', { class: 'ua-libreta ua-perfil__libreta', 'aria-label': 'Tu libreta' });
+    var cuerpo = el('div', { class: 'ua-libreta__cuerpo' });
+    var tabs = el('div', { class: 'ua-libreta__tabs', role: 'group', 'aria-label': 'Qué ver en la libreta' });
+    var botones = {};
+    function tab(clave, texto) {
+      botones[clave] = el('button', { class: 'ua-libreta__tab', type: 'button', text: texto,
+        onclick: function () {
+          if (pestanaLibreta === clave) return;
+          w.Sound.tap();
+          pestanaLibreta = clave;
+          pinta();
+        } });
+      tabs.appendChild(botones[clave]);
+    }
+    tab('insignias', 'Insignias (' + s.badges.length + '/' + C.BADGES.length + ')');
+    tab('niveles', 'Niveles');
+    function pinta() {
+      Object.keys(botones).forEach(function (k) {
+        botones[k].classList.toggle('is-aqui', k === pestanaLibreta);
+        botones[k].setAttribute('aria-pressed', k === pestanaLibreta ? 'true' : 'false');
+      });
+      UI.clear(cuerpo);
+      cuerpo.appendChild(pestanaLibreta === 'niveles' ? niveles() : insignias(s));
+    }
+    pinta();
+    lib.appendChild(tabs);
+    lib.appendChild(cuerpo);
+    return lib;
+  }
+
+  var COLOR_INSIGNIA = ['#2e9b44', '#d14e06', '#1376b0', '#7e2fd1', '#c48a00'];
+
+  function insignias(s) {
+    var caja = el('div', { class: 'ua-insignias-caja' });
+    if (!s.badges.length) {
+      caja.appendChild(el('p', { class: 'ua-insignias__nota', text: 'La primera llega al terminar tu primera lección.' }));
+    }
+    var grid = el('div', { class: 'ua-insignias' });
+    C.BADGES.forEach(function (b, i) {
+      var owned = s.badges.indexOf(b.id) >= 0;
+      grid.appendChild(el('button', {
+        class: 'ua-insignia' + (owned ? '' : ' is-no'), type: 'button',
+        'aria-label': b.name + (owned ? ', ganada' : ', todavía no'),
+        onclick: function () {
+          w.Sound.tap();
+          UI.sheet([
+            el('div', { class: 'badge__disc', style: { margin: '0 auto', width: '92px', height: '92px', fontSize: '42px' },
+              text: owned ? b.icon : '🔒' }),
+            el('div', { class: 'h3 t-center', text: b.name }),
+            el('p', { class: 'p t-center', text: b.desc }),
+            UI.chip(owned ? 'Desbloqueada' : 'Bloqueada', owned ? 'green' : null, owned ? '✅' : '🔒'),
+            UI.btn('Cerrar', { variant: 'ghost', onClick: UI.closeSheet })
+          ]);
+        }
+      }, [
+        el('span', {
+          class: 'vj-estampa' + (owned ? '' : ' vj-estampa--vacia'), 'aria-hidden': 'true',
+          style: owned ? { '--c': COLOR_INSIGNIA[i % COLOR_INSIGNIA.length], '--rot': (i % 2 ? 4 : -4) + 'deg' } : { '--rot': '0deg' },
+          html: owned ? '' : ico('candado'), text: owned ? b.icon : null
+        }),
+        el('span', { class: 'ua-insignia__t', text: b.name })
+      ]));
+    });
+    caja.appendChild(grid);
+    return caja;
+  }
+
+  function niveles() {
+    var caja = el('div', { class: 'ua-niveles' });
+    var activo = w.Engine.activeNode();
+    var nivelHoy = activo && activo.node ? activo.node.level : 0;
+    C.LEVELS.forEach(function (lv) {
+      var p = w.Engine.levelProgress(lv.n);
+      var lleno = p.total && p.done === p.total;
+      caja.appendChild(el('div', { class: 'ua-renglon ua-nivel' + (lleno ? ' is-lleno' : '') }, [
+        el('span', { class: 'vj-estampa ua-nivel__n' + (p.done ? '' : ' vj-estampa--vacia'), 'aria-hidden': 'true',
+          style: p.done ? { '--c': lv.dark || lv.color, '--rot': (lv.n % 2 ? -4 : 4) + 'deg' } : { '--rot': '0deg' },
+          text: lv.icon }),
+        el('span', { class: 'ua-renglon__t' }, [
+          'Nivel ' + lv.n + ' · ' + lv.title,
+          el('span', { class: 'ua-renglon__p', text: lv.outcome }),
+          UI.pbar(p.pct, null, true)
+        ]),
+        lv.n === nivelHoy && !lleno
+          ? el('span', { class: 'mascot ua-renglon__chispa', 'aria-hidden': 'true', html: w.Mascot.svg('happy') })
+          : null,
+        el('span', { class: 'ua-renglon__est', text: p.done + '/' + p.total })
+      ]));
+    });
+    return caja;
+  }
+
+  /* Los últimos 28 días, en dos filas de 14. Cada día dice lo suyo a quien
+     no lo ve: la fecha y si jugaste. */
   function streakGrid(s) {
-    var wrap = el('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(14, 1fr)', gap: '5px' } });
+    var wrap = el('ol', { class: 'ua-dias' });
     var today = new Date();
+    var DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+    var MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
     for (var i = 27; i >= 0; i--) {
       var dt = new Date(today.getTime() - i * 86400000);
       var key = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
       var active = s.stats.days.indexOf(key) >= 0;
-      wrap.appendChild(el('div', {
+      wrap.appendChild(el('li', {
+        class: 'ua-dia' + (active ? ' is-si' : '') + (i === 0 ? ' is-hoy' : ''),
         title: key,
-        style: {
-          aspectRatio: '1', borderRadius: '6px',
-          background: active ? 'var(--brand)' : 'var(--line)',
-          opacity: active ? '1' : '.6'
-        }
+        'aria-label': (i === 0 ? 'Hoy, ' : '') + DIAS[dt.getDay()] + ' ' + dt.getDate() + ' de ' + MESES[dt.getMonth()] +
+          (active ? ': jugaste' : ': sin jugar')
       }));
     }
     return wrap;
   }
 
+  /* Un interruptor de los Ajustes: toda la fila se toca y el estado se lee
+     con palabras («Sí» / «No»), no solo con el color. */
   function toggle(label, hint, value, onChange) {
-    var knob = el('div', {
-      style: {
-        width: '52px', height: '30px', borderRadius: '99px', flex: 'none',
-        background: value ? 'var(--green)' : 'var(--line)',
-        position: 'relative', transition: 'background .25s'
-      }
-    }, [
-      el('div', {
-        style: {
-          position: 'absolute', top: '3px', left: value ? '25px' : '3px',
-          width: '24px', height: '24px', borderRadius: '50%', background: '#fff',
-          boxShadow: '0 2px 4px rgba(0,0,0,.2)', transition: 'left .25s var(--spring)'
-        }
-      })
+    var estado = el('span', { class: 'vj-ficha ua-interruptor__estado', 'aria-hidden': 'true' }, [
+      el('i', { class: 'ua-interruptor__bola' }),
+      el('span', { class: 'ua-interruptor__si' })
     ]);
-    var row = el('button', { class: 'card card--tight', type: 'button',
-      style: { display: 'flex', alignItems: 'center', gap: '12px', textAlign: 'left', width: '100%' },
+    var row = el('button', { class: 'card card--tight ua-interruptor', type: 'button', role: 'switch',
       onclick: function () {
         value = !value;
-        knob.style.background = value ? 'var(--green)' : 'var(--line)';
-        knob.firstChild.style.left = value ? '25px' : '3px';
+        pinta();
         w.Sound.tap();
         onChange(value);
       } }, [
-      el('div', { class: 'grow' }, [
-        el('div', { class: 'small', style: { fontWeight: '900' }, text: label }),
-        hint ? el('div', { class: 'tiny', text: hint }) : null
+      el('span', { class: 'ua-interruptor__txt' }, [
+        el('span', { class: 'ua-interruptor__t', text: label }),
+        hint ? el('span', { class: 'ua-interruptor__p', text: hint }) : null
       ]),
-      knob
+      estado
     ]);
+    function pinta() {
+      row.setAttribute('aria-checked', value ? 'true' : 'false');
+      row.classList.toggle('is-si', !!value);
+      estado.lastChild.textContent = value ? 'Sí' : 'No';
+    }
+    pinta();
     return row;
   }
 
@@ -322,7 +501,7 @@
         el('div', { class: 'tiny', style: { textTransform: 'none', letterSpacing: '0' },
           text: activo
             ? 'Gestionar o cancelar cuando quieras'
-            : 'Avanza sin pausas. La ruta sigue siendo gratis.' })
+            : 'Avanza sin pausas. La calle sigue siendo gratis.' })
       ]),
       activo ? w.ImpulsoScreen.sello() : el('span', { text: '›' })
     ]);
@@ -411,7 +590,7 @@
   function confirmarBorrado() {
     UI.confirm({
       title: '¿Borro tu cuenta?',
-      text: 'Se van tu puesto, tus conversaciones y todo lo de la Plaza. Tu ruta y tu progreso se quedan en este teléfono. **No se puede deshacer.**',
+      text: 'Se van tu puesto, tus conversaciones y todo lo de la Plaza. Tu calle y tu progreso se quedan en este teléfono. **No se puede deshacer.**',
       ok: 'Sí, borrar mi cuenta', danger: true, mood: 'sad'
     }).then(function (si) {
       if (!si) return;
@@ -1261,17 +1440,17 @@
   var cuerpoAjustes = null;
 
   function renderAjustes() {
-    var root = el('div', { class: 'screen' });
+    var root = el('div', { class: 'screen ua-ajustes' });
 
-    root.appendChild(el('div', { class: 'row', style: { gap: '12px', marginBottom: '2px' } }, [
-      /* Se entra desde el Perfil, así que volver por el historial deja al
-         usuario donde estaba. Si la pila está vacía —tras recargar— cae en
-         el Perfil, que es de donde debería haber venido. */
-      UI.backBtn(function () { UI.Router.back('profile'); }),
-      el('h1', { class: 'h3', text: 'Ajustes' })
-    ]));
+    /* Se entra desde el Perfil, así que volver por el historial deja al
+       usuario donde estaba. Si la pila está vacía —tras recargar— cae en
+       el Perfil, que es de donde debería haber venido. */
+    root.appendChild(UI.cabecera('Ajustes', {
+      sub: 'Tu cuenta, tus datos y cómo se ve y suena la app',
+      atras: function () { UI.Router.back('profile'); }
+    }));
 
-    cuerpoAjustes = el('div', { class: 'ajustes' });
+    cuerpoAjustes = el('div', { class: 'ajustes ua-rejilla' });
     pintarAjustes(cuerpoAjustes);
     root.appendChild(cuerpoAjustes);
     return root;
@@ -1356,7 +1535,7 @@
       grupoInstalar()
     ].forEach(function (g) { if (g) caja.appendChild(g); });
 
-    caja.appendChild(el('div', { class: 'col', style: { gap: '6px', marginTop: '4px' } }, [
+    caja.appendChild(el('div', { class: 'col ua-ajustes__pie', style: { gap: '6px', marginTop: '4px' } }, [
       el('div', { class: 'tiny t-center', text: 'Modo Emprendedor · Aprende. Construye. Vende.' }),
       el('div', { class: 'tiny t-center', style: { opacity: '.7' },
         text: 'Tu progreso se guarda solo en este dispositivo.' })

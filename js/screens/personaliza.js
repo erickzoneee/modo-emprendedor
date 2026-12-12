@@ -39,27 +39,33 @@
     borrador = abrirBorrador();
     var encendida = P().activa();
 
-    var root = el('div', { class: 'screen' });
+    var root = el('div', { class: 'screen ua-per' });
 
-    root.appendChild(el('div', { class: 'row', style: { gap: '12px', marginBottom: '4px' } }, [
-      // Se entra aquí desde Mi emprendimiento y también desde Perfil: volver
-      // por el historial deja al usuario donde estaba. Si la pila está vacía
-      // (por ejemplo tras recargar), back() cae en el destino de reserva.
-      UI.backBtn(function () { UI.Router.back('venture'); }),
-      el('h1', { class: 'h3', text: 'Personalizar mi experiencia' })
-    ]));
+    // Se entra aquí desde Mi emprendimiento y también desde Perfil: volver
+    // por el historial deja al usuario donde estaba. Si la pila está vacía
+    // (por ejemplo tras recargar), back() cae en el destino de reserva.
+    root.appendChild(UI.cabecera('Personalizar', {
+      sub: 'Tu experiencia, a tu manera',
+      atras: function () { UI.Router.back('venture'); }
+    }));
 
-    root.appendChild(el('div', { class: 'small', style: { marginBottom: '4px' },
+    /* En compu: la vista previa fija a la izquierda y los ajustes a la
+       derecha. En teléfono, una columna en el mismo orden. */
+    var vista = el('div', { class: 'ua-per__vista' });
+    var ajustes = el('div', { class: 'ua-per__ajustes' });
+    root.appendChild(el('div', { class: 'ua-per__dos' }, [vista, ajustes]));
+
+    vista.appendChild(el('div', { class: 'small ua-per__intro',
       text: 'Modo Emprendedor sigue siendo la misma app: la tipografía, la navegación y el naranja ' +
             'no cambian. Lo que se adapta son los acentos, los ejemplos y lo que Chispa lleva puesto.' }));
 
     /* ---------------- Vista previa ---------------- */
     var preview = el('div');
-    root.appendChild(preview);
+    vista.appendChild(preview);
     pintarPreview(preview);
 
     if (!encendida) {
-      root.appendChild(el('div', { class: 'card card--tight', style: { background: 'var(--gold-soft)', borderColor: 'var(--gold)', textAlign: 'left' } }, [
+      vista.appendChild(el('div', { class: 'card card--tight', style: { background: 'var(--gold-soft)', borderColor: 'var(--gold)', textAlign: 'left' } }, [
         el('div', { class: 'small', style: { fontWeight: '900', color: 'var(--gold-dark)' },
           text: '⏸️ La personalización está apagada' }),
         el('div', { class: 'tiny', style: { marginTop: '6px', textTransform: 'none', letterSpacing: '0' },
@@ -68,27 +74,27 @@
     }
 
     /* ---------------- Cuánto se nota ---------------- */
-    root.appendChild(el('h2', { class: 'sep', text: 'Cuánto quiero que se note' }));
-    root.appendChild(intensidadCard(preview));
+    ajustes.appendChild(el('h2', { class: 'sep', text: 'Cuánto quiero que se note' }));
+    ajustes.appendChild(intensidadCard(preview));
 
     /* ---------------- Color ---------------- */
-    root.appendChild(el('h2', { class: 'sep', text: 'El color de mi negocio' }));
-    root.appendChild(el('div', { class: 'tiny', style: { textTransform: 'none', letterSpacing: '0', marginBottom: '10px' },
+    ajustes.appendChild(el('h2', { class: 'sep', text: 'El color de mi negocio' }));
+    ajustes.appendChild(el('div', { class: 'tiny', style: { textTransform: 'none', letterSpacing: '0', marginBottom: '10px' },
       text: 'Solo cambia el color secundario. El naranja de Modo Emprendedor se queda donde está.' }));
-    root.appendChild(temasCard(preview));
+    ajustes.appendChild(temasCard(preview));
 
     /* ---------------- Accesorios ---------------- */
-    root.appendChild(el('h2', { class: 'sep', text: 'Qué lleva Chispa' }));
-    root.appendChild(el('div', { class: 'tiny', style: { textTransform: 'none', letterSpacing: '0', marginBottom: '10px' },
+    ajustes.appendChild(el('h2', { class: 'sep', text: 'Qué lleva Chispa' }));
+    ajustes.appendChild(el('div', { class: 'tiny', style: { textTransform: 'none', letterSpacing: '0', marginBottom: '10px' },
       text: 'Su cara, su cuerpo y su chispa no cambian nunca. Lo que se le pone encima, sí.' }));
-    root.appendChild(accesoriosCard(preview));
+    ajustes.appendChild(accesoriosCard(preview));
 
     /* ---------------- Acciones ---------------- */
-    root.appendChild(el('h2', { class: 'sep', text: 'Volver a empezar' }));
-    root.appendChild(accionesCard());
+    ajustes.appendChild(el('h2', { class: 'sep', text: 'Volver a empezar' }));
+    ajustes.appendChild(accionesCard());
 
-    root.appendChild(el('h2', { class: 'sep', text: 'Apagarlo todo' }));
-    root.appendChild(interruptorCard());
+    ajustes.appendChild(el('h2', { class: 'sep', text: 'Apagarlo todo' }));
+    ajustes.appendChild(interruptorCard());
 
     return root;
   }
@@ -183,13 +189,13 @@
   }
 
   function temasCard(preview) {
-    var col = el('div', { class: 'col', style: { gap: '8px' } });
+    var col = el('div', { class: 'ua-per__muestras' });
     var sugerido = P().temaSugerido();
 
     C().TEMAS.forEach(function (tm) {
       var btn = el('button', {
         class: 'neg-swatch' + (borrador.temaId === tm.key ? ' is-selected' : ''),
-        type: 'button', data: { negocio: tm.key },
+        type: 'button', data: { negocio: tm.key }, 'aria-pressed': borrador.temaId === tm.key ? 'true' : 'false',
         onclick: function () {
           w.Sound.select();
           borrador.temaId = tm.key;
@@ -199,8 +205,9 @@
           // Los accesorios vuelven a los del tema nuevo, salvo que los haya
           // tocado; setTema no los borra, así que se releen de Persona.
           borrador.capas = P().actual().capas;
-          UI.qsa('.neg-swatch', col).forEach(function (n) { n.classList.remove('is-selected'); });
+          UI.qsa('.neg-swatch', col).forEach(function (n) { n.classList.remove('is-selected'); n.setAttribute('aria-pressed', 'false'); });
           btn.classList.add('is-selected');
+          btn.setAttribute('aria-pressed', 'true');
           UI.Router.refresh();
         }
       }, [
@@ -224,23 +231,22 @@
 
     K.RANURAS.forEach(function (ranura) {
       var opciones = [''].concat(K.claves(ranura));
-      var fila = el('div', { class: 'hscroll', style: { gap: '8px' } });
+      var fila = el('div', { class: 'hscroll ua-per__acc', style: { gap: '8px' } });
 
       opciones.forEach(function (clave) {
         var activo = (borrador.capas[ranura] || '') === clave;
         var chip = el('button', {
-          class: 'chip' + (activo ? ' chip--neg' : ''), type: 'button',
-          style: { border: activo ? '2px solid var(--neg-acento)' : '2px solid transparent', cursor: 'pointer' },
+          class: 'chip' + (activo ? ' chip--neg' : ''), type: 'button', 'aria-pressed': activo ? 'true' : 'false',
           onclick: function () {
             w.Sound.tap();
             borrador.capas[ranura] = clave;
             P().setCapa(ranura, clave);
             UI.qsa('.chip', fila).forEach(function (n) {
               n.classList.remove('chip--neg');
-              n.style.border = '2px solid transparent';
+              n.setAttribute('aria-pressed', 'false');
             });
             chip.classList.add('chip--neg');
-            chip.style.border = '2px solid var(--neg-acento)';
+            chip.setAttribute('aria-pressed', 'true');
             pintarPreview(preview);
           }
         }, [el('span', { text: clave ? (K.NOMBRE[clave] || clave) : 'Ninguno' })]);
@@ -328,8 +334,9 @@
               : 'Está apagada. La app se ve igual para todo el mundo.' })
         ]),
         el('button', {
-          class: 'chip' + (on ? ' chip--green' : ''), type: 'button',
-          style: { border: 'none', cursor: 'pointer', flex: 'none' },
+          class: 'chip ua-per__interruptor' + (on ? ' chip--green' : ''), type: 'button', 'aria-pressed': on ? 'true' : 'false',
+          'aria-label': 'Adaptar la app a mi negocio: ' + (on ? 'encendida' : 'apagada'),
+          style: { cursor: 'pointer', flex: 'none' },
           text: on ? 'Encendida' : 'Apagada',
           onclick: function () {
             w.Sound.tap();

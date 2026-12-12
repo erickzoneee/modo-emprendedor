@@ -6,13 +6,17 @@
 
   var UI = w.UI, el = UI.el, C = w.CONFIG;
 
+  /* «La calle» (v1.34.0): las pestañas de la maqueta, con sus iconos dibujados
+     (js/core/ico-calle.js). Las rutas no cambian; solo «Ruta» pasa a «Calle». */
   var TABS = [
-    { key: 'home',      icon: '🗺️', label: 'Ruta' },
-    { key: 'simulator', icon: '🏭', label: 'Simulador' },
-    { key: 'mentor',    icon: '🧠', label: 'Mentor' },
-    { key: 'business',  icon: '📂', label: 'Negocio' },
-    { key: 'profile',   icon: '👤', label: 'Perfil' }
+    { key: 'home',      ico: 'calle',   label: 'Calle' },
+    { key: 'simulator', ico: 'fabrica', label: 'Simulador' },
+    { key: 'mentor',    ico: 'mentor',  label: 'Mentor' },
+    { key: 'business',  ico: 'negocio', label: 'Negocio' },
+    { key: 'profile',   ico: 'perfil',  label: 'Perfil' }
   ];
+
+  function ico(nombre) { return (w.IcoCalle && w.IcoCalle.svg) ? w.IcoCalle.svg(nombre) : ''; }
 
   var NO_CHROME = { onboarding: 1, lesson: 1, mission: 1 };
 
@@ -23,18 +27,44 @@
      apariencia— tienen trabajo a medias que no se puede tirar. */
   var REPINTABLE = { home: 1, profile: 1, league: 1, business: 1 };
 
-  /* ------------------------- Barra superior ------------------------- */
+  /* ------------------------- Barra superior (el marcador) -------------------------
+
+     «La calle» (v1.34.0): el HUD .ua-hud con las mismas fichas y los mismos
+     destinos de siempre, en el mismo orden: racha, monedas, vidas, ⚡x2,
+     hueco, XP con rango y liga. Cada ficha es un <button> con su aria-label
+     completo. Se repinta como siempre (cada 30 s, al volver, al cambiar
+     Impulso, entre pestañas) SIN animación de entrada: solo el número que
+     cambió da un golpe (vj-golpe). */
+
+  var ultimos = {};      // el último número pintado de cada ficha
+
+  function golpeSiCambia(clave, valor, nodo) {
+    if (ultimos[clave] != null && ultimos[clave] !== valor) nodo.classList.add('vj-golpe');
+    ultimos[clave] = valor;
+  }
+
+  /** 12 480 → «12,4 mil». Para la ficha de XP en pantallas de 320 px. */
+  function abreviado(n) {
+    if (n < 10000) return UI.num(n);
+    var mil = Math.floor(n / 100) / 10;
+    return String(mil).replace('.', ',') + ' mil';
+  }
 
   function renderTopbar() {
     var bar = d.getElementById('topbar');
     if (!bar) return;
     var s = w.Store.state;
     UI.clear(bar);
+    bar.className = 'ua-hud';
 
     var rank = C.rankFor(s.xp);
+    var marca = (w.BRAND && w.BRAND.nombre) || 'Modo Emprendedor';
+
+    // La marca solo se ve en ancho (css/vj-app.css); para los lectores de pantalla sobra.
+    bar.appendChild(el('div', { class: 'ua-hud__marca', 'aria-hidden': 'true', text: marca }));
 
     // Racha
-    bar.appendChild(statBtn('stat--streak', s.streak > 0 ? '🔥' : '🕯️', String(s.streak), function () {
+    bar.appendChild(ficha('racha', 'fuego', String(s.streak), 'Racha de ' + UI.days(s.streak), function () {
       UI.sheet([
         el('div', { class: 'col', style: { alignItems: 'center', gap: '10px' } }, [
           el('div', { class: 'flame', style: { fontSize: '54px' }, text: '🔥' }),
@@ -47,7 +77,8 @@
     }, s.streak === 0));
 
     // Monedas
-    bar.appendChild(statBtn('stat--gem', '🪙', UI.num(s.coins), function () { w.Shop.open(); }));
+    bar.appendChild(ficha('monedas', 'moneda', UI.num(s.coins), UI.num(s.coins) + ' monedas, abre la tienda',
+      function () { w.Shop.open(); }));
 
     /* Vidas.
 
@@ -60,10 +91,10 @@
     var eta = w.Engine.heartsETA();
     var minutos = Math.round(V.regenMs / 60000);
 
-    bar.appendChild(statBtn(
-      'stat--heart',
-      infinita ? '❤️' : (s.hearts > 0 ? '❤️' : '💔'),
+    bar.appendChild(ficha(
+      'vidas', 'corazon',
       infinita ? '∞' : String(s.hearts),
+      infinita ? 'Energía sin límite' : s.hearts + ' de ' + V.max + ' vidas',
       function () {
         UI.sheet(infinita ? [
           el('div', { class: 'col', style: { alignItems: 'center', gap: '10px' } }, [
@@ -95,47 +126,76 @@
       !infinita && s.hearts === 0
     ));
 
-    // XP doble activo
-    if (s.boostUntil && Date.now() < s.boostUntil) {
-      bar.appendChild(statBtn('stat--xp', '⚡', 'x2', function () {
+    // XP doble activo: ficha propia; en 320 px pasa a insignia sobre la de XP (css/vj-app.css).
+    var doble = !!(s.boostUntil && Date.now() < s.boostUntil);
+    if (doble) {
+      bar.appendChild(ficha('x2', 'rayo', 'x2', 'XP doble activo', function () {
         var min = Math.max(1, Math.ceil((s.boostUntil - Date.now()) / 60000));
         UI.toast('XP doble activo ' + min + ' minuto' + (min === 1 ? '' : 's') + ' más', 'gold', '⚡');
       }));
     }
 
-    bar.appendChild(el('div', { class: 'grow' }));
+    bar.appendChild(el('span', { class: 'ua-hud__hueco' }));
 
     // XP / rango
-    bar.appendChild(statBtn('stat--xp', rank.icon, UI.num(s.xp), function () { UI.Router.go('profile'); }));
+    var fxp = ficha('xp', 'brujula', UI.num(s.xp),
+      UI.num(s.xp) + ' XP, rango ' + rank.name + (doble ? ', XP doble activo' : '') + ', abre tu perfil',
+      function () { UI.Router.go('profile'); });
+    if (s.xp >= 10000) {
+      fxp.classList.add('ua-ficha--largo');
+      fxp.insertBefore(el('b', { class: 'ua-ficha__corto', 'aria-hidden': 'true', text: abreviado(s.xp) }),
+        fxp.querySelector('.ua-ficha__n').nextSibling);
+    }
+    fxp.appendChild(el('small', { class: 'ua-ficha__xp', 'aria-hidden': 'true', text: 'XP' }));
+    if (doble) fxp.appendChild(el('i', { class: 'ua-ficha__x2', 'aria-hidden': 'true', text: '⚡x2' }));
+    bar.appendChild(fxp);
 
-    // Liga
+    // Liga: solo icono
     var league = C.LEAGUES[w.Engine.leagueTier()];
-    bar.appendChild(statBtn('', league.icon, '', function () { UI.Router.go('league'); }));
+    bar.appendChild(ficha('liga', 'trofeo', '', 'Liga ' + league.name + ', abre la liga',
+      function () { UI.Router.go('league'); }));
+
+    // Sin conexión: una tira bajo el marcador, solo cuando de verdad no hay red.
+    if (w.navigator && w.navigator.onLine === false) bar.appendChild(UI.sinRed());
   }
 
-  function statBtn(cls, icon, value, onClick, off) {
-    return el('button', {
-      class: 'stat ' + cls + (off ? ' stat--off' : ''), type: 'button',
+  /** Una ficha del marcador: <button> con icono, número y aria-label completo. */
+  function ficha(tipo, icono, valor, etiqueta, onClick, apagada) {
+    var b = el('button', {
+      class: 'vj-ficha vj-ficha--boton ua-ficha ua-ficha--' + tipo + (apagada ? ' is-apagada' : ''),
+      type: 'button', 'aria-label': etiqueta,
+      html: ico(icono),
       onclick: function () { w.Sound.tap(); onClick(); }
-    }, [
-      el('span', { class: 'stat__icon' + (cls === 'stat--streak' && !off ? ' flame' : ''), text: icon }),
-      value ? el('span', { text: value }) : null
-    ]);
+    });
+    if (valor) {
+      var n = el('b', { class: 'ua-ficha__n', 'aria-hidden': 'true', text: valor });
+      b.appendChild(n);
+      golpeSiCambia(tipo, valor, n);
+    }
+    return b;
   }
 
-  /* ------------------------- Tabbar ------------------------- */
+  /* ------------------------- Barra de pestañas ------------------------- */
 
   function renderTabbar(active) {
     var bar = d.getElementById('tabbar');
     if (!bar) return;
     UI.clear(bar);
+    bar.className = 'ua-barra';
     var weekly = w.Engine.weeklyList().some(function (x) { return x.complete && !x.claimed; });
+
+    // Chispa arriba de la barra lateral (solo en ancho): decorativa, no es botón.
+    bar.appendChild(el('div', {
+      class: 'ua-barra__chispa', 'aria-hidden': 'true',
+      html: w.Mascot ? w.Mascot.svg('happy') : ''
+    }));
 
     TABS.forEach(function (t) {
       var isActive = t.key === active;
       var btn = el('button', {
-        class: 'tab' + (isActive ? ' is-active' : ''), type: 'button',
-        'aria-label': t.label,
+        class: 'ua-tab' + (isActive ? ' is-aqui' : ''), type: 'button',
+        'aria-label': t.label + (t.key === 'home' && weekly ? ', hay un premio por reclamar' : ''),
+        'aria-current': isActive ? 'page' : null,
         onclick: function () {
           // Encendida no siempre es «ya estás aquí»: en Ajustes se enciende
           // Perfil, y tocarla tiene que llevar al Perfil.
@@ -145,10 +205,10 @@
           UI.Router.go(t.key);
         }
       }, [
-        el('span', { class: 'tab__ico', text: t.icon }),
-        el('span', { text: t.label })
+        el('span', { class: 'ua-tab__ico', 'aria-hidden': 'true', html: ico(t.ico) }),
+        el('span', { class: 'ua-tab__t', text: t.label })
       ]);
-      if (t.key === 'home' && weekly) btn.appendChild(el('span', { class: 'tab__dot' }));
+      if (t.key === 'home' && weekly) btn.appendChild(el('i', { class: 'ua-tab__punto', 'aria-hidden': 'true' }));
       bar.appendChild(btn);
     });
   }
@@ -158,6 +218,11 @@
   function showChrome(on) {
     d.getElementById('topbar').hidden = !on;
     d.getElementById('tabbar').hidden = !on;
+    /* Con barras, en ancho, #phone se vuelve rejilla de dos columnas (barra a
+       la izquierda). Sin ellas (lección, misión, bienvenida) la vista ocupa
+       todo el ancho. css/vj-app.css. */
+    var marco = d.getElementById('phone');
+    if (marco) marco.classList.toggle('con-barras', !!on);
   }
 
   function onRoute(name) {
@@ -170,6 +235,12 @@
        el resto de pantallas es un atributo que nadie lee. */
     var marco = d.getElementById('phone');
     if (marco) marco.setAttribute('data-screen', name);
+    /* Y en <body>, para el kit «La calle» (css/vj-app.css): las hojas, ventanas
+       y avisos viven fuera de #phone, así que el vestido se cuelga de aquí y
+       deja fuera la lección con :where(body:not([data-pantalla="lesson"])). */
+    d.body.setAttribute('data-pantalla', name);
+    // Los avisos solo se retienen dentro de la misión (su premio va primero).
+    if (name !== 'mission') UI.soltarAvisos();
     /* En los navegadores sin `dvh` la lección le deja al marco su alto de
        verdad (--vj-alto, js/screens/lesson.js). Al salir de ella por
        cualquier camino (la ✕, «Seguir», la misión) se quita: no queda nada
@@ -189,6 +260,33 @@
        Envuelto: compartir es un extra y no puede tumbar la navegación. */
     try { if (w.Venture && w.Venture.onRutaCambiada) w.Venture.onRutaCambiada(name); }
     catch (e) { console.warn('[comparte]', e); }
+    /* Foco al título de la pantalla nueva: quien navega con teclado o con
+       lector de pantalla se entera de que cambió la vista. Solo al CAMBIAR de
+       pantalla: ni al arrancar ni en los repintados (Router.refresh vuelve a
+       pasar por aquí con el mismo nombre). La lección se queda como estaba. */
+    var antes = rutaVista;
+    rutaVista = name;
+    if (antes && antes !== name && name !== 'lesson') enfocaTitulo();
+  }
+
+  var rutaVista = null;
+
+  /** Lleva el foco al h1 de la vista, sin mover el desplazamiento. El h1 recibe
+      tabindex="-1": toma el foco sin entrar en el orden del tabulador y sin
+      anillo (css/vj-app.css). No se lo quita a nadie que ya lo tenga: ni a un
+      campo o botón de la pantalla nueva, ni a una ventana u hoja abierta. */
+  function enfocaTitulo() {
+    var view = d.getElementById('view');
+    if (!view) return;
+    var act = d.activeElement;
+    if (act && act !== d.body) {
+      if (view.contains(act)) return;
+      if (act.closest && act.closest('[role="dialog"]')) return;
+    }
+    var h = view.querySelector('h1');
+    if (!h) return;
+    if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
+    try { h.focus({ preventScroll: true }); } catch (e) { try { h.focus(); } catch (e2) {} }
   }
 
   /* ------------------------- Respaldo ------------------------- */
@@ -377,6 +475,7 @@
   /* ------------------------- Arranque ------------------------- */
 
   function boot() {
+    medirVentana();       // antes de pintar: el alto de #phone sale bien desde el primer cuadro
     w.FX.init();
     var had = w.Store.init();
     // El perfil del emprendimiento se garantiza en el arranque: quien ya venía
@@ -504,9 +603,49 @@
 
   var enlazado = false;
 
+  /* ------------------------- Medidas de la ventana -------------------------
+
+     Sin dvh (iOS 15.0 a 15.3) #phone toma --vj-alto, lo que de verdad se ve; y
+     sin consultas de contenedor (iOS 15 entero) las escenas del barrio fuera
+     de la lección calculan la figura con --vj-vh (css/vj-escena.css). Las dos
+     se escriben en <html>: #phone las hereda. Dentro de la lección mandan las
+     que lesson.js pone en su sitio, y al salir onRoute quita la de #phone. */
+
+  function medirVentana() {
+    var raiz = d.documentElement;
+    var alto = w.innerHeight;
+    if (!alto) return;
+    var css = w.CSS && w.CSS.supports;
+    if (!(css && w.CSS.supports('height', '100dvh'))) raiz.style.setProperty('--vj-alto', Math.round(alto) + 'px');
+    if (!(css && w.CSS.supports('container-type', 'size'))) raiz.style.setProperty('--vj-vh', (alto / 100) + 'px');
+  }
+
   function enlazarUnaVez() {
     if (enlazado) return;
     enlazado = true;
+
+    medirVentana();
+    w.addEventListener('resize', medirVentana);
+    w.addEventListener('orientationchange', function () {
+      medirVentana();
+      // iOS da la medida nueva un poco después de girar.
+      setTimeout(medirVentana, 300);
+    });
+
+    /* Sin conexión: la tira del marcador aparece y se va sola. El resto de la
+       app funciona igual sin red. */
+    function alCambiarRed() { if (!NO_CHROME[UI.Router.current]) renderTopbar(); }
+    w.addEventListener('online', alCambiarRed);
+    w.addEventListener('offline', alCambiarRed);
+
+    /* Al cruzar la consulta de ancho (girar la tableta, agrandar la ventana)
+       cambia la colocación: una hoja abierta se cierra (en ancho es ventana
+       centrada, en teléfono sube de abajo) y la pantalla se repinta si se
+       puede sin quitarle nada a nadie. */
+    UI.alCambiarAncho(function () {
+      UI.closeSheet();
+      if (REPINTABLE[UI.Router.current]) UI.Router.refresh();
+    });
 
     // Regeneración de vidas en segundo plano
     setInterval(function () {

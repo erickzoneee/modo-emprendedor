@@ -10,12 +10,37 @@
 
   /* ================================================================== */
 
+  /* «La calle» (v1.34.0, docs/plan-interfaz.md 3.9): el chat va en una
+     columna de lectura y, en ancho, a su derecha un .ua-panel con los atajos y
+     las calculadoras siempre a la vista. En teléfono el panel no se ve y los
+     atajos siguen en el dock, como hoy. */
+  var atajosSitio = null, dockEl = null;
+  // La escucha del ancho de la visita anterior: se suelta antes de suscribir otra
+  // (en teléfono la consulta nunca cambia y la escucha vieja se quedaba viva).
+  var dejarAncho = null;
+
   function render() {
-    var root = el('div', { class: 'col', style: { minHeight: '100%', position: 'relative', gap: '0' } });
+    var root = el('div', { class: 'ua-mentor' });
     root.appendChild(el('h1', { class: 'sr-only', text: 'Chispa, tu mentor' }));
     chatEl = el('div', { class: 'chat', id: 'chat' });
-    root.appendChild(chatEl);
-    root.appendChild(dock());
+    dockEl = dock();
+    root.appendChild(el('div', { class: 'ua-mentor__chat' }, [chatEl, dockEl]));
+    root.appendChild(panelMentor());
+    colocaAtajos(UI.esAncho ? UI.esAncho() : false);
+    // Al cruzar la consulta de ancho, los atajos cambian de sitio (el mismo nodo:
+    // paintQuick sigue funcionando). Queda una sola escucha viva: la de esta visita.
+    if (dejarAncho) { dejarAncho(); dejarAncho = null; }
+    if (UI.alCambiarAncho) {
+      var dejar = UI.alCambiarAncho(function (ancho) {
+        if (!root.isConnected) {
+          dejar();
+          if (dejarAncho === dejar) dejarAncho = null;
+          return;
+        }
+        colocaAtajos(ancho);
+      });
+      dejarAncho = dejar;
+    }
 
     var hist = w.Store.state.chat || [];
     if (!hist.length) {
@@ -66,7 +91,11 @@
       historial: al volver al chat se lee lo que se dijo, no una puerta vieja. */
   function bubble(who, text, instant, extra) {
     var isMe = who === 'me';
-    var burbuja = el('div', { class: 'msg__bub', html: UI.rich(text) });
+    // Caja de diálogo del kit con su placa: «CHISPA» a la izquierda, «TÚ» a la derecha.
+    var burbuja = el('div', { class: 'msg__bub vj-dialogo ua-msg__caja' }, [
+      el('span', { class: 'vj-dialogo__placa ua-msg__placa', 'aria-hidden': 'true', text: isMe ? 'Tú' : 'Chispa' }),
+      el('div', { class: 'ua-msg__t', html: UI.rich(text) })
+    ]);
     // Solo las respuestas del mentor se leen: lo que escribió el usuario ya lo sabe.
     var escuchar = (!isMe && w.Speech && w.Speech.supported() && w.Store.state.settings.speech !== false)
       ? w.Speech.button(function () { return text; }, { small: true })
@@ -108,7 +137,10 @@
   function typing() {
     var t = el('div', { class: 'msg msg--bot msg-in' }, [
       el('div', { class: 'msg__av', html: w.Mascot.svg('think') }),
-      el('div', { class: 'msg__bub' }, [el('span', { class: 'dots' }, [el('i'), el('i'), el('i')])])
+      el('div', { class: 'msg__bub vj-dialogo ua-msg__caja', role: 'status', 'aria-label': 'Chispa está escribiendo' }, [
+        el('span', { class: 'vj-dialogo__placa ua-msg__placa', 'aria-hidden': 'true', text: 'Chispa' }),
+        el('span', { class: 'dots', 'aria-hidden': 'true' }, [el('i'), el('i'), el('i')])
+      ])
     ]);
     chatEl.appendChild(t);
     scrollDown();
@@ -183,12 +215,80 @@
          quiere, una frase sí. */
       var sitio = destinoPedido(w.Mentor.util.norm(q));
       var atajo = sitio && sitio.solo ? sitio : null;
-      quickRow.appendChild(el('button', { type: 'button', text: q, onclick: function () {
+      quickRow.appendChild(el('button', { type: 'button', class: 'vj-chip ua-atajo', text: q, onclick: function () {
         w.Sound.tap();
         if (atajo) { UI.Router.go(atajo.ruta); return; }
         handle(q);
       } }));
     });
+  }
+
+  /* ------------------------- Panel de ancho -------------------------
+     Solo se ve en compu o tableta acostada. Las calculadoras son las mismas
+     hojas de openCalc; la práctica entra por handle() como si se escribiera,
+     para que quede en el historial igual que hoy. */
+
+  var CALCS = [
+    { k: 'precio', t: 'Precio sugerido', ico: '🏷️' },
+    { k: 'equilibrio', t: 'Punto de equilibrio', ico: '⚖️' },
+    { k: 'cac', t: 'Costo por cliente', ico: '💸' },
+    { k: 'reorden', t: 'Punto de reorden', ico: '📦' },
+    { k: '3d', t: 'Costo de impresión 3D', ico: '🖨️' }
+  ];
+  var PRACTICAS = [
+    { t: 'Practicar objeciones', ico: '🎭' },
+    { t: 'Practicar una venta', ico: '🤝' },
+    { t: 'Simular un cliente', ico: '👤' }
+  ];
+
+  function panelMentor() {
+    atajosSitio = el('div', { class: 'ua-mentor__atajos' });
+    function baldosa(ico, t, fn) {
+      return el('button', { type: 'button', class: 'ua-tile', onclick: function () { w.Sound.tap(); fn(); } }, [
+        el('span', { class: 'ua-tile__ico', 'aria-hidden': 'true', text: ico }),
+        el('span', { class: 'ua-tile__t', text: t })
+      ]);
+    }
+    /* En la compu el panel no siempre cabe entero (1366x768: las prácticas quedaban
+       escondidas y nada lo decía). Al pie va un aviso que baja el panel de un toque
+       y se apaga al llegar al final o cuando todo cabe. Para el teclado no hace
+       falta (al tabular, el panel se desplaza solo): por eso no recibe el foco. */
+    var sigue = el('button', {
+      type: 'button', class: 'ua-mentor__sigue', tabindex: '-1', 'aria-hidden': 'true',
+      onclick: function () { panel.scrollTop = panel.scrollHeight; }
+    }, [el('span', { text: 'Hay más abajo' }), el('span', { 'aria-hidden': 'true', text: '↓' })]);
+    function revisaFin() {
+      panel.classList.toggle('is-fin', panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 8);
+    }
+    var panel = el('aside', { class: 'ua-panel ua-mentor__panel', 'aria-label': 'Atajos y calculadoras' }, [
+      el('h2', { class: 'ua-panel__k', text: 'Pregúntame' }),
+      atajosSitio,
+      el('h2', { class: 'ua-panel__k', text: 'Calculadoras' }),
+      el('div', { class: 'ua-tiles' }, CALCS.map(function (c) {
+        return baldosa(c.ico, c.t, function () { openCalc(c.k); });
+      })),
+      el('h2', { class: 'ua-panel__k', text: 'Practica conmigo' }),
+      el('div', { class: 'ua-tiles' }, PRACTICAS.map(function (p) {
+        return baldosa(p.ico, p.t, function () {
+          // A media práctica, otro botón de práctica se tomaría por una respuesta.
+          if (practice) { UI.toast('Primero termina la práctica que llevamos', 'blue', '🎭'); return; }
+          handle(p.t);
+        });
+      })),
+      sigue
+    ]);
+    panel.addEventListener('scroll', revisaFin);
+    // El alto cambia al cruzar el ancho, al mover los atajos y al estirar la ventana.
+    if (w.ResizeObserver) new w.ResizeObserver(revisaFin).observe(panel);
+    setTimeout(revisaFin, 0);
+    return panel;
+  }
+
+  /** Los atajos viven en el dock (teléfono) o en el panel (ancho). */
+  function colocaAtajos(ancho) {
+    if (!quickRow || !dockEl || !atajosSitio) return;
+    if (ancho) { if (quickRow.parentNode !== atajosSitio) atajosSitio.appendChild(quickRow); }
+    else if (quickRow.parentNode !== dockEl) dockEl.insertBefore(quickRow, dockEl.firstChild);
   }
 
   /* ------------------------- Sitios de la app -------------------------
@@ -757,7 +857,6 @@
     var out = el('div', { class: 'col', style: { gap: '10px' } });
 
     UI.sheet([
-      el('h2', { class: 'h3', text: title }),
       el('div', { class: 'col', style: { gap: '12px' } }, fields.map(function (f) { return f.node; })),
       UI.btn('Calcular', {
         variant: 'brand',
@@ -785,7 +884,7 @@
         }
       }),
       out
-    ]);
+    ], { titulo: title });
   }
 
   /* ------------------------- Revisión de textos ------------------------- */

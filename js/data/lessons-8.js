@@ -425,7 +425,7 @@ window.addLessons([
   ],
   mission: {
     id: 'm8-05', title: 'Tu plan de 90 días', dossier: 'plan',
-    brief: 'Este es el cierre de la ruta. Escribe el plan que vas a ejecutar a partir de mañana.',
+    brief: 'Llegaste al final de la calle. Escribe el plan que vas a ejecutar a partir de mañana.',
     fields: [
       { key: 'meta', label: 'Tu meta a 90 días (con números)', type: 'text', ph: 'Pasar de $12,000 a $30,000 mensuales' },
       { key: 'a1', label: 'Acción semanal 1 (con cantidad)', type: 'text', ph: 'Visitar 6 talleres por semana' },

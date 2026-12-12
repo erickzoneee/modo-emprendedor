@@ -40,47 +40,66 @@
   /* Qué campo del borrador llena cada pregunta del catálogo. */
   var CAMPO = { idea: 'idea', sector: 'sector', cliente: 'customer', etapa: 'stage' };
 
-  /* --------------------------- SPLASH --------------------------- */
+  /* --------------------------- SPLASH ---------------------------
+
+     La calle (docs/plan-interfaz.md, 3.12): la plaza del barrio con Chispa
+     grande y, al lado (en compu) o debajo (en teléfono), la portada con sus
+     botones. Los textos son los de siempre. */
+
+  /** La plaza con Chispa, en una caja con alto propio: .vj-esc mide su caja
+      (consulta de contenedor) y sin alto mediría 0. Si barrio.js no cargó, la
+      caja queda con Chispa sola, sin escena. */
+  function escenaPlaza(cara) {
+    var esc = null;
+    try { esc = (w.Barrio && w.Barrio.escena) ? w.Barrio.escena('plaza', { cara: cara || 'happy' }) : null; }
+    catch (e) { esc = null; }
+    var caja = el('div', { class: 'ua-bv-escena vj-escena', 'aria-hidden': 'true' },
+      [esc ? esc.node : el('div', { class: 'mascot mascot--xl', html: w.Mascot.svg(cara || 'happy') })]);
+    return { caja: caja, esc: esc };
+  }
 
   function splash() {
-    return el('div', { class: 'splash' }, [
-      el('div', { class: 'mascot mascot--xl', html: w.Mascot.svg('happy') }),
-      el('div', { class: 'col', style: { gap: '6px', alignItems: 'center' } }, [
-        el('h1', { class: 'splash__logo', text: 'Modo Emprendedor' }),
-        el('div', { class: 'splash__tag', html: 'Aprende. <b>Construye.</b> Vende.' })
-      ]),
-      el('p', { class: 'p', style: { maxWidth: '330px' },
-        html: 'No es un curso. Es una <b>misión al día</b> para pasar de una idea a un negocio real.' }),
-      el('div', { class: 'col', style: { width: '100%', maxWidth: '330px', gap: '10px', marginTop: '8px' } }, [
-        // Antes de la primera pregunta, la promesa: lo que va a contar en el
-        // paso siguiente es su idea, y merece saber qué pasa con ella antes de
-        // soltarla. Se enseña una sola vez en la vida; a partir de entonces
-        // antesDeRegistrar() llama a go(0) directamente y no se nota.
-        UI.btn('Registrar mi idea', { variant: 'brand', size: 'lg', shiny: true,
-          onClick: function () { empezarRegistro(function () { go(0); }); } }),
-        UI.btn('Restaurar un respaldo', { variant: 'ghost', onClick: restore })
-      ]),
-      el('div', { class: 'tiny', style: { marginTop: '-4px' },
-        text: 'Sin cuentas ni contraseñas. Tu progreso se guarda en este dispositivo.' }),
-      el('div', { class: 'row', style: { gap: '18px', marginTop: '10px', opacity: '.75' } }, [
-        stat(String(w.LESSONS.length), UI.plural(w.LESSONS.length, 'lección', 'lecciones')),
-        stat(String(C.BOSSES.length), 'retos reales'),
-        stat('1', 'negocio tuyo')
-      ]),
-      /* Antes decía que cada lección hablaba de TU negocio «y no de un ejemplo
-         cualquiera». No es así: el concepto, el caso y los ejercicios de cada
-         lección son los mismos para todos. Lo que se escribe con su negocio es
-         el paso «Aplicado a tu idea» de cada lección y el texto de cada
-         desafío (Personalize.example y Personalize.mission). */
-      el('div', { class: 'tiny', style: { maxWidth: '330px', textTransform: 'none', letterSpacing: '0', opacity: '.8' },
-        text: 'Son cuatro preguntas y se contestan hablando o tocando. A partir de ahí, cada desafío habla de TU negocio y cada lección incluye un paso aplicado a tu idea.' })
+    var escena = escenaPlaza('happy');
+    return el('div', { class: 'ua-bienvenida ua-bv-splash' }, [
+      escena.caja,
+      el('div', { class: 'ua-bv-lado' }, [
+        el('div', { class: 'ua-bv-portada' }, [
+          el('h1', { class: 'ua-bv-logo vj-letrero', text: 'Modo Emprendedor' }),
+          el('div', { class: 'ua-bv-tag', html: 'Aprende. <b>Construye.</b> Vende.' })
+        ]),
+        el('p', { class: 'ua-bv-promesa',
+          html: 'No es un curso. Es una <b>misión al día</b> para pasar de una idea a un negocio real.' }),
+        el('div', { class: 'ua-bv-botones' }, [
+          // Antes de la primera pregunta, la promesa: lo que va a contar en el
+          // paso siguiente es su idea, y merece saber qué pasa con ella antes de
+          // soltarla. Se enseña una sola vez en la vida; a partir de entonces
+          // antesDeRegistrar() llama a go(0) directamente y no se nota.
+          UI.btn('Registrar mi idea', { variant: 'brand', size: 'lg', shiny: true,
+            onClick: function () { empezarRegistro(function () { go(0); }); } }),
+          UI.btn('Restaurar un respaldo', { variant: 'ghost', onClick: restore })
+        ]),
+        el('div', { class: 'ua-bv-nota',
+          text: 'Sin cuentas ni contraseñas. Tu progreso se guarda en este dispositivo.' }),
+        el('div', { class: 'ua-bv-cifras' }, [
+          stat(String(w.LESSONS.length), UI.plural(w.LESSONS.length, 'lección', 'lecciones')),
+          stat(String(C.BOSSES.length), 'retos reales'),
+          stat('1', 'negocio tuyo')
+        ]),
+        /* Antes decía que cada lección hablaba de TU negocio «y no de un ejemplo
+           cualquiera». No es así: el concepto, el caso y los ejercicios de cada
+           lección son los mismos para todos. Lo que se escribe con su negocio es
+           el paso «Aplicado a tu idea» de cada lección y el texto de cada
+           desafío (Personalize.example y Personalize.mission). */
+        el('div', { class: 'ua-bv-nota',
+          text: 'Son cuatro preguntas y se contestan hablando o tocando. A partir de ahí, cada desafío habla de TU negocio y cada lección incluye un paso aplicado a tu idea.' })
+      ])
     ]);
   }
 
   function stat(n, l) {
-    return el('div', { class: 'col', style: { gap: '0', alignItems: 'center' } }, [
-      el('div', { class: 'h3 c-brand', text: n }),
-      el('div', { class: 'tiny', text: l })
+    return el('div', { class: 'vj-ficha ua-bv-cifra' }, [
+      el('b', { text: n }),
+      el('small', { text: l })
     ]);
   }
 
@@ -119,11 +138,38 @@
     return pregunta(i, STEPS[i]);
   }
 
+  /** Arriba: volver y las casillas de avance (una por paso; las hechas,
+      selladas). Se lee como «Paso 2 de 5». */
   function head(i) {
-    return el('div', { class: 'row', style: { gap: '12px', marginBottom: '4px' } }, [
-      i > 0 ? UI.backBtn(function () { go(i - 1); }) : el('div', { style: { width: '6px' } }),
-      UI.pbar((i / (STEPS.length + 1)) * 100, 'brand')
+    var casillas = el('span', { class: 'vj-casillas', role: 'img',
+      'aria-label': 'Paso ' + (i + 1) + ' de ' + STEPS.length });
+    STEPS.forEach(function (s, k) {
+      casillas.appendChild(el('i', { class: 'vj-casilla' + (k < i ? ' is-hecho' : '') + (k === i ? ' ua-bv-casilla--hoy' : ''),
+        'aria-hidden': 'true', text: k < i ? '✓' : String(k + 1) }));
+    });
+    return el('div', { class: 'ua-bv-head' }, [
+      i > 0 ? UI.backBtn(function () { go(i - 1); }) : el('span', { class: 'ua-bv-head__hueco' }),
+      el('span', { class: 'vj-ficha ua-bv-avance' }, [casillas])
     ]);
+  }
+
+  /** Chispa habla en su caja de diálogo, con su placa. */
+  function dialogoChispa(texto) {
+    return el('section', { class: 'vj-dialogo ua-bv-dialogo', 'data-quien': 'chispa' }, [
+      el('span', { class: 'vj-dialogo__placa', 'aria-hidden': 'true', text: 'Chispa' }),
+      el('p', { class: 'vj-dialogo__t', text: texto })
+    ]);
+  }
+
+  /** La pantalla de cada paso: en teléfono, la plaza en una franja arriba y la
+      caja debajo; en compu, la plaza a la izquierda y la caja a la derecha. */
+  function pasoConEscena(i, cara, cuerpo) {
+    var escena = escenaPlaza(cara);
+    var root = el('div', { class: 'ua-bienvenida ua-bv-paso' }, [
+      escena.caja,
+      el('div', { class: 'ua-bv-lado' }, [head(i)].concat(cuerpo))
+    ]);
+    return root;
   }
 
   /* --------------------------- LAS CUATRO PREGUNTAS ---------------------------
@@ -137,10 +183,7 @@
 
   function pregunta(i, id) {
     var p = w.Captura.preg(id);
-    if (!p) return el('div', { class: 'screen', text: 'Pregunta no encontrada' });
-
-    var root = el('div', { class: 'screen' });
-    root.appendChild(head(i));
+    if (!p) return el('div', { class: 'screen' }, [UI.vacio('info', 'No encontré esta pregunta', 'Sigamos con la que viene: lo demás te lo pregunto después.', UI.btn('Seguir', { variant: 'brand', onClick: function () { avanzar(i); } }))]);
 
     // El sector no se pregunta en frío: con la idea ya escrita se propone uno
     // y el usuario confirma o corrige. "otro" no se preselecciona nunca —
@@ -156,7 +199,16 @@
       if (guess && guess !== 'otro') draft.sector = guess;
     }
 
-    root.appendChild(w.Captura.bloque(p, {
+    /* La cabecera del bloque (Chispa y la pregunta) se pinta aquí, como
+       diálogo de la calle; el motor pinta solo las formas de contestar. */
+    var cuerpo = [
+      dialogoChispa(p.chispa || ''),
+      el('h1', { class: 'ua-bv-q', text: p.q }),
+      p.para ? el('p', { class: 'ua-bv-para', text: p.para }) : null
+    ];
+
+    cuerpo.push(w.Captura.bloque(p, {
+      sinCabecera: true,
       mood: HUMOR[id] || 'neutral',
       valor: draft[CAMPO[id]] || '',
       onListo: function (valor, modo) {
@@ -170,7 +222,7 @@
       }
     }));
 
-    return root;
+    return pasoConEscena(i, HUMOR[id] || 'neutral', cuerpo);
   }
 
   /** Al salir de la última pregunta se escribe el perfil, para que el resumen
@@ -183,22 +235,16 @@
   /* --------------------------- ESTO ENTENDÍ --------------------------- */
 
   function confirmar(i) {
-    var root = el('div', { class: 'screen' });
-    root.appendChild(head(i));
-
-    root.appendChild(el('div', { class: 'row', style: { gap: '10px', alignItems: 'flex-start' } }, [
-      el('div', { class: 'mascot mascot--sm', html: w.Mascot.svg('happy') }),
-      el('div', { class: 'speech' }, [
-        el('div', { class: 'small', text: 'Ya te conozco un poco. A ver si le atiné.' })
-      ])
-    ]));
-
-    root.appendChild(w.Captura.tarjetaEntiendo());
+    var cuerpo = [
+      el('h1', { class: 'vj-oculto', text: 'Esto entendí' }),
+      dialogoChispa('Ya te conozco un poco. A ver si le atiné.'),
+      w.Captura.tarjetaEntiendo()
+    ];
 
     /* El nombre de la persona se pide aquí y no en la primera pantalla: al
        principio es una barrera antes de la idea; aquí es el gesto natural de
        presentarse cuando ya os habéis contado algo. */
-    var yo = el('input', { class: 'input', type: 'text', maxlength: '24', placeholder: 'Tu nombre (opcional)' });
+    var yo = el('input', { class: 'input', type: 'text', maxlength: '24', placeholder: 'Tu nombre (opcional)', id: 'ua-bv-nombre' });
     yo.value = draft.name;
     yo.addEventListener('input', function () {
       draft.name = yo.value;
@@ -206,11 +252,11 @@
         s.profile.name = (draft.name || '').trim() || 'Emprendedor';
       }, 'onboard-nombre');
     });
-    root.appendChild(el('div', { class: 'field', style: { marginTop: '16px' } }, [
-      el('label', { class: 'field__label', text: '¿Cómo te llamo?' }), yo
+    cuerpo.push(el('div', { class: 'field ua-bv-campo' }, [
+      el('label', { class: 'field__label', for: 'ua-bv-nombre', text: '¿Cómo te llamo?' }), yo
     ]));
 
-    root.appendChild(w.Captura.accionesEntiendo({
+    cuerpo.push(w.Captura.accionesEntiendo({
       onSi: function () { go(STEPS.length); },
       onDuda: function () { go(STEPS.length); },
       onCorregido: function () { UI.Router.refresh(); }
@@ -220,26 +266,22 @@
        pregunta saltada vuelve a ofrecerse pasada una semana, y en los cálculos
        del chat Chispa repite la pregunta si la respuesta no trae un número. Lo
        que sí se cumple siempre es que lo contestado se guarda. */
-    root.appendChild(el('div', { class: 'tiny t-center', style: { textTransform: 'none', letterSpacing: '0', marginTop: '12px' },
+    cuerpo.push(el('div', { class: 'ua-bv-nota',
       text: 'Lo que falte lo voy aprendiendo por el camino, una pregunta cada vez. Lo que ya me contaste queda guardado.' }));
 
-    return root;
+    return pasoConEscena(i, 'happy', cuerpo);
   }
 
   /* --------------------------- GENERANDO --------------------------- */
 
   function generating() {
     var t = w.Venture.terms();
-    var root = el('div', { class: 'screen screen--center' });
-    var mascot = el('div', { class: 'mascot mascot--lg is-think', html: w.Mascot.svg('think') });
-    var title = el('h1', { class: 'h3', text: 'Diseñando tu ruta…' });
-    var wrap = el('div', { class: 'route-anim', style: { maxWidth: '340px', marginTop: '18px' } });
-
-    root.appendChild(mascot);
-    root.appendChild(title);
-    root.appendChild(el('p', { class: 'small', style: { maxWidth: '300px' },
-      text: 'Cruzando tu idea, tus clientes y tu etapa.' }));
-    root.appendChild(wrap);
+    var escena = escenaPlaza('think');
+    var title = el('h1', { class: 'ua-bv-titulo vj-letrero', text: 'Diseñando tu calle…' });
+    var wrap = el('div', { class: 'route-anim ua-bv-lista' });
+    var cargando = UI.cargando('Cruzando tu idea, tus clientes y tu etapa.');
+    var lado = el('div', { class: 'ua-bv-lado' }, [title, wrap, cargando]);
+    var root = el('div', { class: 'ua-bienvenida ua-bv-genera' }, [escena.caja, lado]);
 
     var steps = [
       { ico: '💡', t: 'Idea registrada: ' + w.Venture.util.shorten(t.idea, 34) },
@@ -250,9 +292,9 @@
          un dato en la pantalla que presume de estar hecha con los suyos. */
       { ico: '⏱️', t: 'Meta diaria: ' + w.Store.state.dailyGoal + ' XP' +
                       (t.minutos ? ' (' + t.minutos + ' min)' : '') },
-      /* La ruta es la misma para todos. Lo que la etapa sí decide es la parada
+      /* La calle es la misma para todos. Lo que la etapa sí decide es la parada
          por la que se arranca (Engine.recommendedStart, vía mirrorProfile). */
-      { ico: '🗺️', t: 'Ruta de ' + C.LEVELS.length + ' niveles: arrancas según tu etapa' },
+      { ico: '🗺️', t: 'Calle de ' + C.LEVELS.length + ' niveles: arrancas según tu etapa' },
       { ico: '✍️', t: 'Desafíos escritos sobre ' + w.Venture.util.shorten(t.productoCorto, 26) }
     ];
 
@@ -272,12 +314,13 @@
     });
 
     setTimeout(function () {
-      w.Mascot.setMood(mascot, 'party');
-      title.textContent = '¡Tu ruta está lista!';
+      if (escena.esc) escena.esc.chispa('party');
+      title.textContent = '¡Tu calle está lista!';
       w.Sound.complete();
       w.FX.celebrate();
-      root.appendChild(el('div', { class: 'col', style: { width: '100%', maxWidth: '340px', marginTop: '22px', gap: '8px' } }, [
-        el('div', { class: 'small t-center', text: w.Venture.summary() }),
+      if (cargando.parentNode) cargando.parentNode.removeChild(cargando);
+      lado.appendChild(el('div', { class: 'ua-bv-botones ua-bv-final' }, [
+        el('div', { class: 'ua-bv-resumen', text: w.Venture.summary() }),
         UI.btn('Comenzar mi primera misión', { variant: 'brand', size: 'lg', shiny: true, onClick: finish })
       ]));
     }, steps.length * 380 + 1200);
@@ -320,7 +363,7 @@
       vv.intake.done = true;
     }, 'venture-intake');
 
-    // Perfil antiguo: la ruta, la liga y la barra superior siguen leyéndolo.
+    // Perfil antiguo: la calle, la liga y la barra superior siguen leyéndolo.
     w.Store.set(function (s) {
       s.profile.name = (draft.name || '').trim() || 'Emprendedor';
       s.profile.idea = (draft.idea || '').trim();
@@ -369,7 +412,7 @@
         titulo = String(act.node.data.title || '').trim();
       }
     } catch (e) { titulo = ''; }
-    return titulo ? '¡Listo! Empiezas por «' + titulo + '»' : '¡Listo! Tu ruta ya está en el mapa';
+    return titulo ? '¡Listo! Empiezas por «' + titulo + '»' : '¡Listo! Tu calle ya te espera';
   }
 
   /* --------------------------- Registro desde otro sitio --------------------------- */

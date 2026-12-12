@@ -17,39 +17,41 @@
     var t = V().terms();
     var comp = V().completeness();
 
-    var root = el('div', { class: 'screen' });
+    var root = el('div', { class: 'screen ua-p4 ua-empre' });
 
-    /* ---------------- Cabecera ---------------- */
-    root.appendChild(el('div', { class: 'dossier-hero' }, [
-      el('div', { class: 'row', style: { gap: '12px' } }, [
-        el('div', { class: 'grow', style: { minWidth: '0' } }, [
-          el('div', { class: 'tiny', style: { color: '#fff', opacity: '.85' }, text: 'Mi emprendimiento' }),
-          el('h1', { text: t.negocio }),
-          el('p', { text: t.etapaCorta + (t.objetivo ? ' · ' + V().util.shorten(t.objetivo, 44) : '') })
+    /* ---------------- Cabecera (con el color del negocio) ---------------- */
+    root.appendChild(el('header', { class: 'ua-negocio' }, [
+      el('div', { class: 'ua-negocio__fila' }, [
+        el('div', { class: 'ua-negocio__txt' }, [
+          el('div', { class: 'ua-negocio__k', text: 'Mi emprendimiento' }),
+          el('h1', { class: 'ua-negocio__t', text: t.negocio }),
+          el('p', { class: 'ua-negocio__sub', text: t.etapaCorta + (t.objetivo ? ' · ' + V().util.shorten(t.objetivo, 44) : '') })
         ]),
-        el('div', { style: { fontSize: '38px' }, text: comp.pct >= 90 ? '🏆' : '🧭' })
+        el('div', { class: 'ua-negocio__ico', 'aria-hidden': 'true', text: comp.pct >= 90 ? '🏆' : '🧭' })
       ]),
-      el('div', { style: { marginTop: '14px' } }, [UI.pbar(comp.pct, 'gold')]),
-      el('div', { class: 'tiny', style: { color: '#fff', opacity: '.85', marginTop: '6px' },
-        text: 'Perfil ' + comp.pct + '% completo' })
+      UI.pbar(comp.pct, 'gold'),
+      el('div', { class: 'ua-negocio__pie', text: 'Perfil ' + comp.pct + '% completo' })
     ]));
 
     /* ---------------- Resumen ---------------- */
-    root.appendChild(el('div', { class: 'row', style: { gap: '10px', alignItems: 'flex-start' } }, [
-      el('div', { class: 'mascot mascot--sm', html: w.Mascot.svg(comp.esenciales.length ? 'think' : 'happy') }),
-      el('div', { class: 'speech' }, [
-        el('div', { class: 'small', text: V().summary() })
+    root.appendChild(el('div', { class: 'ua-dice' }, [
+      el('div', { class: 'mascot ua-dice__chispa', 'aria-hidden': 'true', html: w.Mascot.svg(comp.esenciales.length ? 'think' : 'happy') }),
+      el('div', { class: 'vj-dialogo ua-dice__caja' }, [
+        el('span', { class: 'vj-dialogo__placa', text: 'Chispa' }),
+        el('p', { class: 'vj-dialogo__t', text: V().summary() })
       ])
     ]));
+
+    var notas = el('div', { class: 'ua-empre__notas' });
 
     /* ---------------- Propuesta pendiente ---------------- */
     // Si quedó una propuesta sin contestar (por ejemplo, porque cerró la app
     // antes de responder), se le vuelve a ofrecer aquí en vez de perderla.
     var prop = w.Persona && w.Persona.actual().propuesta;
-    if (prop) root.appendChild(propuestaCard(prop));
+    if (prop) notas.appendChild(propuestaCard(prop));
 
     /* ---------------- Personalizar ---------------- */
-    root.appendChild(personalizarCard());
+    notas.appendChild(personalizarCard());
 
     /* ---------------- Lo que Chispa todavía no sabe ----------------
 
@@ -57,44 +59,52 @@
        perfil incompleto no es un error del usuario: es una conversación que
        aún no ha pasado. Ahora son las preguntas pendientes, cada una con la
        forma más cómoda de contestarla, y ninguna obliga. */
-    root.appendChild(chispaQuiereCard());
+    notas.appendChild(chispaQuiereCard());
+    root.appendChild(notas);
+
+    /* En ancho, dos columnas: a la izquierda lo que sé y el plan; a la
+       derecha decisiones, objetivos y tareas, y el avance. */
+    var dos = el('div', { class: 'ua-dos ua-empre__dos' });
+    var izq = el('div', { class: 'ua-empre__col' });
+    var der = el('div', { class: 'ua-empre__col' });
 
     /* ---------------- Datos de la idea ---------------- */
-    root.appendChild(el('h2', { class: 'sep', text: 'Lo que sé de tu negocio' }));
-    root.appendChild(datosCard(v));
-    root.appendChild(privacidadCard());
+    izq.appendChild(el('h2', { class: 'ua-h', text: 'Lo que sé de tu negocio' }));
+    izq.appendChild(datosCard(v));
+    izq.appendChild(privacidadCard());
 
     /* ---------------- Plan generado ---------------- */
-    root.appendChild(el('h2', { class: 'sep', text: 'Tu plan de negocio' }));
-    root.appendChild(el('div', { class: 'tiny', style: { textTransform: 'none', letterSpacing: '0', marginBottom: '10px' },
-      text: 'Calculado con lo que has registrado y decidido. Toca cada sección para verla.' }));
-    var plan = el('div', { class: 'col', style: { gap: '10px' } });
+    izq.appendChild(el('h2', { class: 'ua-h', text: 'Tu plan de negocio' }));
+    izq.appendChild(el('p', { class: 'ua-empre__nota', text: 'Calculado con lo que has registrado y decidido. Toca cada sección para verla.' }));
+    var plan = el('div', { class: 'ua-tiles ua-empre__plan' });
     w.Personalize.kinds().forEach(function (k) { plan.appendChild(analysisCard(k)); });
-    root.appendChild(plan);
+    izq.appendChild(plan);
 
     /* ---------------- Decisiones ---------------- */
     var dec = V().decisions();
-    root.appendChild(el('h2', { class: 'sep', text: 'Decisiones que has tomado (' + dec.length + ')' }));
-    root.appendChild(decisionesCard(dec));
+    der.appendChild(el('h2', { class: 'ua-h', text: 'Decisiones que has tomado (' + dec.length + ')' }));
+    der.appendChild(decisionesCard(dec));
 
     /* ---------------- Objetivos, tareas y resultados ---------------- */
-    root.appendChild(el('h2', { class: 'sep', text: 'Objetivos y tareas' }));
-    root.appendChild(planCard(v));
+    der.appendChild(el('h2', { class: 'ua-h', text: 'Objetivos y tareas' }));
+    der.appendChild(planCard(v));
 
     /* ---------------- Progreso ---------------- */
-    root.appendChild(el('h2', { class: 'sep', text: 'Tu avance' }));
-    root.appendChild(progresoCard());
+    der.appendChild(el('h2', { class: 'ua-h', text: 'Tu avance' }));
+    der.appendChild(progresoCard());
+
+    dos.appendChild(izq);
+    dos.appendChild(der);
+    root.appendChild(dos);
 
     /* ---------------- Cambiar la idea ---------------- */
-    root.appendChild(el('h2', { class: 'sep', text: 'Si tu proyecto cambia' }));
-    root.appendChild(el('div', { class: 'card card--tight', style: { textAlign: 'left' } }, [
-      el('div', { class: 'small', style: { fontWeight: '900' }, text: 'Cambiar o actualizar mi idea' }),
-      el('div', { class: 'tiny', style: { marginTop: '6px', textTransform: 'none', letterSpacing: '0', lineHeight: '1.6' },
+    root.appendChild(el('section', { class: 'vj-panel ua-empre__cambia', 'aria-labelledby': 'ua-cambia-t' }, [
+      el('h2', { class: 'ua-h', id: 'ua-cambia-t', text: 'Si tu proyecto cambia' }),
+      el('b', { class: 'ua-empre__cambia-t', text: 'Cambiar o actualizar mi idea' }),
+      el('p', { class: 'ua-empre__nota',
         text: 'Puedes ajustar cualquier dato arriba. Si el proyecto cambió de raíz, vuelve a registrarlo: ' +
               'tu XP, tu racha, tus insignias y tus lecciones completadas se quedan intactas.' }),
-      el('div', { style: { marginTop: '12px' } }, [
-        UI.btn('Registrar una idea nueva', { variant: 'flat', size: 'sm', onClick: reregister })
-      ])
+      UI.btn('Registrar una idea nueva', { variant: 'flat', size: 'sm', onClick: reregister })
     ]));
 
     return root;
@@ -114,29 +124,32 @@
       : '';
 
     return el('button', {
-      class: 'doss-item is-filled', type: 'button',
+      class: 'vj-nota ua-nota-ir', type: 'button',
       onclick: function () { w.Sound.tap(); UI.Router.go('personaliza'); }
     }, [
-      el('span', { class: 'doss-item__ico', text: '🎨' }),
-      el('span', { class: 'grow', style: { minWidth: '0' } }, [
-        el('span', { class: 'doss-item__t', text: 'Personalizar mi experiencia' }),
-        el('span', { class: 'doss-item__p', text: resumen })
-      ]),
-      el('span', { style: { fontSize: '18px', flex: 'none', color: 'var(--neg-acento)' }, text: '›' })
+      el('span', { class: 'vj-nota__tag', text: 'Tu apariencia' }),
+      el('span', { class: 'ua-nota-ir__fila' }, [
+        el('span', { class: 'ua-nota-ir__ico', 'aria-hidden': 'true', text: '🎨' }),
+        el('span', { class: 'ua-nota-ir__t' }, [
+          el('b', { class: 'vj-nota__t', text: 'Personalizar mi experiencia' }),
+          resumen ? el('small', { text: resumen }) : null
+        ]),
+        el('span', { class: 'ua-nota-ir__flecha', 'aria-hidden': 'true', text: '›' })
+      ])
     ]);
   }
 
   /** La propuesta que quedó sin responder. */
   function propuestaCard(prop) {
     var sec = (C.SECTORS.filter(function (x) { return x.key === prop.sector; })[0] || {});
-    return el('div', { class: 'card card--tight', style: { background: 'var(--purple-soft)', borderColor: 'var(--purple)', textAlign: 'left' } }, [
-      el('div', { class: 'small', style: { fontWeight: '900', color: 'var(--purple-dark)' },
-        text: '✨ Tengo una propuesta para tu apariencia' }),
-      el('div', { class: 'tiny', style: { marginTop: '6px', textTransform: 'none', letterSpacing: '0', lineHeight: '1.6' },
+    return el('div', { class: 'vj-nota ua-nota--morada' }, [
+      el('span', { class: 'vj-nota__tag', text: 'Propuesta' }),
+      el('div', { class: 'vj-nota__t', text: '✨ Tengo una propuesta para tu apariencia' }),
+      el('p', { class: 'ua-nota__p',
         text: 'Por cómo describes tu negocio, lo clasificaría como ' +
               (sec.title || prop.sector) + (prop.subtipo ? ' (' + prop.subtipo + ')' : '') +
               '. Nada cambia hasta que decidas.' }),
-      el('div', { class: 'row', style: { gap: '8px', marginTop: '12px' } }, [
+      el('div', { class: 'vj-fila ua-nota__botones' }, [
         UI.btn('Verla', { variant: 'purple', size: 'sm', block: false,
           onClick: function () { proponerSheet(prop); } }),
         UI.btn('Descartar', { variant: 'flat', size: 'sm', block: false,
@@ -153,7 +166,7 @@
      LO QUE CHISPA TODAVÍA NO SABE
 
      Nunca más de tres a la vez, y siempre en orden de utilidad: primero lo
-     que hace falta para que la ruta apriete, después lo que la afina.
+     que hace falta para que la calle apriete, después lo que la afina.
      ================================================================== */
 
   function chispaQuiereCard() {
@@ -161,32 +174,29 @@
     var t = V().terms();
 
     if (!pend.length) {
-      return el('div', { class: 'card', style: { textAlign: 'left', background: 'var(--green-soft)', borderColor: 'var(--green)' } }, [
-        el('div', { class: 'row', style: { gap: '10px', alignItems: 'flex-start' } }, [
-          el('div', { class: 'mascot mascot--sm', html: w.Mascot.svg('happy') }),
-          el('div', { class: 'grow' }, [
-            el('div', { class: 'small', style: { fontWeight: '900', color: 'var(--green-dark)' },
-              text: 'Ya me contaste todo lo que necesitaba' }),
-            el('div', { class: 'tiny', style: { marginTop: '6px', textTransform: 'none', letterSpacing: '0' },
-              text: 'Si algo cambia en ' + t.negocio + ', tócalo abajo y lo actualizo.' })
+      return el('div', { class: 'vj-nota ua-nota--verde' }, [
+        el('div', { class: 'ua-nota__chispa' }, [
+          el('div', { class: 'mascot ua-nota__cara', 'aria-hidden': 'true', html: w.Mascot.svg('happy') }),
+          el('div', { class: 'ua-nota__txt' }, [
+            el('div', { class: 'vj-nota__t', text: 'Ya me contaste todo lo que necesitaba' }),
+            el('p', { class: 'ua-nota__p', text: 'Si algo cambia en ' + t.negocio + ', tócalo abajo y lo actualizo.' })
           ])
         ])
       ]);
     }
 
-    var card = el('div', { class: 'card card--accent', style: { textAlign: 'left' } }, [
-      el('div', { class: 'row', style: { gap: '10px', alignItems: 'flex-start' } }, [
-        el('div', { class: 'mascot mascot--sm', html: w.Mascot.svg('think') }),
-        el('div', { class: 'grow' }, [
-          el('div', { class: 'small', style: { fontWeight: '900', color: 'var(--brand-dark)' },
-            text: 'Me gustaría conocerte un poco mejor' }),
-          el('div', { class: 'tiny', style: { marginTop: '6px', textTransform: 'none', letterSpacing: '0' },
-            text: 'Cuando quieras y sin prisa. Se contestan hablando o de un toque.' })
+    var card = el('div', { class: 'vj-nota ua-nota--chispa' }, [
+      el('span', { class: 'vj-nota__tag', text: 'De Chispa' }),
+      el('div', { class: 'ua-nota__chispa' }, [
+        el('div', { class: 'mascot ua-nota__cara', 'aria-hidden': 'true', html: w.Mascot.svg('think') }),
+        el('div', { class: 'ua-nota__txt' }, [
+          el('div', { class: 'vj-nota__t', text: 'Me gustaría conocerte un poco mejor' }),
+          el('p', { class: 'ua-nota__p', text: 'Cuando quieras y sin prisa. Se contestan hablando o de un toque.' })
         ])
       ])
     ]);
 
-    var lista = el('div', { class: 'col', style: { gap: '8px', marginTop: '14px' } });
+    var lista = el('div', { class: 'vj-nota__lista' });
     pend.forEach(function (p) {
       lista.appendChild(el('button', {
         class: 'opt', type: 'button', style: { alignItems: 'flex-start' },
@@ -226,13 +236,12 @@
      aviso legal: quien acaba de dictarle su idea a una app merece saber a
      dónde va antes de tener que ir a buscarlo. */
   function privacidadCard() {
-    return el('div', { class: 'card card--tight', style: { textAlign: 'left', background: 'var(--blue-soft)', borderColor: 'var(--blue)' } }, [
-      el('div', { class: 'small', style: { fontWeight: '900', color: 'var(--blue-dark)' },
-        text: '🔒 Esto no sale de aquí' }),
-      el('div', { class: 'tiny', style: { marginTop: '6px', textTransform: 'none', letterSpacing: '0' },
+    return el('div', { class: 'vj-nota ua-nota--azul' }, [
+      el('div', { class: 'vj-nota__t', text: '🔒 Esto no sale de aquí' }),
+      el('p', { class: 'ua-nota__p',
         text: 'Lo que me cuentas vive en este teléfono. Nada se publica solo: ni en la Plaza, ni en ningún sitio. ' +
               'Cuando dictas, es tu teléfono el que convierte la voz en texto y el audio no se guarda.' }),
-      el('div', { class: 'tiny', style: { marginTop: '8px', textTransform: 'none', letterSpacing: '0', opacity: '.85' },
+      el('p', { class: 'ua-nota__p ua-nota__p--suave',
         text: 'Toca cualquier línea de arriba para cambiarla, o para pedirme que la olvide.' })
     ]);
   }
@@ -269,7 +278,9 @@
       w.Captura.loQueSe().forEach(function (x) { if (x.como) como[x.id] = x.como; });
     }
 
-    var col = el('div', { class: 'col', style: { gap: '8px' } });
+    /* Una libreta: cada renglón se toca entero y el lápiz dice que se puede
+       cambiar (o contar, si todavía falta). */
+    var col = el('div', { class: 'ua-libreta ua-empre__sabe' });
     filas.forEach(function (f) {
       // Si una misión afinó el dato, la app usa esa versión: hay que decirlo
       // aquí o el perfil enseñaría una cosa y los desafíos hablarían de otra.
@@ -277,21 +288,21 @@
       var pid = PREGUNTA_DE[f.key];
 
       col.appendChild(el('button', {
-        class: 'doss-item' + (f.value ? ' is-filled' : ''), type: 'button',
+        class: 'ua-renglon ua-empre__dato' + (f.value ? ' is-lleno' : ''), type: 'button',
         onclick: function () { w.Sound.tap(); editField(f.key); }
       }, [
-        el('span', { class: 'doss-item__ico', text: f.ico }),
-        el('span', { class: 'grow', style: { minWidth: '0' } }, [
-          el('span', { class: 'doss-item__t', text: f.label }),
-          el('span', { class: 'doss-item__p', text: f.value || 'Pendiente — toca para contármelo' }),
+        el('span', { class: 'ua-empre__dato-ico', 'aria-hidden': 'true', text: f.ico }),
+        el('span', { class: 'ua-renglon__t' }, [
+          f.label,
+          el('span', { class: 'ua-renglon__p', text: f.value || 'Pendiente — toca para contármelo' }),
           ef && ef.overridden
-            ? el('span', { class: 'doss-item__p', style: { color: 'var(--teal)' },
+            ? el('span', { class: 'ua-renglon__p ua-empre__afinada',
                 text: '↳ La app usa la versión que afinaste: ' + V().util.shorten(ef.value, 70) })
             : null
         ]),
         (pid && como[pid]) ? el('span', { class: 'sabe__como', text: como[pid] }) : null,
-        el('span', { style: { fontSize: '18px', flex: 'none', color: f.value ? 'var(--teal)' : 'var(--ink-3)' },
-          text: f.value ? '✎' : '›' })
+        el('span', { class: 'vj-btn vj-btn--sec vj-btn--icono ua-renglon__lapiz', 'aria-hidden': 'true',
+          text: f.value ? '✎' : '+' })
       ]));
     });
     return col;
@@ -300,18 +311,17 @@
   function analysisCard(kind) {
     var a = w.Personalize.analysis(kind.key);
     var card = el('button', {
-      class: 'doss-item is-filled', type: 'button',
+      class: 'ua-tile ua-tile--ir' + (a.gaps.length ? ' is-falta' : ''), type: 'button',
       onclick: function () { w.Sound.tap(); openAnalysis(kind.key); }
     }, [
-      el('span', { class: 'doss-item__ico', text: a.icon }),
-      el('span', { class: 'grow', style: { minWidth: '0' } }, [
-        el('span', { class: 'doss-item__t', text: a.title }),
-        el('span', { class: 'doss-item__p',
+      el('span', { class: 'ua-tile__ico', 'aria-hidden': 'true', text: a.icon }),
+      el('span', { class: 'ua-tile__t' }, [
+        a.title,
+        el('small', {
           text: a.ia ? V().util.shorten(a.ia.replace(/\n/g, ' '), 90)
                      : (a.lines[0] || a.gaps[0] || '') })
       ]),
-      el('span', { style: { fontSize: '18px', flex: 'none', color: a.gaps.length ? 'var(--gold-dark)' : 'var(--teal)' },
-        text: a.gaps.length ? '!' : '›' })
+      el('span', { class: 'ua-tile__ir', 'aria-hidden': 'true', text: a.gaps.length ? '!' : '›' })
     ]);
     return card;
   }
@@ -388,17 +398,15 @@
 
   function decisionesCard(dec) {
     if (!dec.length) {
-      return el('div', { class: 'empty' }, [
-        el('div', { class: 'empty__ico', text: '🧠' }),
-        el('div', { class: 'small',
-          text: 'Todavía no has tomado decisiones dentro de la app. Cada misión que entregas se guarda aquí, ' +
-                'y a partir de ese momento el mentor deja de preguntártelo y empieza a usarlo.' })
-      ]);
+      return UI.vacio('🧠', null,
+        'Todavía no has tomado decisiones dentro de la app. Cada misión que entregas se guarda aquí, ' +
+        'y a partir de ese momento el mentor deja de preguntártelo y empieza a usarlo.');
     }
-    var col = el('div', { class: 'col', style: { gap: '8px' } });
+    var nota = el('div', { class: 'vj-nota ua-empre__lista' });
+    var col = el('div', { class: 'vj-nota__lista' });
     dec.forEach(function (x) {
       col.appendChild(el('button', {
-        class: 'doss-item is-filled', type: 'button',
+        class: 'ua-renglon ua-empre__decision', type: 'button',
         onclick: function () {
           w.Sound.tap();
           UI.sheet([
@@ -415,19 +423,20 @@
           ]);
         }
       }, [
-        el('span', { class: 'doss-item__ico', text: '✅' }),
-        el('span', { class: 'grow', style: { minWidth: '0' } }, [
-          el('span', { class: 'doss-item__t', text: x.label || x.key }),
-          el('span', { class: 'doss-item__p', text: x.value })
+        el('span', { class: 'ua-empre__dato-ico', 'aria-hidden': 'true', text: '✅' }),
+        el('span', { class: 'ua-renglon__t' }, [
+          x.label || x.key,
+          el('span', { class: 'ua-renglon__p ua-empre__corta', text: x.value })
         ]),
-        el('span', { style: { fontSize: '18px', flex: 'none', color: 'var(--ink-3)' }, text: '›' })
+        el('span', { class: 'ua-renglon__est', 'aria-hidden': 'true', text: '›' })
       ]));
     });
-    return col;
+    nota.appendChild(col);
+    return nota;
   }
 
   function planCard(v) {
-    var col = el('div', { class: 'col', style: { gap: '10px' } });
+    var col = el('div', { class: 'ua-empre__listas' });
 
     col.appendChild(bloqueLista('Objetivos', v.objectives, 'objectives', 'Ningún objetivo escrito todavía.',
       '🚩', function () { nuevoTexto('objetivo'); }));
@@ -435,50 +444,53 @@
       '📋', function () { nuevoTexto('tarea'); }));
 
     var res = v.results.slice().reverse().slice(0, 8);
-    var resBox = el('div', { class: 'card card--tight', style: { textAlign: 'left' } }, [
-      el('div', { class: 'small', style: { fontWeight: '900' }, text: '🏁 Resultados logrados' })
+    var resBox = el('div', { class: 'vj-nota ua-empre__lista' }, [
+      el('div', { class: 'vj-nota__t', text: '🏁 Resultados logrados' })
     ]);
     if (!res.length) {
-      resBox.appendChild(el('div', { class: 'tiny', style: { marginTop: '6px', textTransform: 'none', letterSpacing: '0' },
+      resBox.appendChild(el('p', { class: 'ua-nota__p',
         text: 'Aquí se anota cada reto real que superas y cada cambio importante de tu negocio.' }));
     } else {
+      var lista = el('ul', { class: 'vj-nota__lista ua-empre__hechos' });
       res.forEach(function (r) {
-        resBox.appendChild(el('div', { class: 'small', style: { marginTop: '6px' },
-          text: '· ' + r.text + ' (' + new Date(r.at).toLocaleDateString('es-MX') + ')' }));
+        lista.appendChild(el('li', { text: r.text + ' (' + new Date(r.at).toLocaleDateString('es-MX') + ')' }));
       });
+      resBox.appendChild(lista);
     }
     col.appendChild(resBox);
     return col;
   }
 
   function bloqueLista(titulo, items, listKey, vacio, ico, onAdd) {
-    var box = el('div', { class: 'card card--tight', style: { textAlign: 'left' } }, [
-      el('div', { class: 'row between' }, [
-        el('div', { class: 'small', style: { fontWeight: '900' }, text: ico + ' ' + titulo }),
-        el('button', { class: 'chip chip--brand', type: 'button', style: { border: 'none', cursor: 'pointer' },
+    var box = el('div', { class: 'vj-nota ua-empre__lista' }, [
+      el('div', { class: 'ua-empre__lista-cab' }, [
+        el('div', { class: 'vj-nota__t', text: ico + ' ' + titulo }),
+        el('button', { class: 'vj-btn vj-btn--chico ua-empre__anade', type: 'button',
           text: '+ Añadir', onclick: function () { w.Sound.tap(); onAdd(); } })
       ])
     ]);
     if (!items.length) {
-      box.appendChild(el('div', { class: 'tiny', style: { marginTop: '8px', textTransform: 'none', letterSpacing: '0' }, text: vacio }));
+      box.appendChild(el('p', { class: 'ua-nota__p', text: vacio }));
       return box;
     }
+    var lista = el('div', { class: 'vj-nota__lista' });
     items.forEach(function (x) {
-      box.appendChild(el('div', { class: 'row', style: { gap: '10px', marginTop: '10px', alignItems: 'flex-start' } }, [
+      lista.appendChild(el('div', { class: 'ua-empre__item' + (x.done ? ' is-hecho' : '') }, [
         el('button', {
-          class: 'chip' + (x.done ? ' chip--green' : ''), type: 'button',
-          style: { border: 'none', cursor: 'pointer', flex: 'none' },
+          class: 'ua-empre__marca', type: 'button', role: 'checkbox', 'aria-checked': x.done ? 'true' : 'false',
+          'aria-label': (x.done ? 'Hecho: ' : 'Marcar como hecho: ') + x.text,
           text: x.done ? '✅' : '⬜',
           onclick: function () { w.Sound.tap(); V().toggle(listKey, x.id); UI.Router.refresh(); }
         }),
-        el('div', { class: 'small grow', style: { textDecoration: x.done ? 'line-through' : 'none', opacity: x.done ? '.6' : '1' },
+        el('div', { class: 'ua-empre__item-t',
           text: x.text + (x.metric ? ' · ' + x.metric : '') }),
         el('button', {
-          class: 'chip', type: 'button', style: { border: 'none', cursor: 'pointer', flex: 'none' }, text: '🗑️',
+          class: 'ua-empre__quita', type: 'button', 'aria-label': 'Quitar: ' + x.text, text: '🗑️',
           onclick: function () { w.Sound.tap(); V().remove(listKey, x.id); UI.Router.refresh(); }
         })
       ]));
     });
+    box.appendChild(lista);
     return box;
   }
 
@@ -516,12 +528,19 @@
     var prog = w.Engine.overallProgress();
     var llenas = C.DOSSIER.filter(function (sec) { return !!s.dossier[sec.key]; }).length;
 
-    return el('div', { class: 'col', style: { gap: '10px' } }, [
-      el('div', { class: 'grid-2' }, [
-        UI.metric('Ruta', Math.round(prog.pct) + '%'),
-        UI.metric('Expediente', llenas + '/' + C.DOSSIER.length),
-        UI.metric('Decisiones', String(V().decisions().length)),
-        UI.metric('Retos reales', s.stats.missions + '/' + C.BOSSES.length)
+    function dato(valor, rotulo) {
+      return el('div', { class: 'ua-dato' }, [
+        el('b', { class: 'ua-dato__n', text: valor }),
+        el('span', { class: 'ua-dato__t', text: rotulo })
+      ]);
+    }
+
+    return el('div', { class: 'ua-empre__avance' }, [
+      el('div', { class: 'ua-marcador ua-marcador--cuatro' }, [
+        dato(Math.round(prog.pct) + '%', 'Calle'),
+        dato(llenas + '/' + C.DOSSIER.length, 'Expediente'),
+        dato(String(V().decisions().length), 'Decisiones'),
+        dato(s.stats.missions + '/' + C.BOSSES.length, 'Retos reales')
       ]),
       UI.btn('Ver mi expediente completo', { variant: 'ghost', size: 'sm',
         onClick: function () { UI.Router.go('business'); } })

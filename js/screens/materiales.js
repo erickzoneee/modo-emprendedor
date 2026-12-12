@@ -65,23 +65,26 @@
 
   function render(params) {
     params = params || {};
-    var root = el('div', { class: 'screen' });
+    var root = el('div', { class: 'screen ua-mat' });
 
-    root.appendChild(el('div', { class: 'row' }, [
-      UI.backBtn(function () { UI.Router.back('home'); }),
-      el('div', { class: 'grow' }),
-      w.ImpulsoScreen ? w.ImpulsoScreen.sello() : null
-    ]));
+    var cab = UI.cabecera('Material listo para usar', {
+      atras: function () { UI.Router.back('home'); }
+    });
+    var sello = w.ImpulsoScreen ? w.ImpulsoScreen.sello() : null;
+    if (sello) cab.appendChild(sello);
+    root.appendChild(cab);
 
     if (!hay()) {
-      root.appendChild(el('div', { class: 'col', style: { alignItems: 'center', gap: '10px', textAlign: 'center' } }, [
-        el('div', { class: 'mascot mascot--lg', html: w.Mascot.svg('think') }),
-        el('h1', { class: 'h2', text: 'Esto es de Impulso' }),
-        el('p', { class: 'p', text: 'Aquí te escribo tu publicación, tu mensaje de venta y tu cotización con lo que ya me contaste.' })
-      ]));
-      root.appendChild(UI.btn('Ver qué es Impulso', {
-        variant: 'brand', onClick: function () { UI.Router.go('impulso', { desde: 'materiales' }); }
-      }));
+      // El vacío del kit: el botón y el párrafo a la medida (en la compu el botón
+      // ya no cruza la pantalla entera). Chispa pensando va arriba, como antes.
+      var vacio = UI.vacio(null, 'Esto es de Impulso',
+        'Aquí te escribo tu publicación, tu mensaje de venta y tu cotización con lo que ya me contaste.',
+        UI.btn('Ver qué es Impulso', {
+          variant: 'brand', onClick: function () { UI.Router.go('impulso', { desde: 'materiales' }); }
+        }));
+      vacio.classList.add('ua-rincon-vacio');
+      vacio.insertBefore(el('div', { class: 'mascot mascot--lg', html: w.Mascot.svg('think') }), vacio.firstChild);
+      root.appendChild(vacio);
       return root;
     }
 
@@ -92,7 +95,6 @@
     var pedido = params.material && porId(params.material);
     actual = pedido || (actual && porId(actual.id)) || primeroListo(lista, t);
 
-    root.appendChild(el('h1', { class: 'h3', style: { margin: '0' }, text: '✍️ Material listo' }));
     root.appendChild(el('div', { class: 'small',
       text: 'Lo escribo con lo que ya me contaste. No te voy a preguntar nada otra vez.' }));
 
@@ -123,27 +125,31 @@
      enseña que hay más y qué falta para llegar. */
 
   function carrusel(lista, t, root) {
-    var fila = el('div', { class: 'row hscroll', style: { gap: '8px' } });
+    /* Cartas: en teléfono, una fila que se desliza; en compu, una rejilla
+       (.ua-rejilla) con todas a la vista. */
+    var fila = el('div', { class: 'vj-cartas ua-mat-cartas ua-rejilla', role: 'group', 'aria-label': 'Qué material quieres' });
 
     lista.forEach(function (mat) {
       var ok = listo(mat, t);
       var activo = actual && actual.id === mat.id;
       var chip = el('button', {
-        class: 'chip ' + (activo ? 'chip--brand' : 'chip--outline'),
-        type: 'button',
-        style: ok ? {} : { opacity: '.55' },
+        class: 'vj-carta ua-mat-elige' + (ok ? '' : ' is-falta'),
+        type: 'button', 'aria-pressed': activo ? 'true' : 'false',
         onclick: function () {
           w.Sound.tap();
           actual = mat;
           // Se repinta la fila y el cuerpo, no la pantalla: así no salta el
           // scroll ni se pierde el sitio del carrusel.
-          var vieja = root.querySelector('.hscroll');
+          var vieja = root.querySelector('.ua-mat-cartas');
           if (vieja) vieja.replaceWith(carrusel(lista, t, root));
           pintarCuerpo(d.getElementById('mat-cuerpo'), t);
         }
       }, [
-        el('span', { text: mat.icon }),
-        el('span', { text: ' ' + mat.nombre })
+        el('span', { class: 'ua-mat-elige__ico', 'aria-hidden': 'true', text: mat.icon }),
+        el('span', { class: 'ua-mat-elige__t' }, [
+          el('b', { text: mat.nombre }),
+          el('small', { text: ok ? (mat.para || '') : 'Te falta un dato' })
+        ])
       ]);
       if (activo) chip.setAttribute('data-activo', '1');
       fila.appendChild(chip);
@@ -184,8 +190,8 @@
 
     var texto = reescrito[mat.id] || mat.texto(t);
 
-    var card = el('div', { class: 'card' });
-    card.appendChild(el('div', { class: 'tiny', text: mat.nombre + ' · ' + mat.para }));
+    var card = el('div', { class: 'vj-carta ua-mat-carta' });
+    card.appendChild(el('div', { class: 'tiny ua-mat-carta__k', text: mat.nombre + ' · ' + mat.para }));
     var caja = el('div', { class: 'imp-mat', style: { marginTop: '10px' }, text: texto });
     card.appendChild(caja);
 
@@ -244,12 +250,11 @@
       ? 'Para escribirte esto me falta saber ' + nombres[0] + '.'
       : 'Para escribirte esto me faltan dos cosas: ' + nombres.join(' y ') + '.';
 
-    return el('div', { class: 'card' }, [
-      el('div', { class: 'row', style: { gap: '10px', alignItems: 'flex-start' } }, [
-        el('div', { class: 'mascot mascot--sm', html: w.Mascot.svg('think') }),
-        el('div', { class: 'speech' }, [
-          el('div', { class: 'small', text: frase })
-        ])
+    return el('div', { class: 'vj-nota ua-mat-falta' }, [
+      el('span', { class: 'vj-nota__tag', text: 'Chispa' }),
+      el('div', { class: 'row', style: { gap: '10px', alignItems: 'flex-start', marginTop: '8px' } }, [
+        el('div', { class: 'mascot mascot--sm', 'aria-hidden': 'true', html: w.Mascot.svg('think') }),
+        el('p', { class: 'vj-nota__t', text: frase })
       ]),
       el('div', { class: 'tiny', style: { textTransform: 'none', letterSpacing: '0', marginTop: '10px' },
         text: 'No te lo pregunto aquí. Cuéntamelo donde se cuenta y esto se escribe solo.' }),

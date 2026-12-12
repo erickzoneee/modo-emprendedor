@@ -27,7 +27,7 @@ try { importScripts('./js/data/brand.js'); } catch (e) {
 
 var MARCA = self.BRAND || {};
 
-var VERSION = (MARCA.cachePrefijos ? MARCA.cachePrefijos[0] : 'modo-emprendedor-') + 'v1.33.0';
+var VERSION = (MARCA.cachePrefijos ? MARCA.cachePrefijos[0] : 'modo-emprendedor-') + 'v1.34.0';
 
 /* Los nombres de caché que son nuestros. Todo lo demás que viva en este origen
    —los pesos del modelo de IA local, por ejemplo, que ocupan cientos de megas—
@@ -99,6 +99,12 @@ var PRECACHE = [
   // El molde videojuego: el kit y la escena del barrio.
   './css/vj-kit.css',
   './css/vj-escena.css',
+  './css/vj-app.css',
+  './css/calle.css',
+  './css/mision-calle.css',
+  './css/perfil-calle.css',
+  './css/pantallas-calle.css',
+  './css/rincones-calle.css',
   // Una sola hoja para la lección-juego y sus ocho juegos.
   './css/juegos.css',
   './css/impulso.css',
@@ -173,6 +179,7 @@ var PRECACHE = [
   './js/data/plan-semanal.js',
   './js/data/materiales.js',
   './js/data/kb.js',
+  './js/data/mision-voces.js',
 
   // El elenco de las lecciones-juego, en el orden en que lo carga index.html.
   './js/elenco/datos.js',
@@ -185,7 +192,9 @@ var PRECACHE = [
   './js/elenco/escena.js',
   './js/core/barrio.js',
 
+  './js/core/ico-calle.js',
   './js/screens/onboarding.js',
+  './js/screens/calle-dibujo.js',
   './js/screens/home.js',
   './js/screens/lesson.js',
   // Los ocho juegos: sin ellos, una lección convertida sin conexión pintaría

@@ -172,6 +172,19 @@ html[data-theme="dark"] [data-negocio="bienestar"] {
    Todo lo que no esté aquí abajo se queda con la identidad de siempre. La
    barra superior, la de pestañas, los botones principales, los nodos de la
    ruta y la pantalla de bienvenida siguen en naranja de marca.
+
+   «La calle» (v1.34.0) amplía la lista con cinco superficies nuevas, que se
+   tiñen con --ua-neg, --ua-neg-2, --ua-neg-s y --ua-neg-soft (definidas en
+   css/vj-app.css a partir de --neg-acento*, con sus reglas de «sutil» y de
+   personalización apagada allí mismo):
+     · .ua-aplica       el encargo aplicado a su negocio
+     · .ua-chip--neg    la ficha con el color del negocio (como .chip--neg)
+     · .ua-puesto       el puesto en el perfil
+     · .ua-negocio      la cabecera de Mi Negocio y de Mi emprendimiento
+     · el toldo de .ua-inicio, donde empieza la calle
+   Barras, botones y paradas de la calle siguen con el naranja de marca.
+   Comprobación: buscar en css/*.css dónde se LEE --ua-neg (con var y
+   paréntesis) solo debe dar esas reglas.
    ========================================================================== */
 
 /* El héroe de "Mi emprendimiento": es la cabecera del negocio del usuario,
